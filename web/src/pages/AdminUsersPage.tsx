@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { fetchAdminUsers, suspendUser, unsuspendUser, type AdminUser, type AdminUserPage } from '../api.ts'
 import { useAuth } from '../auth/useAuth.ts'
 import AdminTabs from '../components/AdminTabs.tsx'
@@ -135,6 +135,7 @@ interface RowProps {
 
 /** 운영자는 정지할 수 없으므로(서버도 거절한다) 버튼을 보이지 않는다 */
 function UserRow({ user, isMe, onChanged }: RowProps) {
+  const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -159,15 +160,23 @@ function UserRow({ user, isMe, onChanged }: RowProps) {
         {user.admin && <span className="badge inline">운영자</span>}
         {isMe && <span className="badge inline">나</span>}
         {user.suspended && <span className="badge danger inline">정지됨</span>}
+        {!user.emailVerified && <span className="badge inline">인증 전</span>}
         <p className="meta admin-user-dates">
           {formatDate(user.createdAt)} 가입
           {user.suspendedAt && ` · ${formatDate(user.suspendedAt)} 정지`}
         </p>
         {error && <p className="hint error">{error}</p>}
       </div>
-      {!user.admin && (
-        <div className="admin-user-actions">
-          {user.suspended ? (
+      <div className="admin-user-actions">
+        <button
+          type="button"
+          className="button small"
+          onClick={() => navigate('/admin/mails', { state: { selected: [user] } })}
+        >
+          메일
+        </button>
+        {!user.admin &&
+          (user.suspended ? (
             <ConfirmButton
               className="button small"
               disabled={busy}
@@ -187,9 +196,8 @@ function UserRow({ user, isMe, onChanged }: RowProps) {
             >
               정지
             </ConfirmButton>
-          )}
-        </div>
-      )}
+          ))}
+      </div>
     </li>
   )
 }

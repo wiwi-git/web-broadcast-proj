@@ -1077,12 +1077,15 @@ button.danger:hover:not(:disabled) {
 .tabs {
   display: flex;
   gap: 4px;
+  overflow-x: auto;
   margin-bottom: 16px;
   border-bottom: 1px solid var(--border);
 }
 
 .tab {
+  flex-shrink: 0;
   padding: 10px 14px;
+  white-space: nowrap;
   font: inherit;
   color: var(--text-muted);
   cursor: pointer;
@@ -1679,4 +1682,83 @@ button.danger:hover:not(:disabled) {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+/* 운영자 메일 보내기 (AdminMailPage) */
+
+.admin-mail-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-bottom: 8px;
+}
+
+.admin-mail-form .admin-filters {
+  margin-bottom: 0;
+}
+
+.admin-mail-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-mail-picker .admin-search {
+  margin-bottom: 0;
+}
+
+.admin-mail-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-mail-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 4px 4px 10px;
+  font-size: 0.875rem;
+  background: var(--surface-hover);
+  border-radius: 999px;
+}
+
+.admin-mail-chip-remove {
+  width: 24px;
+  height: 24px;
+  font: inherit;
+  color: var(--text-muted);
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-radius: 50%;
+}
+
+.admin-mail-chip-remove:hover {
+  color: var(--text);
+  background: var(--border);
+}
+
+.admin-mail-body {
+  flex-basis: 100%;
+  font-size: 0.875rem;
+}
+
+.admin-mail-body summary {
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.admin-mail-body p {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.admin-user-actions {
+  display: flex;
+  gap: 6px;
 }

@@ -55,10 +55,10 @@ public class ModerationController {
 
 	/** 운영자에게만 이메일을 보여 준다 (운영자 지정 SQL에 쓴다) */
 	record UserResponse(UUID id, String email, String nickname, boolean admin, boolean suspended,
-			Instant suspendedAt, Instant createdAt) {
+			Instant suspendedAt, Instant createdAt, boolean emailVerified) {
 		static UserResponse from(User user) {
 			return new UserResponse(user.getId(), user.getEmail(), user.getNickname(), user.isAdmin(),
-					user.isSuspended(), user.getSuspendedAt(), user.getCreatedAt());
+					user.isSuspended(), user.getSuspendedAt(), user.getCreatedAt(), user.isEmailVerified());
 		}
 	}
 

@@ -16,6 +16,7 @@ import CheckoutPage, { CheckoutFailPage, CheckoutSuccessPage } from './pages/Che
 import AdminReportsPage from './pages/AdminReportsPage.tsx'
 import AdminUsersPage from './pages/AdminUsersPage.tsx'
 import AdminHiddenPage from './pages/AdminHiddenPage.tsx'
+import AdminMailPage from './pages/AdminMailPage.tsx'
 import TermsPage from './pages/TermsPage.tsx'
 import AccountPage from './pages/AccountPage.tsx'
 import VerifyEmailPage from './pages/VerifyEmailPage.tsx'
@@ -143,6 +144,14 @@ export default function App() {
             element={
               <RequireLogin>
                 <AdminUsersPage />
+              </RequireLogin>
+            }
+          />
+          <Route
+            path="/admin/mails"
+            element={
+              <RequireLogin>
+                <AdminMailPage />
               </RequireLogin>
             }
           />

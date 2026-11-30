@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
+import com.webbroadcast.adminmail.InvalidAdminMailException;
 import com.webbroadcast.broadcast.BroadcastInProgressException;
 import com.webbroadcast.broadcast.BroadcastNotFoundException;
 import com.webbroadcast.broadcast.InvalidBroadcastException;
@@ -57,7 +58,7 @@ class ApiExceptionHandler {
 	@ExceptionHandler({ InvalidUploadException.class, UploadQuotaExceededException.class, InvalidBroadcastException.class,
 			InvalidCommentException.class, InvalidSignUpException.class, InvalidDonationException.class,
 			InvalidYouTubeKeyException.class, InvalidReportException.class, InvalidModerationException.class,
-			InvalidWithdrawalException.class, InvalidAccountRequestException.class })
+			InvalidWithdrawalException.class, InvalidAccountRequestException.class, InvalidAdminMailException.class })
 	ProblemDetail badRequest(RuntimeException e) {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
 	}

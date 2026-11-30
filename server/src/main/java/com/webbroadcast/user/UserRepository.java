@@ -1,5 +1,6 @@
 package com.webbroadcast.user;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -30,4 +31,12 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 			       or (:suspended = true and u.suspendedAt is not null)
 			       or (:suspended = false and u.suspendedAt is null))""")
 	Page<User> search(@Param("query") String query, @Param("suspended") Boolean suspended, Pageable pageable);
+
+	/** 운영자 메일을 받을 회원. suspended는 search와 같다 */
+	@Query("""
+			select u from User u
+			where :suspended is null
+			   or (:suspended = true and u.suspendedAt is not null)
+			   or (:suspended = false and u.suspendedAt is null)""")
+	List<User> findBySuspended(@Param("suspended") Boolean suspended);
 }

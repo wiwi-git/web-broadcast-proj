@@ -546,6 +546,8 @@ export interface AdminUser {
   suspended: boolean
   suspendedAt: string | null
   createdAt: string
+  /** 이메일 인증을 마쳤는지. 운영자 메일은 인증한 회원에게만 간다 */
+  emailVerified: boolean
 }
 
 export interface AdminUserPage {
@@ -561,6 +563,65 @@ export function fetchAdminUsers(input: { query: string; suspended?: boolean; pag
   if (input.query.trim()) params.set('q', input.query.trim())
   if (input.suspended !== undefined) params.set('suspended', String(input.suspended))
   return getJson(`/api/admin/users?${params}`)
+}
+
+// 운영자 메일
+
+/** SELECTED: 직접 고른 회원, ALL: 모든 회원, ACTIVE: 정지되지 않은 회원, SUSPENDED: 정지된 회원 */
+export type MailAudience = 'SELECTED' | 'ALL' | 'ACTIVE' | 'SUSPENDED'
+
+export const ADMIN_MAIL_SUBJECT_MAX_LENGTH = 100
+export const ADMIN_MAIL_BODY_MAX_LENGTH = 5000
+
+export interface AdminMailPreview {
+  /** 받을 회원 수 (이메일 인증한 회원) */
+  recipients: number
+  /** 이메일 인증을 하지 않아 빠지는 회원 수 */
+  skippedUnverified: number
+  /** 24시간 동안 보낼 수 있는 운영자 메일 통수 */
+  dailyLimit: number
+  remainingToday: number
+}
+
+export interface AdminMail {
+  id: string
+  audience: MailAudience
+  subject: string
+  body: string
+  recipientCount: number
+  skippedUnverified: number
+  sentCount: number
+  failedCount: number
+  status: 'SENDING' | 'DONE'
+  createdAt: string
+  finishedAt: string | null
+}
+
+export interface AdminMailPage {
+  items: AdminMail[]
+  page: number
+  totalPages: number
+  totalItems: number
+}
+
+/** userIds는 audience가 SELECTED일 때만 쓴다 */
+export function previewAdminMail(audience: MailAudience, userIds: string[]): Promise<AdminMailPreview> {
+  return sendJson('POST', '/api/admin/mails/preview', { audience, userIds })
+}
+
+/** 기록을 남기고 바로 돌아온다. 발송은 서버가 이어서 하며 진행 상황은 fetchAdminMails로 본다 */
+export function sendAdminMail(input: {
+  audience: MailAudience
+  userIds: string[]
+  subject: string
+  body: string
+}): Promise<AdminMail> {
+  return sendJson('POST', '/api/admin/mails', input)
+}
+
+/** 보낸 메일, 최근 순 20개씩 */
+export function fetchAdminMails(page: number): Promise<AdminMailPage> {
+  return getJson(`/api/admin/mails?page=${page}`)
 }
 
 /** 운영자가 내린 것 하나. parent는 화면에서 열 Content(댓글이면 달린 곳)다 */
