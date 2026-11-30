@@ -1,4 +1,7 @@
 # 변환 워커는 1개로 고정한다 (HPA 없음). 이유는 kustomization.yaml 참고
+# CPU 한도는 base 그대로 2코어다. 1코어로 낮춰 봤지만 변환만 1.8배 느려지고 변환 중 API 응답은 거의 같았다.
+# 요청량(server 250m × 2, worker 500m)이 이미 CPU를 나누는 비율을 정하기 때문이다
+# (측정: load-test/results/oci-worker-cpu.txt)
 apiVersion: apps/v1
 kind: Deployment
 metadata:
