@@ -131,3 +131,18 @@ Status: resolved (2026-11-27, 브랜치 `content-report`, 아직 커밋 전)
 4. 가입 화면: 체크박스를 켜야 버튼이 켜진다 → 가입 → DB에 동의 시각과 버전
 5. 푸터: 모든 화면에서 문서가 열린다(웹, 앱)
 6. 정리: 스토어 심사 준비 A-1, A-3, A-5(일부), B-7, B-8 완료. 남은 것은 탈퇴, 차단(Play), 오류 안내, MSIX 패키징
+
+## 바뀐 것 (2026-11-30): 문의 주소 `contact@duse.dev`
+
+- 문의 주소를 개인 메일(duse34@hotmail.com)에서 **`contact@duse.dev`**로 바꿨다. Cloudflare Email Routing이 운영자의 메일함으로 전달한다.
+- 바뀐 곳
+  - 웹: `legal.ts`의 `CONTACT_EMAIL`. 바닥글, 이용약관·개인정보처리방침의 연락처, 내 계정의 탈퇴 안내에 쓰인다.
+  - 앱: `config.rs`의 `CONTACT_EMAIL`. 바닥글과 탈퇴 안내에 쓰인다.
+- 개인정보처리방침
+  - 위탁 표에 Cloudflare, Inc.를 추가했다. 맡기는 일은 문의 메일 전달, 전달되는 정보는 문의한 사람의 주소와 내용, 위치는 미국이다.
+  - 국외 이전 문단에 문의 메일이 Cloudflare를 거쳐 전달된다는 내용을 추가했다.
+- 서버가 보내는 모든 메일(인증, 재설정, 운영자 안내)
+  - 답장 주소(Reply-To)를 `contact@duse.dev`로 정했다. 보내는 주소 `no-reply@duse.dev`는 메일을 받지 않는다.
+  - 본문 끝에 "문의는 이 메일에 답장하거나 contact@duse.dev로 보내 주세요."를 붙인다.
+  - 설정은 `mail.contact`(`MAIL_CONTACT`)다.
+- 로컬 Mailpit으로 재설정 메일을 받아 답장 주소와 마지막 줄을 확인했다. 서버 테스트 96개가 통과했다.

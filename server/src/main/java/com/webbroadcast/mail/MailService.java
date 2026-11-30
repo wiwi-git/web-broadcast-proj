@@ -9,7 +9,8 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
 /**
- * 짧은 안내 메일(이메일 인증, 비밀번호 재설정)을 보낸다.
+ * 짧은 안내 메일(이메일 인증, 비밀번호 재설정, 운영자 안내)을 보낸다.
+ * 보내는 주소는 받지 않는 주소라서, 답장은 문의 주소(mail.contact)로 가게 하고 본문 끝에 문의 주소를 적는다.
  * SMTP(spring.mail.host)가 설정되지 않았으면 보내지 않고 내용을 로그에 남긴다(개발용).
  * 보내다 실패해도 예외를 던지지 않는다. 회원은 화면에서 다시 보내기를 누를 수 있다.
  */
@@ -37,7 +38,10 @@ public class MailService {
 		message.setFrom(properties.from());
 		message.setTo(to);
 		message.setSubject(subject);
-		message.setText(body);
+		message.setText(withContact(body));
+		if (properties.contact() != null && !properties.contact().isBlank()) {
+			message.setReplyTo(properties.contact());
+		}
 		try {
 			smtp.send(message);
 			return true;
@@ -46,5 +50,12 @@ public class MailService {
 			log.warn("메일을 보내지 못했습니다. to={} subject={}", to, subject, e);
 			return false;
 		}
+	}
+
+	private String withContact(String body) {
+		if (properties.contact() == null || properties.contact().isBlank()) {
+			return body;
+		}
+		return body.stripTrailing() + "\n\n문의는 이 메일에 답장하거나 %s로 보내 주세요.\n".formatted(properties.contact());
 	}
 }

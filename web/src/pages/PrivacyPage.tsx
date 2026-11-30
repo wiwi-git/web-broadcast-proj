@@ -163,6 +163,12 @@ export default function PrivacyPage() {
                 <td>미국 (발송 서버는 일본 도쿄 리전)</td>
               </tr>
               <tr>
+                <td>Cloudflare, Inc.</td>
+                <td>문의 메일({CONTACT_EMAIL})을 운영자의 메일함으로 전달</td>
+                <td>문의한 사람의 이메일 주소, 문의 내용</td>
+                <td>미국</td>
+              </tr>
+              <tr>
                 <td>토스페이먼츠 주식회사</td>
                 <td>후원 결제 처리</td>
                 <td>후원 금액, 주문 번호, 닉네임, 회원 식별용 무작위 번호</td>
@@ -180,6 +186,10 @@ export default function PrivacyPage() {
           인증·비밀번호 재설정 메일을 보낼 때마다 받는 이메일 주소, 닉네임, 메일 내용이 네트워크를 통해 미국 회사인
           Resend, Inc.에 전달됩니다. Resend는 일본 도쿄 리전의 서버로 메일을 보내며, 발송 기록은 Resend의 정책에 따라
           보관됩니다. 이 전달을 원하지 않으면 회원 가입과 비밀번호 재설정을 할 수 없습니다.
+        </p>
+        <p>
+          {CONTACT_EMAIL}로 보낸 문의 메일은 미국 회사인 Cloudflare, Inc.를 거쳐 운영자의 메일함으로 전달됩니다. 전달을
+          원하지 않으면 문의 메일을 보내지 않으면 됩니다.
         </p>
         <p>
           데스크톱 앱 설치 파일은 GitHub(GitHub, Inc.)에서 내려받습니다. 내려받을 때 GitHub가 접속 정보를 받을 수 있으며,
