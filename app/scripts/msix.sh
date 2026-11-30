@@ -7,7 +7,7 @@
 # - Store는 올린 패키지를 Microsoft 인증서로 다시 서명하므로 따로 서명하지 않는다. 그래서 이 파일은 PC에 바로 설치되지 않는다.
 #   설치해 보려면 Partner Center에 올려 Store에서 받거나, 테스트 인증서로 서명해 설치한다.
 # - bundle-desktop.sh가 만든 릴리스 빌드(운영 서버 주소가 들어간 실행 파일)를 그대로 담는다.
-# - 매니페스트는 msix/AppxManifest.xml, 아이콘은 msix/Assets/ (icons/make-icons.sh가 만든다)
+# - 매니페스트는 msix/AppxManifest.xml, 아이콘은 msix/Assets/ (icons/make-icons.sh가 만든다. 패키지 안에서는 Images/)
 # 필요한 것: Windows SDK의 makeappx.exe (GitHub Actions의 windows-latest에 있다)
 set -euo pipefail
 
@@ -35,7 +35,10 @@ rm -rf "$layout"
 mkdir -p "$layout"
 cp -R "$build_dir"/. "$layout"/
 find "$layout" -name '*.pdb' -delete
-cp -R msix/Assets "$layout/Assets"
+# 패키지 안에서는 Images 폴더에 둔다. dx 빌드 폴더에 이미 assets가 있어서, 대소문자를 가리지 않는 Windows에서
+# Assets로 복사하면 assets/Assets 안으로 들어가 매니페스트가 아이콘을 찾지 못한다
+mkdir -p "$layout/Images"
+cp msix/Assets/*.png "$layout/Images/"
 sed "s/__VERSION__/$version/" msix/AppxManifest.xml > "$layout/AppxManifest.xml"
 
 makeappx="$(ls "/c/Program Files (x86)/Windows Kits/10/bin/"*/x64/makeappx.exe 2>/dev/null | sort -V | tail -1)"
