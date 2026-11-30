@@ -10,6 +10,7 @@
 #   macos-1024.png               macOS용. macOS는 모서리를 깎아 주지 않으므로 둥근 사각형으로 만든다
 #   macos.icns                   macOS 앱 아이콘 (위 PNG를 iconutil로 묶음). scripts/mac-app.sh와 dx bundle이 쓴다
 #   icon.ico                     Windows용
+#   ../msix/Assets/*.png         Microsoft Store(MSIX) 패키지 아이콘. scripts/msix.sh가 패키지에 넣는다
 set -euo pipefail
 
 dir="$(cd "$(dirname "$0")" && pwd)"
@@ -52,5 +53,13 @@ done
 iconutil -c icns "$iconset" -o "$dir/macos.icns"
 
 magick "$dir/icon-1024.png" -define icon:auto-resize=256,128,64,48,32,16 "$dir/icon.ico"
+
+# MSIX: 시작 메뉴·작업 표시줄(44), 타일(150, 310x150), 설치 화면(StoreLogo 50)
+msix="$dir/../msix/Assets"
+mkdir -p "$msix"
+magick "$dir/icon-1024.png" -resize 44x44 "$msix/Square44x44Logo.png"
+magick "$dir/icon-1024.png" -resize 150x150 "$msix/Square150x150Logo.png"
+magick "$dir/icon-1024.png" -resize 50x50 "$msix/StoreLogo.png"
+magick "$dir/icon-1024.png" -resize 150x150 -background white -gravity center -extent 310x150 "$msix/Wide310x150Logo.png"
 
 echo "아이콘을 만들었습니다: $dir"

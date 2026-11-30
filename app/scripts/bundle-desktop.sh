@@ -76,7 +76,7 @@ if [ "$os" = macos ]; then
   ln -s /Applications "$staging/Applications"
   target="dist/WebBroadcast-$os-$arch.dmg"
   rm -f "$target"
-  hdiutil create -volname "Web Broadcast" -srcfolder "$staging" -fs HFS+ -format UDZO "$target" >/dev/null
+  hdiutil create -volname "Duse Live" -srcfolder "$staging" -fs HFS+ -format UDZO "$target" >/dev/null
 else
   built="$(find "$out_dir" -name "*.$package_type" -print -quit)"
   [ -n "$built" ] || { echo "패키지를 찾지 못했습니다 ($out_dir/*.$package_type)" >&2; exit 1; }

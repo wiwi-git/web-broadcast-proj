@@ -7,8 +7,12 @@
 ### 회원과 콘텐츠
 
 **User (회원)**:
-아이디와 비밀번호로 가입해 로그인할 수 있는 사람. 다른 회원에게는 닉네임으로 보인다. 로그인하지 않아도 시청은 할 수 있다.
+이메일과 비밀번호로 가입해 로그인할 수 있는 사람. 다른 회원에게는 닉네임으로 보인다. 로그인하지 않아도 시청은 할 수 있다. 이메일 인증을 마쳐야 Video를 올리고 Comment를 쓸 수 있다.
 _Avoid_: 유저, 계정, 멤버
+
+**이메일 인증 (Email verification)**:
+User가 가입한 이메일로 받은 링크를 눌러 그 주소가 자기 것임을 확인하는 일. 인증하지 않은 User는 Video를 올리거나 Comment를 쓸 수 없다. 비밀번호 재설정 링크를 써도 인증된 것으로 본다.
+_Avoid_: 본인 인증, 메일 확인
 
 **Content (콘텐츠)**:
 Video와 Broadcast를 함께 이르는 말. 모든 Content에는 Owner가 있다.
@@ -25,6 +29,33 @@ _Avoid_: 채팅, 메시지
 **Author (작성자)**:
 Comment를 쓴 User. Comment를 수정·삭제할 수 있는 유일한 사람이다. Content의 Owner라도 남의 Comment는 지울 수 없다.
 _Avoid_: 소유자(Content에 쓴다)
+
+**Report (신고)**:
+User가 남의 Broadcast, Video, Comment 하나를 사유와 함께 운영자에게 알리는 일 한 건. 한 User는 같은 대상을 한 번만 신고하고, 자기 것은 신고할 수 없다. 대상이 지워져도 Report는 남는다.
+_Avoid_: 제보, 블라인드 요청
+
+**Reporter (신고자)**:
+Report를 보낸 User.
+_Avoid_: 제보자
+
+**Admin (운영자)**:
+Report를 처리하는 User. DB에서 역할을 ADMIN으로 지정한다. Content·Comment를 숨기거나 Report를 기각하고, User를 정지할 수 있다.
+_Avoid_: 관리자, 모더레이터, 매니저
+
+**숨김 (Hidden)**:
+Admin이 Report를 보고 Broadcast·Video·Comment를 내린 상태. 지우지 않고 남기지만 Owner·Author를 포함해 누구에게도 보이지 않는다. 진행 중인 Broadcast는 숨기면 끝난다.
+_Avoid_: 블라인드, 삭제
+
+**정지 (Suspended)**:
+Admin이 User의 이용을 막은 상태. 로그인할 수 없고, 정지되는 순간 로그인된 세션이 끊기고 진행 중인 Broadcast가 끝난다. 이미 만든 Content·Comment는 그대로 남는다.
+_Avoid_: 차단(다른 User를 안 보이게 하는 기능에 쓴다), 밴
+
+**탈퇴 (Withdrawal)**:
+User가 비밀번호를 다시 확인하고 자기 계정을 없애는 것. 그 User의 Content·Comment·Donation·Report와 로그인을 모두 지우며 되돌릴 수 없다. 같은 아이디로 다시 가입할 수 있다.
+_Avoid_: 회원 삭제, 계정 해지
+
+**기각 (Dismissed)**:
+Admin이 문제없다고 보고 Report만 닫은 상태. 대상은 그대로 남는다.
 
 ### 후원
 

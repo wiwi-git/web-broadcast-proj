@@ -4,12 +4,14 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
+import com.webbroadcast.adminmail.InvalidAdminMailException;
 import com.webbroadcast.broadcast.BroadcastInProgressException;
 import com.webbroadcast.broadcast.BroadcastNotFoundException;
 import com.webbroadcast.broadcast.InvalidBroadcastException;
@@ -20,9 +22,15 @@ import com.webbroadcast.donation.DonationNotFoundException;
 import com.webbroadcast.donation.DonationNotPendingException;
 import com.webbroadcast.donation.InvalidDonationException;
 import com.webbroadcast.donation.PaymentUnavailableException;
+import com.webbroadcast.moderation.InvalidModerationException;
+import com.webbroadcast.report.AlreadyReportedException;
+import com.webbroadcast.report.InvalidReportException;
 import com.webbroadcast.simulcast.InvalidYouTubeKeyException;
 import com.webbroadcast.simulcast.SimulcastNotConfiguredException;
 import com.webbroadcast.user.DuplicateUserException;
+import com.webbroadcast.user.EmailNotVerifiedException;
+import com.webbroadcast.user.InvalidAccountRequestException;
+import com.webbroadcast.user.TooManyRequestsException;
 import com.webbroadcast.user.InvalidSignUpException;
 import com.webbroadcast.user.NotOwnerException;
 import com.webbroadcast.video.InvalidUploadException;
@@ -32,6 +40,7 @@ import com.webbroadcast.video.VideoNotFoundException;
 import com.webbroadcast.video.VideoService;
 import com.webbroadcast.video.VideoUploadProperties;
 import com.webbroadcast.web.donation.PaymentNotConfiguredException;
+import com.webbroadcast.withdrawal.InvalidWithdrawalException;
 
 /**
  * 오류는 RFC 9457 ProblemDetail 형식으로, 사용자에게 보여줄 문구를 detail에 담는다.
@@ -48,7 +57,8 @@ class ApiExceptionHandler {
 
 	@ExceptionHandler({ InvalidUploadException.class, UploadQuotaExceededException.class, InvalidBroadcastException.class,
 			InvalidCommentException.class, InvalidSignUpException.class, InvalidDonationException.class,
-			InvalidYouTubeKeyException.class })
+			InvalidYouTubeKeyException.class, InvalidReportException.class, InvalidModerationException.class,
+			InvalidWithdrawalException.class, InvalidAccountRequestException.class, InvalidAdminMailException.class })
 	ProblemDetail badRequest(RuntimeException e) {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
 	}
@@ -58,9 +68,15 @@ class ApiExceptionHandler {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "요청 형식이 올바르지 않습니다.");
 	}
 
+	/** 운영자가 정지한 User. AuthenticationException보다 먼저 고른다 */
+	@ExceptionHandler(LockedException.class)
+	ProblemDetail suspended(LockedException e) {
+		return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "운영 정책 위반으로 정지된 계정입니다.");
+	}
+
 	@ExceptionHandler(AuthenticationException.class)
 	ProblemDetail loginFailed(AuthenticationException e) {
-		return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다.");
+		return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 올바르지 않습니다.");
 	}
 
 	@ExceptionHandler(NotOwnerException.class)
@@ -68,8 +84,18 @@ class ApiExceptionHandler {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
 	}
 
-	@ExceptionHandler(DuplicateUserException.class)
-	ProblemDetail duplicateUser(DuplicateUserException e) {
+	@ExceptionHandler(EmailNotVerifiedException.class)
+	ProblemDetail emailNotVerified(EmailNotVerifiedException e) {
+		return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
+	}
+
+	@ExceptionHandler(TooManyRequestsException.class)
+	ProblemDetail tooManyRequests(TooManyRequestsException e) {
+		return ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
+	}
+
+	@ExceptionHandler({ DuplicateUserException.class, AlreadyReportedException.class })
+	ProblemDetail duplicateUser(RuntimeException e) {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
 	}
 

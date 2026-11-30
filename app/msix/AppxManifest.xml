@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Microsoft Store에 내는 MSIX 패키지의 매니페스트. scripts/msix.sh가 Version의 __VERSION__을 바꿔 넣는다.
+  Identity와 PublisherDisplayName은 Partner Center(Product management → Product identity)에 나온 값과 같아야 한다.
+  Store가 패키지를 다시 서명하므로 여기서는 서명하지 않는다.
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+
+  <Identity
+    Name="8458D277.DuseLive"
+    Publisher="CN=7E33DDC8-AA0A-4B42-88C0-A2391FD550E0"
+    Version="__VERSION__"
+    ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>Duse Live</DisplayName>
+    <PublisherDisplayName>위대연</PublisherDisplayName>
+    <Logo>Images\StoreLogo.png</Logo>
+    <Description>실시간 방송, 채팅, 동영상 공유 앱. 서버(live.duse.dev)에 연결해야 쓸 수 있습니다.</Description>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+    <!-- Rust(MSVC)로 빌드한 실행 파일이 쓰는 Visual C++ 런타임. Store가 함께 설치한다 -->
+    <PackageDependency
+      Name="Microsoft.VCLibs.140.00.UWPDesktop"
+      MinVersion="14.0.30704.0"
+      Publisher="CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="ko-KR" />
+  </Resources>
+
+  <Applications>
+    <Application Id="DuseLive" Executable="web-broadcast-app.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="Duse Live"
+        Description="실시간 방송, 채팅, 동영상 공유 앱"
+        BackgroundColor="transparent"
+        Square150x150Logo="Images\Square150x150Logo.png"
+        Square44x44Logo="Images\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Images\Wide310x150Logo.png" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <!-- 일반 Win32 앱(Dioxus + WebView2)으로 실행한다 -->
+    <rescap:Capability Name="runFullTrust" />
+    <!-- 방송하기에서 카메라와 마이크를 쓴다. Windows 개인 정보 설정에 앱이 나타난다 -->
+    <DeviceCapability Name="webcam" />
+    <DeviceCapability Name="microphone" />
+  </Capabilities>
+</Package>

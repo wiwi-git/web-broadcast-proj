@@ -1,7 +1,7 @@
 [
   {
     "id": "live",
-    "name": "Web Broadcast",
+    "name": "Duse Live",
     "description": "휴대폰 카메라로 라이브 방송하고, 녹화한 동영상을 올려 보는 서비스",
     "url": "https://live.duse.dev",
     "kind": "k8s",

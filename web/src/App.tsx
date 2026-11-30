@@ -13,6 +13,17 @@ import DonatePage from './pages/DonatePage.tsx'
 import { DonationFailPage, DonationSuccessPage } from './pages/DonationResultPage.tsx'
 import DonationsPage from './pages/DonationsPage.tsx'
 import CheckoutPage, { CheckoutFailPage, CheckoutSuccessPage } from './pages/CheckoutPage.tsx'
+import AdminReportsPage from './pages/AdminReportsPage.tsx'
+import AdminUsersPage from './pages/AdminUsersPage.tsx'
+import AdminHiddenPage from './pages/AdminHiddenPage.tsx'
+import AdminMailPage from './pages/AdminMailPage.tsx'
+import TermsPage from './pages/TermsPage.tsx'
+import AccountPage from './pages/AccountPage.tsx'
+import VerifyEmailPage from './pages/VerifyEmailPage.tsx'
+import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordResetPages.tsx'
+import VerifyBanner from './components/VerifyBanner.tsx'
+import PrivacyPage from './pages/PrivacyPage.tsx'
+import SiteFooter from './components/SiteFooter.tsx'
 import RequireLogin from './auth/RequireLogin.tsx'
 import { loginPath, useAuth } from './auth/useAuth.ts'
 import {
@@ -23,6 +34,7 @@ import {
   LiveIcon,
   LoginIcon,
   LogoutIcon,
+  ShieldIcon,
   UploadIcon,
   UserIcon,
   VideoIcon,
@@ -37,7 +49,7 @@ export default function App() {
       <header className="app-header">
         <nav className="nav">
           <Link to="/" className="logo">
-            Web Broadcast
+            Duse Live
           </Link>
           <NavLink to="/live" className="nav-link" title="라이브">
             <LiveIcon />
@@ -50,6 +62,7 @@ export default function App() {
         </nav>
         <HeaderActions />
       </header>
+      <VerifyBanner />
       <main className="app-main">
         <Routes>
           <Route path="/" element={<LandingPage />} />
@@ -110,11 +123,50 @@ export default function App() {
               </RequireLogin>
             }
           />
+          <Route
+            path="/admin/reports"
+            element={
+              <RequireLogin>
+                <AdminReportsPage />
+              </RequireLogin>
+            }
+          />
+          <Route
+            path="/admin/hidden"
+            element={
+              <RequireLogin>
+                <AdminHiddenPage />
+              </RequireLogin>
+            }
+          />
+          <Route
+            path="/admin/users"
+            element={
+              <RequireLogin>
+                <AdminUsersPage />
+              </RequireLogin>
+            }
+          />
+          <Route
+            path="/admin/mails"
+            element={
+              <RequireLogin>
+                <AdminMailPage />
+              </RequireLogin>
+            }
+          />
+          <Route path="/account" element={<AccountPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignUpPage />} />
           <Route path="*" element={<p className="notice">페이지를 찾을 수 없습니다.</p>} />
         </Routes>
       </main>
+      <SiteFooter />
     </>
   )
 }
@@ -160,13 +212,13 @@ function HeaderActions() {
         <span className="nav-label">업로드</span>
       </Link>
       {download}
-      <AccountMenu nickname={me.nickname} />
+      <AccountMenu nickname={me.nickname} admin={me.admin} />
     </div>
   )
 }
 
-/** 닉네임 버튼. 누르면 화면 오른쪽에서 후원 내역·로그아웃이 있는 패널이 열린다 */
-function AccountMenu({ nickname }: { nickname: string }) {
+/** 닉네임 버튼. 누르면 화면 오른쪽에서 후원 내역·(운영자면 신고 관리)·로그아웃이 있는 패널이 열린다 */
+function AccountMenu({ nickname, admin }: { nickname: string; admin: boolean }) {
   const { logOut } = useAuth()
   const location = useLocation()
   // 연 화면의 경로를 기억한다. 다른 화면으로 가면(후원 내역, 뒤로 가기) 저절로 닫힌다
@@ -214,10 +266,20 @@ function AccountMenu({ nickname }: { nickname: string }) {
               </button>
             </div>
             <nav className="drawer-menu">
+              <Link to="/account" className="drawer-item">
+                <UserIcon />
+                내 계정
+              </Link>
               <Link to="/donations" className="drawer-item">
                 <HeartIcon />
                 후원 내역
               </Link>
+              {admin && (
+                <Link to="/admin/reports" className="drawer-item">
+                  <ShieldIcon />
+                  운영자
+                </Link>
+              )}
               <button
                 type="button"
                 className="drawer-item"

@@ -2,9 +2,12 @@ package com.webbroadcast.comment;
 
 import java.time.Clock;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.domain.Limit;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import com.webbroadcast.broadcast.BroadcastService;
@@ -13,7 +16,7 @@ import com.webbroadcast.user.UserService;
 import com.webbroadcast.video.VideoService;
 
 /**
- * 누구나 Comment를 읽을 수 있고, 로그인한 User만 쓸 수 있다. 수정·삭제는 Author만 한다.
+ * 누구나 Comment를 읽을 수 있고, 이메일 인증을 마친 User만 쓸 수 있다. 수정·삭제는 Author만 한다.
  */
 @Service
 public class CommentService {
@@ -54,7 +57,16 @@ public class CommentService {
 				: repository.findOnVideoOlderThan(videoId, cursor.getCreatedAt(), cursor.getId(), limit);
 		boolean hasMore = found.size() > VIDEO_PAGE_SIZE;
 		List<Comment> items = hasMore ? found.subList(0, VIDEO_PAGE_SIZE) : found;
-		return new VideoComments(items, hasMore ? items.getLast().getId() : null, repository.countByVideoId(videoId));
+		return new VideoComments(items, hasMore ? items.getLast().getId() : null, repository.countByVideoIdAndHiddenAtIsNull(videoId));
+	}
+
+	/**
+	 * Video에서 운영자가 숨긴 Comment의 ID들. 동영상 화면은 댓글을 한 번만 불러오므로,
+	 * 이미 열어 둔 화면이 주기적으로 이 목록을 받아 숨긴 Comment를 뺀다. 본문은 주지 않는다.
+	 */
+	public List<UUID> hiddenIdsOnVideo(UUID videoId) {
+		videoService.get(videoId);
+		return repository.findHiddenIdsOnVideo(videoId);
 	}
 
 	/** 최근 Comment들을 오래된 순으로. 화면 아래에 새 Comment가 쌓인다. */
@@ -66,13 +78,39 @@ public class CommentService {
 	public Comment writeOnVideo(UUID videoId, UUID authorId, String rawBody) {
 		String body = validBody(rawBody);
 		videoService.get(videoId);
-		return repository.save(Comment.onVideo(videoId, userService.get(authorId), body, clock.instant()));
+		return repository.save(Comment.onVideo(videoId, userService.requireVerified(authorId), body, clock.instant()));
 	}
 
 	public Comment writeOnBroadcast(UUID broadcastId, UUID authorId, String rawBody) {
 		String body = validBody(rawBody);
 		broadcastService.get(broadcastId);
-		return repository.save(Comment.onBroadcast(broadcastId, userService.get(authorId), body, clock.instant()));
+		return repository.save(Comment.onBroadcast(broadcastId, userService.requireVerified(authorId), body, clock.instant()));
+	}
+
+	/** 운영자가 내린 Comment는 Author에게도 없는 것으로 보인다 */
+	public Comment get(UUID id) {
+		return repository.findById(id).filter(c -> !c.isHidden()).orElseThrow(CommentNotFoundException::new);
+	}
+
+	/** 회원 탈퇴. 그 User가 쓴 Comment를 모두 지운다 */
+	public void deleteAllWrittenBy(UUID authorId) {
+		repository.deleteByAuthorId(authorId);
+	}
+
+	/** 운영자 화면용. 운영자가 내린 것들 */
+	public Page<Comment> listHidden(Pageable pageable) {
+		return repository.findByHiddenAtIsNotNull(pageable);
+	}
+
+	/** 운영자 화면용. 숨긴 Comment도 찾는다 */
+	public Optional<Comment> findIncludingHidden(UUID id) {
+		return repository.findById(id);
+	}
+
+	public void hide(UUID id) {
+		Comment comment = repository.findById(id).orElseThrow(CommentNotFoundException::new);
+		comment.hide(clock.instant());
+		repository.save(comment);
 	}
 
 	public Comment edit(UUID id, UUID userId, String rawBody) {
@@ -87,7 +125,7 @@ public class CommentService {
 	}
 
 	private Comment writtenBy(UUID id, UUID userId) {
-		Comment comment = repository.findById(id).orElseThrow(CommentNotFoundException::new);
+		Comment comment = get(id);
 		if (!comment.isWrittenBy(userId)) {
 			throw new NotOwnerException("본인이 쓴 댓글만 수정하거나 삭제할 수 있습니다.");
 		}

@@ -26,7 +26,7 @@ pub fn config() -> platform::Config {
     use platform::tao::event::Event;
     use platform::{Config, WindowBuilder};
 
-    let config = Config::new().with_window(WindowBuilder::new().with_title("Web Broadcast")).with_custom_event_handler(
+    let config = Config::new().with_window(WindowBuilder::new().with_title("Duse Live")).with_custom_event_handler(
         |event, _| {
             if let Event::Opened { urls } = event {
                 if let Ok(mut opened) = OPENED.lock() {

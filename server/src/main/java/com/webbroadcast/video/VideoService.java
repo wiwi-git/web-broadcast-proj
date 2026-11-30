@@ -3,13 +3,18 @@ package com.webbroadcast.video;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.unit.DataSize;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -46,6 +51,8 @@ public class VideoService {
 	 * 처리 중인 Video가 곧 변환 대기열이므로, 변환 워커가 가져가 이어서 변환한다 (ADR-0004).
 	 */
 	public Video upload(UUID ownerId, MultipartFile file, String rawTitle, String rawDescription) {
+		// 이메일 인증을 마친 회원만 올린다 (파일을 받기 전에 거절한다)
+		userService.requireVerified(ownerId);
 		String title = validTitle(rawTitle);
 		String description = validDescription(rawDescription);
 		if (file == null || file.isEmpty()) {
@@ -114,8 +121,50 @@ public class VideoService {
 		return bytes + units[unit];
 	}
 
+	/** 운영자가 내린 Video는 Owner에게도 없는 것으로 보인다 */
 	public Video get(UUID id) {
-		return repository.findById(id).orElseThrow(() -> new VideoNotFoundException(id));
+		return repository.findById(id).filter(v -> !v.isHidden()).orElseThrow(() -> new VideoNotFoundException(id));
+	}
+
+	/**
+	 * 회원 탈퇴. 그 User의 Video를 모두 지운다(운영자가 내린 것도). Comment는 DB에서 함께 지워진다.
+	 * 파일은 트랜잭션이 커밋된 뒤에 지운다. 탈퇴가 중간에 실패하면 파일은 그대로 남는다.
+	 */
+	public void deleteAllOwnedBy(UUID ownerId) {
+		List<Video> videos = repository.findByOwnerId(ownerId);
+		repository.deleteAll(videos);
+		Runnable deleteFiles = () -> videos.forEach(v -> storage.deleteAll(v.getId(), v.getOriginalExtension()));
+		if (TransactionSynchronizationManager.isSynchronizationActive()) {
+			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+				@Override
+				public void afterCommit() {
+					deleteFiles.run();
+				}
+			});
+		}
+		else {
+			deleteFiles.run();
+		}
+	}
+
+	/** 운영자 화면용. 운영자가 내린 것들 */
+	public Page<Video> listHidden(Pageable pageable) {
+		return repository.findByHiddenAtIsNotNull(pageable);
+	}
+
+	/** 운영자 화면용. 숨긴 Video도 찾는다 */
+	public Optional<Video> findIncludingHidden(UUID id) {
+		return repository.findById(id);
+	}
+
+	/**
+	 * 운영자가 내린다. 파일은 지우지 않는다. HLS 파일은 주소를 아는 사람에게는 계속 열리지만
+	 * 주소(무작위 ID)는 더 이상 어디에도 나오지 않는다.
+	 */
+	public void hide(UUID id) {
+		Video video = repository.findById(id).orElseThrow(() -> new VideoNotFoundException(id));
+		video.hide(Instant.now());
+		repository.save(video);
 	}
 
 	/** Owner만 제목과 설명을 바꿀 수 있다. */
@@ -145,7 +194,7 @@ public class VideoService {
 
 	/** 공개된 Video만, 최신순으로. */
 	public Page<Video> listPublished(int page) {
-		return repository.findByStatusOrderByCreatedAtDesc(VideoStatus.PUBLISHED,
+		return repository.findByStatusAndHiddenAtIsNullOrderByCreatedAtDesc(VideoStatus.PUBLISHED,
 				PageRequest.of(Math.max(page, 0), PAGE_SIZE));
 	}
 

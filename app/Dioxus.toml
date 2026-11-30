@@ -3,7 +3,7 @@ name = "web-broadcast-app"
 
 [bundle]
 identifier = "com.webbroadcast.app"
-publisher = "Web Broadcast"
+publisher = "Duse Live"
 # 웹 파비콘으로 만든 아이콘 (icons/make-icons.sh). 배포 패키지(dx bundle)에서 macOS는 .icns를, Windows는 .ico를 쓴다.
 # 개발 빌드(dx build)와 iOS·Android 빌드에는 dx(0.7)가 아이콘을 넣지 않는다.
 # 맥은 scripts/mac-app.sh, iOS는 scripts/ios-device.sh가 넣는다.
@@ -15,7 +15,7 @@ CFBundleIcons = { CFBundlePrimaryIcon = { CFBundleIconFiles = ["AppIcon60x60"] }
 "CFBundleIcons~ipad" = { CFBundlePrimaryIcon = { CFBundleIconFiles = ["AppIcon60x60", "AppIcon76x76", "AppIcon83.5x83.5"] } }
 
 [web.app]
-title = "Web Broadcast"
+title = "Duse Live"
 
 # `dx serve --platform web`일 때 API와 미디어 요청을 각 서버로 넘긴다 (web/vite.config.ts와 같은 역할)
 [[web.proxy]]

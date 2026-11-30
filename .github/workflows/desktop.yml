@@ -1,5 +1,6 @@
 # 데스크톱 앱(app/) 배포 패키지를 Windows·macOS 러너에서 만든다.
 # - 수동 실행(Actions → desktop → Run workflow): 패키지를 워크플로 결과물(artifact)로만 남긴다
+#   Windows 러너는 Microsoft Store에 올릴 MSIX(DuseLive-windows-x64.msix)도 결과물로 남긴다
 # - `desktop-v*` 태그를 올리면: GitHub Release를 만들고 패키지를 붙인다.
 #   다운로드 페이지(https://live.duse.dev/download/)는 최신 릴리스의 파일로 연결된다.
 #
@@ -50,6 +51,18 @@ jobs:
         with:
           name: ${{ matrix.file }}
           path: app/dist/${{ matrix.file }}
+          if-no-files-found: error
+
+      # Microsoft Store 제출용. Store가 서명하므로 서명하지 않은 패키지라 릴리스에는 붙이지 않는다
+      - name: MSIX 패키지 만들기 (Microsoft Store)
+        if: runner.os == 'Windows'
+        run: scripts/msix.sh
+
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: DuseLive-windows-x64.msix
+          path: app/dist/DuseLive-windows-x64.msix
           if-no-files-found: error
 
       - name: 릴리스에 붙이기

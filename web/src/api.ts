@@ -89,12 +89,19 @@ function sendJson<T>(method: string, url: string, body?: unknown): Promise<T> {
 
 export interface Me {
   id: string
-  username: string
+  /** 로그인 아이디. 본인과 운영자만 본다 */
+  email: string
   nickname: string
+  /** 운영자면 신고 관리 화면을 쓸 수 있다 */
+  admin: boolean
+  /** false면 동영상 업로드·댓글을 할 수 없다. 메일의 인증 링크를 누르면 true가 된다 */
+  emailVerified: boolean
 }
 
 // 서버(UserService)와 같은 제약
-export const USERNAME_PATTERN = /^[a-z0-9]{4,20}$/
+/** 형식만 본다. 실제로 받을 수 있는 주소인지는 인증 메일로 확인한다 */
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+export const EMAIL_MAX_LENGTH = 254
 export const PASSWORD_MIN_LENGTH = 8
 export const PASSWORD_MAX_LENGTH = 64
 export const NICKNAME_MIN_LENGTH = 2
@@ -105,12 +112,43 @@ export async function fetchMe(): Promise<Me | null> {
   return (await getJson<{ user: Me | null }>('/api/auth/me')).user
 }
 
-export async function signUp(input: { username: string; password: string; nickname: string }): Promise<Me> {
+/** agreeTerms: 만 14세 이상이며 이용약관·개인정보처리방침에 동의함. false면 서버가 거절한다 */
+export async function signUp(input: { email: string; password: string; nickname: string; agreeTerms: boolean }): Promise<Me> {
   return (await sendJson<{ user: Me }>('POST', '/api/auth/signup', input)).user
 }
 
-export async function logIn(input: { username: string; password: string }): Promise<Me> {
+export async function logIn(input: { email: string; password: string }): Promise<Me> {
   return (await sendJson<{ user: Me }>('POST', '/api/auth/login', input)).user
+}
+
+/** 메일 속 인증 링크의 값으로 이메일을 인증한다. 로그인하지 않아도 된다 */
+export function verifyEmail(token: string): Promise<void> {
+  return sendJson('POST', '/api/auth/verify-email', { token })
+}
+
+/** 인증 메일을 다시 보낸다. 1분 안에 다시 누르면 429 */
+export function resendVerification(): Promise<void> {
+  return sendJson('POST', '/api/auth/verify-email/resend')
+}
+
+/** 지금 비밀번호를 알면 바꾼다. 이 기기의 로그인은 그대로, 다른 기기는 로그아웃된다 */
+export function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  return sendJson('POST', '/api/auth/password', { currentPassword, newPassword })
+}
+
+/** 비밀번호 찾기. 가입 여부와 상관없이 같은 응답이다 */
+export function requestPasswordReset(email: string): Promise<void> {
+  return sendJson('POST', '/api/auth/password-reset/request', { email })
+}
+
+/** 메일 속 재설정 링크의 값으로 새 비밀번호를 정한다. 모든 기기에서 로그아웃된다 */
+export function resetPassword(token: string, newPassword: string): Promise<void> {
+  return sendJson('POST', '/api/auth/password-reset', { token, newPassword })
+}
+
+/** 회원 탈퇴. 비밀번호가 맞으면 그 회원의 모든 것을 지우고 로그인이 끊긴다 */
+export function withdraw(password: string): Promise<void> {
+  return sendJson('POST', '/api/auth/withdraw', { password })
 }
 
 export function logOut(): Promise<void> {
@@ -285,6 +323,11 @@ export function fetchBroadcastComments(broadcastId: string): Promise<Comment[]> 
   return getJson(commentsUrl({ kind: 'broadcast', id: broadcastId }))
 }
 
+/** 운영자가 숨긴 동영상 댓글의 ID들. 열어 둔 화면이 주기적으로 받아 화면에서 뺀다 */
+export function fetchHiddenVideoComments(videoId: string): Promise<string[]> {
+  return getJson(`/api/videos/${encodeURIComponent(videoId)}/comments/hidden`)
+}
+
 export function writeComment(target: CommentTarget, body: string): Promise<Comment> {
   return sendJson('POST', commentsUrl(target), { body })
 }
@@ -295,6 +338,34 @@ export function editComment(id: string, body: string): Promise<Comment> {
 
 export function deleteComment(id: string): Promise<void> {
   return request(`/api/comments/${encodeURIComponent(id)}`, { method: 'DELETE' })
+}
+
+// 신고
+
+export type ReportTargetType = 'BROADCAST' | 'VIDEO' | 'COMMENT'
+export type ReportReason = 'SPAM' | 'HATE' | 'SEXUAL' | 'VIOLENCE' | 'COPYRIGHT' | 'OTHER'
+
+/** 화면에 보여 주는 순서와 문구 */
+export const REPORT_REASONS: { value: ReportReason; label: string }[] = [
+  { value: 'SPAM', label: '스팸·광고' },
+  { value: 'HATE', label: '욕설·혐오' },
+  { value: 'SEXUAL', label: '성적인 콘텐츠' },
+  { value: 'VIOLENCE', label: '폭력·위험한 행동' },
+  { value: 'COPYRIGHT', label: '저작권 침해' },
+  { value: 'OTHER', label: '기타' },
+]
+
+// 서버(Report)와 같은 제약
+export const REPORT_DETAIL_MAX_LENGTH = 200
+
+/** 같은 대상을 다시 신고하면 409로 거절된다 */
+export function fileReport(input: {
+  targetType: ReportTargetType
+  targetId: string
+  reason: ReportReason
+  detail: string
+}): Promise<{ id: string }> {
+  return sendJson('POST', '/api/reports', input)
 }
 
 // 후원
@@ -416,4 +487,173 @@ export function approveCheckout(token: string, paymentKey: string, amount: numbe
 
 export function abandonCheckout(token: string, code: string | null, message: string | null): Promise<SentDonation> {
   return sendJson('POST', `${checkoutUrl(token)}/abandon`, { code, message })
+}
+
+// 운영자 (role이 ADMIN인 User만)
+
+export interface ReportItem {
+  reporterNickname: string
+  reason: ReportReason
+  detail: string | null
+  createdAt: string
+}
+
+/** 대상 하나에 걸린 처리 전 신고. 대상이 지워졌으면 summary·parent·owner가 null이다 */
+export interface ReportGroup {
+  targetType: ReportTargetType
+  targetId: string
+  /** 방송·동영상 제목이나 댓글 본문 */
+  summary: string | null
+  /** 화면에서 열 Content. 댓글이면 달린 방송이나 동영상이다 */
+  parentType: 'BROADCAST' | 'VIDEO' | null
+  parentId: string | null
+  owner: { id: string; nickname: string; suspended: boolean } | null
+  hidden: boolean
+  reportCount: number
+  reasons: Partial<Record<ReportReason, number>>
+  reports: ReportItem[]
+}
+
+export function fetchOpenReports(): Promise<ReportGroup[]> {
+  return getJson('/api/admin/reports')
+}
+
+/** 대상을 숨기고 걸린 신고를 닫는다. 방송은 진행 중이면 끝난다 */
+export function hideReported(targetType: ReportTargetType, targetId: string): Promise<void> {
+  return request(`/api/admin/reports/${targetType}/${encodeURIComponent(targetId)}/hide`, { method: 'POST' })
+}
+
+/** 문제없다고 보고 신고만 닫는다 */
+export function dismissReports(targetType: ReportTargetType, targetId: string): Promise<void> {
+  return request(`/api/admin/reports/${targetType}/${encodeURIComponent(targetId)}/dismiss`, { method: 'POST' })
+}
+
+/** 로그인을 막고 세션을 끊고 진행 중인 방송을 끝낸다 */
+export function suspendUser(userId: string): Promise<void> {
+  return request(`/api/admin/users/${encodeURIComponent(userId)}/suspend`, { method: 'POST' })
+}
+
+export function unsuspendUser(userId: string): Promise<void> {
+  return request(`/api/admin/users/${encodeURIComponent(userId)}/unsuspend`, { method: 'POST' })
+}
+
+/** 운영자 회원 목록의 한 사람. 이메일은 운영자에게만 보인다 */
+export interface AdminUser {
+  id: string
+  email: string
+  nickname: string
+  admin: boolean
+  suspended: boolean
+  suspendedAt: string | null
+  createdAt: string
+  /** 이메일 인증을 마쳤는지. 운영자 메일은 인증한 회원에게만 간다 */
+  emailVerified: boolean
+}
+
+export interface AdminUserPage {
+  items: AdminUser[]
+  page: number
+  totalPages: number
+  totalItems: number
+}
+
+/** query는 이메일이나 닉네임 일부. suspended가 undefined면 상태와 상관없이. 최근 가입한 순 20명씩 */
+export function fetchAdminUsers(input: { query: string; suspended?: boolean; page: number }): Promise<AdminUserPage> {
+  const params = new URLSearchParams({ page: String(input.page) })
+  if (input.query.trim()) params.set('q', input.query.trim())
+  if (input.suspended !== undefined) params.set('suspended', String(input.suspended))
+  return getJson(`/api/admin/users?${params}`)
+}
+
+// 운영자 메일
+
+/** SELECTED: 직접 고른 회원, ALL: 모든 회원, ACTIVE: 정지되지 않은 회원, SUSPENDED: 정지된 회원 */
+export type MailAudience = 'SELECTED' | 'ALL' | 'ACTIVE' | 'SUSPENDED'
+
+export const ADMIN_MAIL_SUBJECT_MAX_LENGTH = 100
+export const ADMIN_MAIL_BODY_MAX_LENGTH = 5000
+
+export interface AdminMailPreview {
+  /** 받을 회원 수 (이메일 인증한 회원) */
+  recipients: number
+  /** 이메일 인증을 하지 않아 빠지는 회원 수 */
+  skippedUnverified: number
+  /** 24시간 동안 보낼 수 있는 운영자 메일 통수 */
+  dailyLimit: number
+  remainingToday: number
+}
+
+export interface AdminMail {
+  id: string
+  audience: MailAudience
+  subject: string
+  body: string
+  recipientCount: number
+  skippedUnverified: number
+  sentCount: number
+  failedCount: number
+  status: 'SENDING' | 'DONE'
+  createdAt: string
+  finishedAt: string | null
+}
+
+export interface AdminMailPage {
+  items: AdminMail[]
+  page: number
+  totalPages: number
+  totalItems: number
+}
+
+/** userIds는 audience가 SELECTED일 때만 쓴다 */
+export function previewAdminMail(audience: MailAudience, userIds: string[]): Promise<AdminMailPreview> {
+  return sendJson('POST', '/api/admin/mails/preview', { audience, userIds })
+}
+
+/** 기록을 남기고 바로 돌아온다. 발송은 서버가 이어서 하며 진행 상황은 fetchAdminMails로 본다 */
+export function sendAdminMail(input: {
+  audience: MailAudience
+  userIds: string[]
+  subject: string
+  body: string
+}): Promise<AdminMail> {
+  return sendJson('POST', '/api/admin/mails', input)
+}
+
+/** 보낸 메일, 최근 순 20개씩 */
+export function fetchAdminMails(page: number): Promise<AdminMailPage> {
+  return getJson(`/api/admin/mails?page=${page}`)
+}
+
+/** 운영자가 내린 것 하나. parent는 화면에서 열 Content(댓글이면 달린 곳)다 */
+export interface HiddenItem {
+  type: ReportTargetType
+  id: string
+  /** 방송·동영상 제목이나 댓글 본문 */
+  summary: string
+  parentType: 'BROADCAST' | 'VIDEO'
+  parentId: string
+  owner: { id: string; nickname: string; suspended: boolean }
+  createdAt: string
+  hiddenAt: string
+  /** 방송·동영상의 상태. 댓글이면 null */
+  status: string | null
+  /** 이것을 내리게 만든 신고 */
+  reportCount: number
+  reasons: Partial<Record<ReportReason, number>>
+  reports: ReportItem[]
+  /** 공개 상태까지 변환된 동영상만. 파일이 남아 있어 운영자는 재생할 수 있다 */
+  playbackUrl: string | null
+  thumbnailUrl: string | null
+}
+
+export interface HiddenPage {
+  items: HiddenItem[]
+  page: number
+  totalPages: number
+  totalItems: number
+}
+
+/** 최근에 내린 순 20개씩 */
+export function fetchHidden(type: ReportTargetType, page: number): Promise<HiddenPage> {
+  return getJson(`/api/admin/hidden?type=${type}&page=${page}`)
 }

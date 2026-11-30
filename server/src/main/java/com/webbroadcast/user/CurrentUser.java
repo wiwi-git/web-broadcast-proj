@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import org.springframework.security.core.CredentialsContainer;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 /**
@@ -19,14 +20,21 @@ public final class CurrentUser implements UserDetails, CredentialsContainer {
 	private static final long serialVersionUID = 1L;
 
 	private final UUID id;
-	private final String username;
+	/** 로그인 아이디(이메일). 세션 저장소가 이 값으로 회원의 세션을 찾는다 */
+	private final String email;
 	private final String nickname;
+	/** 로그인할 때의 역할. 역할을 바꾸면 다시 로그인해야 반영된다 */
+	private final boolean admin;
+	/** 정지된 User는 로그인할 수 없다 (DaoAuthenticationProvider가 isAccountNonLocked로 확인한다) */
+	private final boolean suspended;
 	private String passwordHash;
 
 	CurrentUser(User user) {
 		this.id = user.getId();
-		this.username = user.getUsername();
+		this.email = user.getEmail();
 		this.nickname = user.getNickname();
+		this.admin = user.isAdmin();
+		this.suspended = user.isSuspended();
 		this.passwordHash = user.getPasswordHash();
 	}
 
@@ -38,9 +46,18 @@ public final class CurrentUser implements UserDetails, CredentialsContainer {
 		return nickname;
 	}
 
+	public boolean admin() {
+		return admin;
+	}
+
+	public String email() {
+		return email;
+	}
+
+	/** Spring Security의 로그인 아이디. 이 서비스에서는 이메일이다 */
 	@Override
 	public String getUsername() {
-		return username;
+		return email;
 	}
 
 	@Override
@@ -50,7 +67,12 @@ public final class CurrentUser implements UserDetails, CredentialsContainer {
 
 	@Override
 	public Collection<? extends GrantedAuthority> getAuthorities() {
-		return List.of();
+		return admin ? List.of(new SimpleGrantedAuthority("ROLE_ADMIN")) : List.of();
+	}
+
+	@Override
+	public boolean isAccountNonLocked() {
+		return !suspended;
 	}
 
 	@Override
