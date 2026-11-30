@@ -93,8 +93,8 @@ public class AccountMailService {
 		EmailToken.Issued issued = EmailToken.issue(user, EmailTokenPurpose.VERIFY_EMAIL, now);
 		tokens.save(issued.row());
 		String link = mailProperties.link("/verify-email?token=" + issued.token());
-		afterCommit(() -> mailService.send(user.getEmail(), "[Web Broadcast] 이메일 주소를 인증해 주세요", """
-				%s님, Web Broadcast에 가입해 주셔서 감사합니다.
+		afterCommit(() -> mailService.send(user.getEmail(), "[Duse Live] 이메일 주소를 인증해 주세요", """
+				%s님, Duse Live에 가입해 주셔서 감사합니다.
 
 				아래 링크를 누르면 이메일 인증이 끝나고, 동영상을 올리고 댓글을 쓸 수 있습니다.
 				링크는 24시간 동안 한 번 쓸 수 있습니다.
@@ -155,7 +155,7 @@ public class AccountMailService {
 		EmailToken.Issued issued = EmailToken.issue(user, EmailTokenPurpose.RESET_PASSWORD, now);
 		tokens.save(issued.row());
 		String link = mailProperties.link("/reset-password?token=" + issued.token());
-		afterCommit(() -> mailService.send(user.getEmail(), "[Web Broadcast] 비밀번호 재설정 링크", """
+		afterCommit(() -> mailService.send(user.getEmail(), "[Duse Live] 비밀번호 재설정 링크", """
 				%s님, 비밀번호 재설정을 요청하셨습니다.
 
 				아래 링크를 눌러 새 비밀번호를 정해 주세요. 링크는 30분 동안 한 번 쓸 수 있습니다.

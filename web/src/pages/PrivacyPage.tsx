@@ -12,7 +12,7 @@ export default function PrivacyPage() {
       <p className="meta">시행일: {EFFECTIVE_DATE}</p>
 
       <p>
-        {OPERATOR}(이하 "운영자")는 Web Broadcast({SERVICE_URL}과 Windows·macOS·모바일 앱, 이하 "서비스")를 이용하는
+        {OPERATOR}(이하 "운영자")는 Duse Live({SERVICE_URL}과 Windows·macOS·모바일 앱, 이하 "서비스")를 이용하는
         분의 개인정보를 「개인정보 보호법」에 따라 처리하며, 어떤 정보를 왜, 얼마 동안 다루는지 아래와 같이 알립니다.
       </p>
 

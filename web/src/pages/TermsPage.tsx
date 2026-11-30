@@ -14,7 +14,7 @@ export default function TermsPage() {
       <section>
         <h2>제1조 (목적)</h2>
         <p>
-          이 약관은 {OPERATOR}(이하 "운영자")가 제공하는 Web Broadcast({SERVICE_URL}과 Windows·macOS·모바일 앱, 이하
+          이 약관은 {OPERATOR}(이하 "운영자")가 제공하는 Duse Live({SERVICE_URL}과 Windows·macOS·모바일 앱, 이하
           "서비스")를 이용하는 조건과 절차, 회원과 운영자의 권리와 의무를 정합니다.
         </p>
       </section>

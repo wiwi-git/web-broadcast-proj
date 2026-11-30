@@ -1,4 +1,4 @@
-//! Web Broadcast의 웹·데스크톱(Windows, macOS)·모바일(Android, iOS) 클라이언트.
+//! Duse Live(Web Broadcast 프로젝트)의 웹·데스크톱(Windows, macOS)·모바일(Android, iOS) 클라이언트.
 //! 같은 코드를 `dx serve --platform <web|desktop|android|ios>`로 빌드한다.
 
 mod api;

@@ -20,7 +20,7 @@ pub fn Shell() -> Element {
     rsx! {
         header { class: "app-header",
             nav { class: "nav",
-                Link { to: Route::LiveList {}, class: "logo", "Web Broadcast" }
+                Link { to: Route::LiveList {}, class: "logo", "Duse Live" }
                 Link { to: Route::LiveList {}, class: "nav-link", active_class: "active", title: "라이브",
                     LiveIcon {}
                     span { class: "nav-label", "라이브" }
@@ -44,7 +44,7 @@ pub fn Shell() -> Element {
 fn SiteFooter() -> Element {
     rsx! {
         footer { class: "site-footer",
-            span { "© Web Broadcast" }
+            span { "© Duse Live" }
             a { href: config::terms_url(), target: "_blank", "이용약관" }
             // 개인정보처리방침은 눈에 띄게 둔다 (관례)
             a { href: config::privacy_url(), target: "_blank", class: "footer-strong", "개인정보처리방침" }

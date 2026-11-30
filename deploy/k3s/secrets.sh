@@ -45,7 +45,7 @@ if [[ -n "${MAIL_HOST:-}" ]]; then
     --from-literal=MAIL_PORT="${MAIL_PORT:-587}" \
     --from-literal=MAIL_USERNAME="${MAIL_USERNAME:-}" \
     --from-literal=MAIL_PASSWORD="${MAIL_PASSWORD:-}" \
-    --from-literal=MAIL_FROM="${MAIL_FROM:-Web Broadcast <no-reply@duse.dev>}"
+    --from-literal=MAIL_FROM="${MAIL_FROM:-Duse Live <no-reply@duse.dev>}"
 fi
 
 kubectl -n "$NAMESPACE" get secrets

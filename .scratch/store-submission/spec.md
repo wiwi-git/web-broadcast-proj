@@ -53,10 +53,11 @@ Windows는 Microsoft Store에 MSIX로 내면 Microsoft가 서명해 줘서 비�
    - Partner Center의 Publisher ID와 패키지 이름
    - 아이콘 크기별 이미지
    - GitHub Actions(`desktop.yml`)에 MSIX 빌드를 추가한다.
+   - → 만듦(Windows에서 아직 빌드 전): `issues/15-duse-live-and-msix.md`. 앱 이름은 **Duse Live**
 
 ### D. 제출 준비 (사용자가 직접)
 
-10. Partner Center 개인 개발자 계정과 본인 인증, 앱 이름 예약
+10. Partner Center 개인 개발자 계정과 본인 인증, 앱 이름 예약 → 완료(2026-11-30): 개발자 계정 생성, "Duse Live" 예약
 11. 스토어 등록 정보: 설명, 스크린샷, 연령 등급 설문(IARC)에 "사용자 간 소통"과 "실시간 방송"을 체크
 12. 심사 참고 사항: 테스트 계정, 사용 순서. 심사 기간에는 서버를 켜 두고 데모 방송을 틀어 둔다.
 

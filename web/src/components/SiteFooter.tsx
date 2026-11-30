@@ -7,7 +7,7 @@ const GITHUB_URL = 'https://github.com/wiwi-git/web-broadcast-proj'
 export default function SiteFooter() {
   return (
     <footer className="site-footer">
-      <span>© Web Broadcast</span>
+      <span>© Duse Live</span>
       <Link to="/terms">이용약관</Link>
       {/* 개인정보처리방침은 눈에 띄게 둔다 (관례) */}
       <Link to="/privacy" className="footer-strong">

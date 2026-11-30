@@ -48,7 +48,7 @@ export default function App() {
       <header className="app-header">
         <nav className="nav">
           <Link to="/" className="logo">
-            Web Broadcast
+            Duse Live
           </Link>
           <NavLink to="/live" className="nav-link" title="라이브">
             <LiveIcon />
