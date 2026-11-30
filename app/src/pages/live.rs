@@ -9,8 +9,8 @@ use crate::api::{
 };
 use crate::auth::{RequireLogin, use_auth};
 use crate::components::{
-    BroadcastDonations, ConfirmButton, DonationAlert, HlsPlayer, LiveComments, ReportButton, SimulcastPicker,
-    SimulcastStatusLine, use_broadcast_donations,
+    BroadcastDonations, ConfirmButton, DonationAlert, HlsPlayer, LiveComments, LoadError, LoadFailure, ReportButton,
+    SimulcastPicker, SimulcastStatusLine, use_broadcast_donations,
 };
 use crate::config;
 use crate::route::Route;
@@ -22,18 +22,18 @@ const REFRESH_INTERVAL: Duration = Duration::from_secs(10);
 #[component]
 pub fn LiveList() -> Element {
     let mut list = use_signal(|| None::<BroadcastList>);
-    let mut error = use_signal(|| None::<String>);
+    let mut error = use_signal(|| None::<LoadFailure>);
 
     // 새로 시작하거나 끝난 방송이 반영되도록 주기적으로 다시 읽는다.
     // 화면을 벗어나면 이 future도 함께 멈춘다.
-    use_future(move || async move {
+    let mut poller = use_future(move || async move {
         loop {
             match api::fetch_broadcasts().await {
                 Ok(data) => {
                     list.set(Some(data));
                     error.set(None);
                 }
-                Err(e) => error.set(Some(e.to_string())),
+                Err(e) => error.set(Some(e.into())),
             }
             sleep(REFRESH_INTERVAL).await;
         }
@@ -41,7 +41,15 @@ pub fn LiveList() -> Element {
 
     let Some(list) = list() else {
         return match error() {
-            Some(message) => rsx! { p { class: "notice error", "{message}" } },
+            Some(failure) => rsx! {
+                LoadError {
+                    failure,
+                    on_retry: move |_| {
+                        error.set(None);
+                        poller.restart();
+                    },
+                }
+            },
             None => rsx! { p { class: "notice", "불러오는 중…" } },
         };
     };
@@ -104,13 +112,13 @@ fn BroadcastCard(broadcast: BroadcastInfo) -> Element {
 const POLL_INTERVAL: Duration = Duration::from_secs(3);
 
 /// Broadcast를 주기적으로 다시 읽는다. 종료되면 멈춘다. id가 None이면 읽지 않는다.
-/// web/src/live/useBroadcast.ts와 같다.
-fn use_broadcast(id: Option<String>) -> (Option<BroadcastInfo>, Option<String>) {
+/// web/src/live/useBroadcast.ts와 같다. 세 번째 값은 실패한 뒤 곧바로 다시 읽게 한다.
+fn use_broadcast(id: Option<String>) -> (Option<BroadcastInfo>, Option<LoadFailure>, Callback<()>) {
     let mut loaded = use_signal(|| None::<BroadcastInfo>);
-    let mut error = use_signal(|| None::<String>);
+    let mut error = use_signal(|| None::<LoadFailure>);
 
     let watched = id.clone();
-    use_resource(use_reactive!(|watched| async move {
+    let mut poller = use_resource(use_reactive!(|watched| async move {
         let Some(id) = watched else { return };
         loop {
             match api::fetch_broadcast(&id).await {
@@ -123,17 +131,21 @@ fn use_broadcast(id: Option<String>) -> (Option<BroadcastInfo>, Option<String>) 
                     }
                 }
                 Err(ApiError::Server { status: 404, .. }) => {
-                    error.set(Some("방송을 찾을 수 없습니다.".to_owned()));
+                    error.set(Some(LoadFailure::fixed("방송을 찾을 수 없습니다.")));
                     return;
                 }
-                Err(e) => error.set(Some(e.to_string())),
+                Err(e) => error.set(Some(e.into())),
             }
             sleep(POLL_INTERVAL).await;
         }
     }));
+    let retry = use_callback(move |()| {
+        error.set(None);
+        poller.restart();
+    });
 
     // 다른 방송으로 이동한 직후에는 이전 방송을 보여주지 않는다
-    (loaded().filter(|b| Some(&b.id) == id.as_ref()), error())
+    (loaded().filter(|b| Some(&b.id) == id.as_ref()), error(), retry)
 }
 
 /// since부터 지금까지의 경과 시간을 1초마다 갱신한다
@@ -152,7 +164,7 @@ fn use_elapsed(since: Option<String>) -> String {
 #[component]
 pub fn LiveWatch(id: String) -> Element {
     let auth = use_auth();
-    let (polled, error) = use_broadcast(Some(id.clone()));
+    let (polled, error, retry) = use_broadcast(Some(id.clone()));
     // Owner가 방금 바꾼 제목을 다음 조회 전까지 보여 준다
     let mut renamed = use_signal(|| None::<BroadcastInfo>);
     let broadcast = match (renamed(), polled) {
@@ -166,7 +178,7 @@ pub fn LiveWatch(id: String) -> Element {
 
     let Some(broadcast) = broadcast else {
         return match error {
-            Some(message) => rsx! { p { class: "notice error", "{message}" } },
+            Some(failure) => rsx! { LoadError { failure, on_retry: retry } },
             None => rsx! { p { class: "notice", "불러오는 중…" } },
         };
     };
@@ -444,7 +456,7 @@ fn Broadcaster() -> Element {
         Phase::OnAir { id, .. } => Some(id),
         _ => None,
     };
-    let (broadcast, _) = use_broadcast(on_air_id.clone());
+    let (broadcast, _, _) = use_broadcast(on_air_id.clone());
     // 송출이 끊기면 서버가 먼저 종료로 바꾼다
     let dropped = broadcast.as_ref().is_some_and(|b| b.status == BroadcastStatus::Ended);
     let live_since = broadcast.as_ref().filter(|b| b.status == BroadcastStatus::Live).and_then(|b| b.started_at.clone());

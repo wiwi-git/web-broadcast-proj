@@ -9,7 +9,7 @@ use crate::api::{
     self, ApiError, DESCRIPTION_MAX_LENGTH, ReportTargetType, TITLE_MAX_LENGTH, Video, VideoEdit, VideoStatus,
 };
 use crate::auth::{RequireLogin, use_auth};
-use crate::components::{ConfirmButton, HlsPlayer, ReportButton, VideoComments};
+use crate::components::{ConfirmButton, HlsPlayer, LoadError, LoadFailure, ReportButton, VideoComments};
 use crate::config;
 use crate::route::Route;
 use crate::time::{format_bytes, format_date, format_duration, sleep};
@@ -20,11 +20,11 @@ const POLL_INTERVAL: Duration = Duration::from_secs(3);
 #[component]
 pub fn VideoList(page: u32) -> Element {
     let navigator = use_navigator();
-    let videos = use_resource(use_reactive!(|page| api::fetch_videos(page)));
+    let mut videos = use_resource(use_reactive!(|page| api::fetch_videos(page)));
 
     let result = match &*videos.read() {
         None => return rsx! { p { class: "notice", "불러오는 중…" } },
-        Some(Err(error)) => return rsx! { p { class: "notice error", "{error}" } },
+        Some(Err(error)) => return rsx! { LoadError { failure: error.into(), on_retry: move |_| videos.restart() } },
         Some(Ok(result)) => result.clone(),
     };
     if result.total_items == 0 {
@@ -98,13 +98,13 @@ pub fn VideoDetail(id: String) -> Element {
     let auth = use_auth();
     let navigator = use_navigator();
     let mut loaded = use_signal(|| None::<Video>);
-    let mut error = use_signal(|| None::<String>);
+    let mut error = use_signal(|| None::<LoadFailure>);
     let mut editing = use_signal(|| false);
     let mut delete_error = use_signal(|| None::<String>);
 
     // 처리 중이면 공개 또는 실패로 바뀔 때까지 주기적으로 다시 확인한다.
     // id가 바뀌면 이전 확인은 멈추고 새로 시작한다.
-    use_resource(use_reactive!(|id| async move {
+    let mut poller = use_resource(use_reactive!(|id| async move {
         loop {
             match api::fetch_video(&id).await {
                 Ok(video) => {
@@ -116,10 +116,10 @@ pub fn VideoDetail(id: String) -> Element {
                     }
                 }
                 Err(ApiError::Server { status: 404, .. }) => {
-                    error.set(Some("동영상을 찾을 수 없습니다.".to_owned()));
+                    error.set(Some(LoadFailure::fixed("동영상을 찾을 수 없습니다.")));
                     return;
                 }
-                Err(e) => error.set(Some(e.to_string())),
+                Err(e) => error.set(Some(e.into())),
             }
             sleep(POLL_INTERVAL).await;
         }
@@ -128,7 +128,15 @@ pub fn VideoDetail(id: String) -> Element {
     // 다른 동영상으로 이동한 직후에는 이전 동영상을 보여주지 않는다
     let Some(video) = loaded().filter(|video| video.id == id) else {
         return match error() {
-            Some(message) => rsx! { p { class: "notice error", "{message}" } },
+            Some(failure) => rsx! {
+                LoadError {
+                    failure,
+                    on_retry: move |_| {
+                        error.set(None);
+                        poller.restart();
+                    },
+                }
+            },
             None => rsx! { p { class: "notice", "불러오는 중…" } },
         };
     };

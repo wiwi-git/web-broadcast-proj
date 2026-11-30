@@ -5,6 +5,7 @@ use crate::api::{
     DONATION_MESSAGE_MAX_LENGTH, DONATION_MIN_AMOUNT, DONATION_PRESETS, DonationStatus, SentDonation,
 };
 use crate::auth::{RequireLogin, use_auth};
+use crate::components::LoadError;
 use crate::route::{Route, query_param};
 use crate::time::{format_date, format_number, format_won};
 
@@ -46,9 +47,11 @@ pub fn Donate(id: String) -> Element {
 #[component]
 fn DonateLoader(id: String) -> Element {
     let auth = use_auth();
-    let broadcast = use_resource(use_reactive!(|id| async move { api::fetch_broadcast(&id).await }));
-    let (broadcast, me) = match (&*broadcast.read(), auth.me()) {
-        (Some(Err(error)), _) => return rsx! { p { class: "notice error", "{error}" } },
+    let mut loader = use_resource(use_reactive!(|id| async move { api::fetch_broadcast(&id).await }));
+    let (broadcast, me) = match (&*loader.read(), auth.me()) {
+        (Some(Err(error)), _) => {
+            return rsx! { LoadError { failure: error.into(), on_retry: move |_| loader.restart() } };
+        }
         (Some(Ok(broadcast)), Some(me)) => (broadcast.clone(), me),
         _ => return rsx! { p { class: "notice", "불러오는 중…" } },
     };
@@ -520,10 +523,10 @@ pub fn Donations(tab: String) -> Element {
 
 #[component]
 fn SentList() -> Element {
-    let items = use_resource(api::fetch_sent_donations);
-    let items = match &*items.read() {
+    let mut loader = use_resource(api::fetch_sent_donations);
+    let items = match &*loader.read() {
         None => return rsx! { p { class: "notice", "불러오는 중…" } },
-        Some(Err(error)) => return rsx! { p { class: "notice error", "{error}" } },
+        Some(Err(error)) => return rsx! { LoadError { failure: error.into(), on_retry: move |_| loader.restart() } },
         Some(Ok(items)) => items.clone(),
     };
     if items.is_empty() {
@@ -554,10 +557,10 @@ fn SentList() -> Element {
 
 #[component]
 fn ReceivedList() -> Element {
-    let data = use_resource(api::fetch_received_donations);
-    let data = match &*data.read() {
+    let mut loader = use_resource(api::fetch_received_donations);
+    let data = match &*loader.read() {
         None => return rsx! { p { class: "notice", "불러오는 중…" } },
-        Some(Err(error)) => return rsx! { p { class: "notice error", "{error}" } },
+        Some(Err(error)) => return rsx! { LoadError { failure: error.into(), on_retry: move |_| loader.restart() } },
         Some(Ok(data)) => data.clone(),
     };
     let count = format_number(data.total_count);

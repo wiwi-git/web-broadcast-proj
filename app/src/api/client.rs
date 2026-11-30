@@ -20,10 +20,11 @@ pub enum ApiError {
         /// ProblemDetail의 나머지 필드 (예: activeBroadcastId)
         problem: serde_json::Value,
     },
-    #[error("서버에 연결하지 못했습니다.")]
+    /// 서버에 닿지 못했거나 응답이 오지 않았다 (인터넷 끊김, 서버 꺼짐, 시간 초과)
+    #[error("서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 잠시 뒤 다시 시도해 주세요.")]
     Network(String),
     /// 응답은 왔지만 앱이 아는 모양이 아니다. 대개 서버 응답과 api 타입이 어긋난 것이다.
-    #[error("서버 응답을 읽지 못했습니다.")]
+    #[error("서버 응답을 읽지 못했습니다. 앱을 최신 버전으로 업데이트해 주세요.")]
     Decode(String),
 }
 
@@ -32,6 +33,16 @@ impl ApiError {
         match self {
             ApiError::Server { status, .. } => Some(*status),
             ApiError::Network(_) | ApiError::Decode(_) => None,
+        }
+    }
+
+    /// 잠시 뒤 같은 요청을 다시 보내면 될 수도 있는 오류인가.
+    /// 연결 실패, 서버 오류(5xx), 혼잡(429)이 그렇다. 입력이 틀렸거나(4xx) 앱과 서버가 어긋난 것은 아니다.
+    pub fn is_retryable(&self) -> bool {
+        match self {
+            ApiError::Network(_) => true,
+            ApiError::Server { status, .. } => *status >= 500 || *status == 429 || *status == 408,
+            ApiError::Decode(_) => false,
         }
     }
 }
@@ -66,6 +77,9 @@ mod native {
         restore_cookies(&jar);
         let client = reqwest::Client::builder()
             .cookie_provider(jar.clone())
+            // 서버가 꺼져 있거나 닿지 않을 때 끝없이 기다리지 않는다.
+            // 응답 전체 시간은 제한하지 않는다(큰 동영상 업로드가 오래 걸린다). 조회 요청은 get_json이 따로 제한한다.
+            .connect_timeout(std::time::Duration::from_secs(10))
             .build()
             .expect("HTTP 클라이언트를 만들 수 없습니다.");
         Http { client, jar }
@@ -195,18 +209,35 @@ pub(super) async fn check(response: Response) -> ApiResult<Response> {
     Err(server_error(status.as_u16(), &body))
 }
 
-/// ProblemDetail 본문을 ApiError로 바꾼다
+/// ProblemDetail 본문을 ApiError로 바꾼다.
+/// 서버가 문구(detail)를 주지 않은 오류는 상태 코드로 문구를 정한다. 서버가 처리하지 못한 예외(500)나
+/// 서버가 꺼졌을 때 앞단 프록시가 보내는 502·503·504가 그렇다.
 pub(super) fn server_error(status: u16, body: &str) -> ApiError {
     let problem: serde_json::Value = serde_json::from_str(body).unwrap_or_default();
     let message = problem
         .get("detail")
         .and_then(|detail| detail.as_str())
-        .map_or_else(|| format!("요청에 실패했습니다. ({status})"), str::to_owned);
+        .filter(|detail| !detail.trim().is_empty())
+        .map_or_else(|| fallback_message(status), str::to_owned);
     ApiError::Server { status, message, problem }
 }
 
+fn fallback_message(status: u16) -> String {
+    match status {
+        429 => "요청이 너무 많습니다. 잠시 뒤 다시 시도해 주세요.".to_owned(),
+        502..=504 => "지금 서버에 사람이 많거나 점검 중입니다. 잠시 뒤 다시 시도해 주세요.".to_owned(),
+        500.. => "서버에 문제가 생겼습니다. 잠시 뒤 다시 시도해 주세요.".to_owned(),
+        _ => format!("요청을 처리하지 못했습니다. ({status})"),
+    }
+}
+
+/// 조회 요청이 응답 없이 멈춰 있지 않게 하는 시간 제한. 넘으면 Network 오류가 되어 다시 시도 버튼이 나온다.
+fn with_read_limit(builder: RequestBuilder) -> RequestBuilder {
+    builder.timeout(std::time::Duration::from_secs(20))
+}
+
 pub async fn get_json<T: DeserializeOwned>(path: &str) -> ApiResult<T> {
-    let response = check(request(Method::GET, path).send().await?).await?;
+    let response = check(with_read_limit(request(Method::GET, path)).send().await?).await?;
     Ok(response.json().await?)
 }
 
@@ -237,5 +268,28 @@ mod tests {
         let cookies = "SESSION=abc; XSRF-TOKEN=a%2Bb%3D";
         assert_eq!(find_cookie(cookies, "XSRF-TOKEN").as_deref(), Some("a+b="));
         assert_eq!(find_cookie(cookies, "OTHER"), None);
+    }
+
+    #[test]
+    fn server_errors_without_detail_get_readable_messages() {
+        // 서버가 준 문구가 있으면 그대로 쓴다
+        let error = server_error(400, r#"{"detail":"제목을 입력해 주세요."}"#);
+        assert_eq!(error.to_string(), "제목을 입력해 주세요.");
+        assert!(!error.is_retryable());
+
+        // 서버가 꺼져 앞단 프록시가 HTML로 답한 경우
+        let error = server_error(502, "<html>Bad Gateway</html>");
+        assert_eq!(error.to_string(), "지금 서버에 사람이 많거나 점검 중입니다. 잠시 뒤 다시 시도해 주세요.");
+        assert!(error.is_retryable());
+
+        // Spring이 처리하지 못한 예외는 detail 없이 온다
+        let error = server_error(500, r#"{"status":500,"error":"Internal Server Error"}"#);
+        assert_eq!(error.to_string(), "서버에 문제가 생겼습니다. 잠시 뒤 다시 시도해 주세요.");
+        assert!(error.is_retryable());
+
+        assert!(server_error(429, "").is_retryable());
+        assert_eq!(server_error(418, "").to_string(), "요청을 처리하지 못했습니다. (418)");
+        assert!(ApiError::Network("refused".into()).is_retryable());
+        assert!(!ApiError::Decode("bad".into()).is_retryable());
     }
 }
