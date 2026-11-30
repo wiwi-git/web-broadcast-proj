@@ -7,6 +7,7 @@ import DonationAlert from '../components/DonationAlert.tsx'
 import HlsPlayer from '../components/HlsPlayer.tsx'
 import LiveComments from '../components/LiveComments.tsx'
 import ReportButton from '../components/ReportButton.tsx'
+import { ChannelLink } from '../components/ContentCards.tsx'
 import { formatDate } from '../format.ts'
 import { useBroadcast } from '../live/useBroadcast.ts'
 import { useBroadcastDonations } from '../live/useBroadcastDonations.ts'
@@ -60,7 +61,7 @@ export default function LiveWatchPage() {
           )}
         </div>
         <p className="meta">
-          <span className="owner-name">{broadcast.owner.nickname}</span>
+          <ChannelLink owner={broadcast.owner} />
           {broadcast.status === 'LIVE' && (
             <>
               {' · '}

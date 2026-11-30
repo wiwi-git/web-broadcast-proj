@@ -146,7 +146,7 @@ function DonateForm({
     <form className="donate-form" onSubmit={handlePay}>
       <h1>후원하기</h1>
       <p className="meta">
-        <strong className="owner-name">{broadcast.owner.nickname}</strong>님의 방송 · {broadcast.title}
+        <strong className="owner-name">{broadcast.owner.channelName}</strong> · {broadcast.title}
       </p>
 
       <div className="field">

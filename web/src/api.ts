@@ -1,7 +1,12 @@
-/** 다른 사람에게 보이는 회원 정보 */
+/**
+ * 다른 사람에게 보이는 회원 정보.
+ * Content의 주인을 보일 때는 channelName을, 사람(댓글 작성자, 후원자)을 보일 때는 nickname을 쓴다.
+ * nickname은 바뀌지 않으므로 Channel 주소로 쓴다.
+ */
 export interface UserSummary {
   id: string
   nickname: string
+  channelName: string
 }
 
 export type VideoStatus = 'PROCESSING' | 'PUBLISHED' | 'FAILED'
@@ -204,6 +209,34 @@ export function editVideo(id: string, input: { title: string; description: strin
 
 export function deleteVideo(id: string): Promise<void> {
   return request(`/api/videos/${encodeURIComponent(id)}`, { method: 'DELETE' })
+}
+
+// 채널
+
+/** 서버(UserService)와 같은 제약 */
+export const CHANNEL_NAME_MAX_LENGTH = 30
+
+/** 한 회원의 Channel. live는 지금 방송 중인 Broadcast이고 없으면 null */
+export interface Channel {
+  owner: UserSummary
+  /** 가입한 시각 */
+  createdAt: string
+  live: Broadcast | null
+  videos: VideoPage
+}
+
+/** Channel 주소. 닉네임은 바뀌지 않으므로 Channel 이름이 바뀌어도 주소는 그대로다 */
+export function channelPath(nickname: string): string {
+  return `/@${encodeURIComponent(nickname)}`
+}
+
+export function fetchChannel(nickname: string, page = 0): Promise<Channel> {
+  return getJson(`/api/channels/${encodeURIComponent(nickname)}?page=${page}`)
+}
+
+/** 로그인한 회원이 자기 Channel 이름을 바꾼다 */
+export function renameChannel(name: string): Promise<UserSummary> {
+  return sendJson('PATCH', '/api/channels/me', { name })
 }
 
 // 라이브

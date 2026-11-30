@@ -39,6 +39,7 @@ import com.webbroadcast.video.UploadQuotaExceededException;
 import com.webbroadcast.video.VideoNotFoundException;
 import com.webbroadcast.video.VideoService;
 import com.webbroadcast.video.VideoUploadProperties;
+import com.webbroadcast.web.channel.ChannelNotFoundException;
 import com.webbroadcast.web.donation.PaymentNotConfiguredException;
 import com.webbroadcast.withdrawal.InvalidWithdrawalException;
 
@@ -145,6 +146,11 @@ class ApiExceptionHandler {
 	@ExceptionHandler(VideoNotFoundException.class)
 	ProblemDetail videoNotFound(VideoNotFoundException e) {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "동영상을 찾을 수 없습니다.");
+	}
+
+	@ExceptionHandler(ChannelNotFoundException.class)
+	ProblemDetail channelNotFound(ChannelNotFoundException e) {
+		return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "채널을 찾을 수 없습니다.");
 	}
 
 	@ExceptionHandler(BroadcastNotFoundException.class)

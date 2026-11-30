@@ -15,6 +15,7 @@ import { useAuth } from '../auth/useAuth.ts'
 import { formatDate, formatDuration } from '../format.ts'
 import HlsPlayer from '../components/HlsPlayer.tsx'
 import VideoComments from '../components/VideoComments.tsx'
+import { ChannelLink } from '../components/ContentCards.tsx'
 
 const POLL_INTERVAL_MS = 3000
 
@@ -120,7 +121,7 @@ export default function VideoDetailPage() {
           </div>
           {deleteError && <p className="hint error">{deleteError}</p>}
           <p className="meta">
-            <span className="owner-name">{video.owner.nickname}</span> · {formatDate(video.createdAt)}
+            <ChannelLink owner={video.owner} /> · {formatDate(video.createdAt)}
             {video.durationSeconds != null && ` · ${formatDuration(video.durationSeconds)}`}
           </p>
           <div className="report-row">

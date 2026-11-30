@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { fetchVideos, type VideoPage } from '../api.ts'
-import { formatDate, formatDuration } from '../format.ts'
+import { VideoCard } from '../components/ContentCards.tsx'
 
 export default function VideoListPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -46,17 +46,7 @@ export default function VideoListPage() {
       <ul className="video-grid">
         {result.items.map((video) => (
           <li key={video.id}>
-            <Link to={`/videos/${video.id}`} className="video-card">
-              <div className="thumbnail">
-                {video.thumbnailUrl && <img src={video.thumbnailUrl} alt="" loading="lazy" />}
-                {video.durationSeconds != null && (
-                  <span className="duration">{formatDuration(video.durationSeconds)}</span>
-                )}
-              </div>
-              <h2 className="video-card-title">{video.title}</h2>
-              <p className="meta">{video.owner.nickname}</p>
-              <p className="meta">{formatDate(video.createdAt)}</p>
-            </Link>
+            <VideoCard video={video} />
           </li>
         ))}
       </ul>

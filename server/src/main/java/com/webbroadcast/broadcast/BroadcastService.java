@@ -113,6 +113,12 @@ public class BroadcastService {
 		return repository.findByStatusAndHiddenAtIsNullOrderByStartedAtDesc(BroadcastStatus.LIVE);
 	}
 
+	/** 그 User가 방송 중인 Broadcast. Channel 맨 위에 띄운다 */
+	public Optional<Broadcast> findLiveOf(UUID ownerId) {
+		return repository.findFirstByOwnerIdAndStatusAndHiddenAtIsNullOrderByStartedAtDesc(ownerId,
+				BroadcastStatus.LIVE);
+	}
+
 	/** 최근 종료된 Broadcast 20개. */
 	public List<Broadcast> listRecentlyEnded() {
 		return repository.findTop20ByStatusAndHiddenAtIsNullOrderByEndedAtDesc(BroadcastStatus.ENDED);

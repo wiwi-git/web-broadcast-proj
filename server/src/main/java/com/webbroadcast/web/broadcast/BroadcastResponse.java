@@ -32,7 +32,7 @@ public record BroadcastResponse(
 	/** 미디어 서버의 WebRTC 시청(WHEP). 송출(WHIP)과 같은 주소를 쓴다. */
 	static final String WEBRTC_PATH = "/whip/";
 
-	static BroadcastResponse from(Broadcast broadcast) {
+	public static BroadcastResponse from(Broadcast broadcast) {
 		return from(broadcast, false);
 	}
 

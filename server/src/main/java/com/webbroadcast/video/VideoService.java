@@ -198,6 +198,12 @@ public class VideoService {
 				PageRequest.of(Math.max(page, 0), PAGE_SIZE));
 	}
 
+	/** 그 User의 Channel에 보일 Video. 공개된 것만, 최신순으로 */
+	public Page<Video> listPublishedBy(UUID ownerId, int page) {
+		return repository.findByOwnerIdAndStatusAndHiddenAtIsNullOrderByCreatedAtDesc(ownerId, VideoStatus.PUBLISHED,
+				PageRequest.of(Math.max(page, 0), PAGE_SIZE));
+	}
+
 	private static String validTitle(String rawTitle) {
 		String title = rawTitle == null ? "" : rawTitle.strip();
 		if (title.isEmpty()) {

@@ -19,6 +19,11 @@ public interface VideoRepository extends JpaRepository<Video, UUID> {
 	@EntityGraph(attributePaths = "owner")
 	Page<Video> findByStatusAndHiddenAtIsNullOrderByCreatedAtDesc(VideoStatus status, Pageable pageable);
 
+	/** Channel의 동영상 목록 */
+	@EntityGraph(attributePaths = "owner")
+	Page<Video> findByOwnerIdAndStatusAndHiddenAtIsNullOrderByCreatedAtDesc(UUID ownerId, VideoStatus status,
+			Pageable pageable);
+
 	List<Video> findByOwnerId(UUID ownerId);
 
 	/** Owner가 올린 Original 크기의 합계(바이트). 변환 중·실패한 Video도 디스크를 쓰므로 모두 센다. */
