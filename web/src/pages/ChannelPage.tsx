@@ -1,0 +1,164 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { useParams, useSearchParams } from 'react-router'
+import { CHANNEL_NAME_MAX_LENGTH, fetchChannel, renameChannel, type Channel, type UserSummary } from '../api.ts'
+import { useAuth } from '../auth/useAuth.ts'
+import { BroadcastCard, VideoCard } from '../components/ContentCards.tsx'
+import { formatDay } from '../format.ts'
+
+const NOT_FOUND = '페이지를 찾을 수 없습니다.'
+
+/**
+ * 한 회원의 Channel. 주소는 `/@닉네임`이다.
+ * 방송 중인 Broadcast를 맨 위에, 그 아래에 공개된 Video를 최신순으로 보인다.
+ */
+export default function ChannelPage() {
+  const { handle = '' } = useParams()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const page = Math.max(Number(searchParams.get('page')) || 0, 0)
+  const nickname = handle.startsWith('@') ? handle.slice(1) : null
+  const [channel, setChannel] = useState<Channel | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!nickname) return
+    let cancelled = false
+    fetchChannel(nickname, page)
+      .then((data) => {
+        if (cancelled) return
+        setChannel(data)
+        setError(null)
+      })
+      .catch((e: Error) => {
+        if (!cancelled) setError(e.message)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [nickname, page])
+
+  // `/@`로 시작하지 않는 한 단계 주소는 다른 화면이 아니므로 찾을 수 없는 페이지다
+  if (!nickname) return <p className="notice">{NOT_FOUND}</p>
+  if (error) return <p className="notice error">{error}</p>
+  if (!channel || channel.owner.nickname !== nickname) return <p className="notice">불러오는 중…</p>
+
+  const { videos } = channel
+  const goTo = (next: number) => setSearchParams(next === 0 ? {} : { page: String(next) })
+
+  return (
+    <>
+      <ChannelHeader
+        channel={channel}
+        onRenamed={(owner) => setChannel({ ...channel, owner })}
+      />
+
+      {channel.live ? (
+        <div className="channel-live">
+          <BroadcastCard broadcast={channel.live} showOwner={false} />
+        </div>
+      ) : (
+        <p className="notice compact channel-offline">지금은 방송 중이 아닙니다.</p>
+      )}
+
+      <h2 className="section-title">동영상</h2>
+      {videos.totalItems === 0 ? (
+        <p className="meta">아직 공개된 동영상이 없습니다.</p>
+      ) : (
+        <>
+          <ul className="video-grid">
+            {videos.items.map((video) => (
+              <li key={video.id}>
+                <VideoCard video={video} showOwner={false} />
+              </li>
+            ))}
+          </ul>
+          {videos.totalPages > 1 && (
+            <nav className="pagination">
+              <button className="button" disabled={page === 0} onClick={() => goTo(page - 1)}>
+                이전
+              </button>
+              <span>
+                {page + 1} / {videos.totalPages}
+              </span>
+              <button
+                className="button"
+                disabled={page + 1 >= videos.totalPages}
+                onClick={() => goTo(page + 1)}
+              >
+                다음
+              </button>
+            </nav>
+          )}
+        </>
+      )}
+    </>
+  )
+}
+
+/** Channel 이름, @닉네임, 가입일. Owner에게만 이름 바꾸기가 보인다. 서버도 로그인한 본인 것만 바꾼다 */
+function ChannelHeader({ channel, onRenamed }: { channel: Channel; onRenamed(owner: UserSummary): void }) {
+  const { me } = useAuth()
+  const { owner } = channel
+  const [editing, setEditing] = useState(false)
+  const [name, setName] = useState(owner.channelName)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function handleRename(event: FormEvent) {
+    event.preventDefault()
+    setBusy(true)
+    setError(null)
+    try {
+      onRenamed(await renameChannel(name.trim()))
+      setEditing(false)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <header className="channel-header">
+      {editing ? (
+        <form className="owner-actions" onSubmit={handleRename}>
+          <input
+            type="text"
+            className="text-input"
+            aria-label="채널 이름"
+            maxLength={CHANNEL_NAME_MAX_LENGTH}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            autoFocus
+          />
+          <button type="button" className="button small" onClick={() => setEditing(false)}>
+            취소
+          </button>
+          <button type="submit" className="button primary small" disabled={busy || !name.trim()}>
+            저장
+          </button>
+        </form>
+      ) : (
+        <div className="channel-title-row">
+          <h1 className="page-title channel-name">{owner.channelName}</h1>
+          {me?.id === owner.id && (
+            <button
+              type="button"
+              className="button small"
+              onClick={() => {
+                setName(owner.channelName)
+                setError(null)
+                setEditing(true)
+              }}
+            >
+              이름 바꾸기
+            </button>
+          )}
+        </div>
+      )}
+      {error && <p className="hint error">{error}</p>}
+      <p className="meta">
+        @{owner.nickname} · {formatDay(channel.createdAt)} 가입
+      </p>
+    </header>
+  )
+}

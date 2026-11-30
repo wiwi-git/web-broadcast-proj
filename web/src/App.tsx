@@ -19,6 +19,7 @@ import AdminHiddenPage from './pages/AdminHiddenPage.tsx'
 import AdminMailPage from './pages/AdminMailPage.tsx'
 import TermsPage from './pages/TermsPage.tsx'
 import AccountPage from './pages/AccountPage.tsx'
+import ChannelPage from './pages/ChannelPage.tsx'
 import VerifyEmailPage from './pages/VerifyEmailPage.tsx'
 import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordResetPages.tsx'
 import VerifyBanner from './components/VerifyBanner.tsx'
@@ -26,6 +27,7 @@ import PrivacyPage from './pages/PrivacyPage.tsx'
 import SiteFooter from './components/SiteFooter.tsx'
 import RequireLogin from './auth/RequireLogin.tsx'
 import { loginPath, useAuth } from './auth/useAuth.ts'
+import { channelPath } from './api.ts'
 import {
   CameraIcon,
   CloseIcon,
@@ -163,6 +165,8 @@ export default function App() {
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignUpPage />} />
+          {/* `/@닉네임`. 고정 경로가 먼저 맞춰지므로 남은 한 단계 주소만 여기로 온다 */}
+          <Route path="/:handle" element={<ChannelPage />} />
           <Route path="*" element={<p className="notice">페이지를 찾을 수 없습니다.</p>} />
         </Routes>
       </main>
@@ -266,6 +270,10 @@ function AccountMenu({ nickname, admin }: { nickname: string; admin: boolean }) 
               </button>
             </div>
             <nav className="drawer-menu">
+              <Link to={channelPath(nickname)} className="drawer-item">
+                <VideoIcon />
+                내 채널
+              </Link>
               <Link to="/account" className="drawer-item">
                 <UserIcon />
                 내 계정

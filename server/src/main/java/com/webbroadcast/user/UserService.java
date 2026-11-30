@@ -27,6 +27,7 @@ public class UserService implements UserDetailsService {
 	public static final int PASSWORD_MAX_LENGTH = 64;
 	public static final int NICKNAME_MIN_LENGTH = 2;
 	public static final int NICKNAME_MAX_LENGTH = 20;
+	public static final int CHANNEL_NAME_MAX_LENGTH = 30;
 	/**
 	 * 지금 이용약관·개인정보처리방침의 버전(시행일). 문서를 바꾸면 웹·앱의 문서 날짜와 함께 바꾼다.
 	 * 가입할 때 이 값이 동의 기록으로 남는다.
@@ -93,6 +94,23 @@ public class UserService implements UserDetailsService {
 
 	public Optional<User> find(UUID id) {
 		return repository.findById(id);
+	}
+
+	/** 닉네임이 곧 Channel 주소다. 탈퇴했거나 없는 닉네임이면 비어 있다 */
+	public Optional<User> findByNickname(String nickname) {
+		return repository.findByNickname(nickname);
+	}
+
+	/** Owner가 자기 Channel 이름을 바꾼다. 앞뒤 공백을 빼고 1~30자 */
+	public User renameChannel(UUID id, String rawName) {
+		String name = rawName == null ? "" : rawName.strip();
+		int length = name.codePointCount(0, name.length());
+		if (length < 1 || length > CHANNEL_NAME_MAX_LENGTH) {
+			throw new InvalidAccountRequestException("채널 이름은 1~" + CHANNEL_NAME_MAX_LENGTH + "자여야 합니다.");
+		}
+		User user = get(id);
+		user.renameChannel(name);
+		return repository.save(user);
 	}
 
 	/** 이메일 인증이 필요한 일(동영상 업로드, 댓글)을 하기 전에 확인한다 */

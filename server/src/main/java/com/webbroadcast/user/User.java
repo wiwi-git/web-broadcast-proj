@@ -30,6 +30,10 @@ public class User {
 	@Column(nullable = false, unique = true, length = 20)
 	private String nickname;
 
+	/** Channel 이름. 처음에는 닉네임이고 Owner가 바꿀 수 있다. 다른 Channel과 같아도 된다 */
+	@Column(nullable = false, length = 30)
+	private String channelName;
+
 	@Column(nullable = false)
 	private Instant createdAt;
 
@@ -63,6 +67,7 @@ public class User {
 		user.email = email;
 		user.passwordHash = passwordHash;
 		user.nickname = nickname;
+		user.channelName = nickname;
 		user.createdAt = now;
 		return user;
 	}
@@ -101,6 +106,10 @@ public class User {
 		}
 	}
 
+	void renameChannel(String channelName) {
+		this.channelName = channelName;
+	}
+
 	void changePassword(String passwordHash) {
 		this.passwordHash = passwordHash;
 	}
@@ -123,6 +132,10 @@ public class User {
 
 	public String getNickname() {
 		return nickname;
+	}
+
+	public String getChannelName() {
+		return channelName;
 	}
 
 	public Instant getCreatedAt() {

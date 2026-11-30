@@ -1,9 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { fetchBroadcasts, fetchVideos, type Broadcast, type Video } from '../api.ts'
-import { formatDate, formatDuration } from '../format.ts'
 import { CameraIcon, DownloadIcon, HeartIcon, LiveIcon, VideoIcon } from '../components/Icons.tsx'
-import { BroadcastCard } from './LiveListPage.tsx'
+import { BroadcastCard, VideoCard } from '../components/ContentCards.tsx'
 import './LandingPage.css'
 
 /** 랜딩의 "지금 방송 중"에 보여 줄 카드 수 */
@@ -163,22 +162,6 @@ function NowLive({ showcase }: { showcase: Showcase }) {
       </div>
       {body}
     </section>
-  )
-}
-
-function VideoCard({ video }: { video: Video }) {
-  return (
-    <Link to={`/videos/${video.id}`} className="video-card">
-      <div className="thumbnail">
-        {video.thumbnailUrl && <img src={video.thumbnailUrl} alt="" loading="lazy" />}
-        {video.durationSeconds != null && (
-          <span className="duration">{formatDuration(video.durationSeconds)}</span>
-        )}
-      </div>
-      <h3 className="video-card-title">{video.title}</h3>
-      <p className="meta">{video.owner.nickname}</p>
-      <p className="meta">{formatDate(video.createdAt)}</p>
-    </Link>
   )
 }
 

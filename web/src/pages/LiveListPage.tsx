@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { fetchBroadcasts, type Broadcast, type BroadcastList } from '../api.ts'
-import { formatDate, formatRelative } from '../format.ts'
+import { fetchBroadcasts, type BroadcastList } from '../api.ts'
+import { BroadcastCard } from '../components/ContentCards.tsx'
 
 const REFRESH_INTERVAL_MS = 10_000
 
@@ -65,23 +65,5 @@ export default function LiveListPage() {
         </>
       )}
     </>
-  )
-}
-
-export function BroadcastCard({ broadcast }: { broadcast: Broadcast }) {
-  const live = broadcast.status === 'LIVE'
-  return (
-    <Link to={`/live/${broadcast.id}`} className={live ? 'video-card' : 'video-card ended'}>
-      <div className="thumbnail live-thumbnail">
-        <span className={live ? 'badge live' : 'badge'}>{live ? 'LIVE' : '종료'}</span>
-      </div>
-      <h3 className="video-card-title">{broadcast.title}</h3>
-      <p className="meta">{broadcast.owner.nickname}</p>
-      <p className="meta">
-        {live && broadcast.startedAt
-          ? `${formatRelative(broadcast.startedAt)} 시작`
-          : broadcast.endedAt && `${formatDate(broadcast.endedAt)} 종료`}
-      </p>
-    </Link>
   )
 }

@@ -24,6 +24,11 @@ public interface BroadcastRepository extends JpaRepository<Broadcast, UUID> {
 	@EntityGraph(attributePaths = "owner")
 	Page<Broadcast> findByHiddenAtIsNotNull(Pageable pageable);
 
+	/** Channel에 띄울 방송 중인 Broadcast */
+	@EntityGraph(attributePaths = "owner")
+	Optional<Broadcast> findFirstByOwnerIdAndStatusAndHiddenAtIsNullOrderByStartedAtDesc(UUID ownerId,
+			BroadcastStatus status);
+
 	Optional<Broadcast> findFirstByOwnerIdAndStatusIn(UUID ownerId, Collection<BroadcastStatus> statuses);
 
 	List<Broadcast> findByStatusIn(Collection<BroadcastStatus> statuses);

@@ -18,6 +18,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
 	boolean existsByNickname(String nickname);
 
+	Optional<User> findByNickname(String nickname);
+
 	/**
 	 * 운영자 회원 목록. query는 이메일이나 닉네임의 일부(대소문자 무시), null이면 모두.
 	 * suspended가 null이면 상태와 상관없이, true면 정지된 회원만, false면 정지되지 않은 회원만.

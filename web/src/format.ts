@@ -14,6 +14,13 @@ export function formatDate(iso: string): string {
   return dateFormat.format(new Date(iso))
 }
 
+const dayFormat = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium' })
+
+/** 시각 없이 날짜만. 가입일처럼 하루 단위로 충분할 때 */
+export function formatDay(iso: string): string {
+  return dayFormat.format(new Date(iso))
+}
+
 export function formatBytes(bytes: number): string {
   if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(2)} GB`
   if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(1)} MB`

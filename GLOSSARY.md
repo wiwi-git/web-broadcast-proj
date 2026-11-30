@@ -22,6 +22,14 @@ _Avoid_: 방송(라이브만 뜻한다), 게시물
 Content를 만든 User. Content를 수정·삭제할 수 있는 유일한 사람이다. Broadcast의 Owner가 곧 그 Broadcast의 Broadcaster다.
 _Avoid_: 작성자(Comment에 쓴다), 업로더
 
+**Channel (채널)**:
+User 한 명마다 하나씩 저절로 생기는, 그 User가 Owner인 Content를 모아 보여 주는 공개 페이지. 처음 이름은 그 User의 닉네임이고 Owner가 바꿀 수 있다. Simulcast에서 말하는 유튜브 채널과는 다른 것이다.
+_Avoid_: 방송국, 프로필, 내 페이지
+
+**Channel Name (채널 이름)**:
+Channel이 화면에 보이는 이름. 처음에는 Owner의 닉네임이고, Owner가 언제든 바꿀 수 있다. 다른 Channel과 같아도 되므로, 어느 Channel인지는 닉네임으로 가린다. Content의 주인을 보여 줄 때는 Channel Name을, Comment·Donation처럼 사람을 보여 줄 때는 닉네임을 쓴다.
+_Avoid_: 채널명, 방송 이름
+
 **Comment (댓글)**:
 User가 Content 하나에 남기는 짧은 글. 답글은 없다. Broadcast에 남긴 Comment도 실시간 채팅이 아니라 Comment다.
 _Avoid_: 채팅, 메시지
