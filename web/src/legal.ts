@@ -4,5 +4,5 @@
 export const OPERATOR = 'Duse Live 운영자'
 export const CONTACT_EMAIL = 'duse34@hotmail.com'
 /** 시행일 */
-export const EFFECTIVE_DATE = '2026년 11월 27일'
+export const EFFECTIVE_DATE = '2026년 11월 30일'
 export const SERVICE_URL = 'https://live.duse.dev'

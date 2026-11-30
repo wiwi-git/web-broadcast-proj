@@ -1,6 +1,6 @@
 # 15. 제품 이름 Duse Live와 MSIX 패키지
 
-Status: in-progress (2026-11-30, 브랜치 `email-account`, 아직 커밋 전). MSIX를 실제로 만들어 보는 일이 남았다(Windows 러너).
+Status: in-progress (2026-11-30, 브랜치 `email-account`). MSIX 빌드는 성공했고, Partner Center 업로드 검사가 남았다.
 
 스토어 체크리스트 C-9와 D-10이다.
 
@@ -74,7 +74,8 @@ Partner Center에 **Duse Live**라는 이름을 예약했다. 사용자에게 �
 - 앱 clippy(데스크톱·wasm), 웹 lint와 빌드, 서버 컴파일이 모두 통과했다.
 
 **아직 확인하지 못한 것**
-- `makeappx`는 Windows에만 있어서 MSIX를 실제로 만들어 보지 못했다. 푸시한 뒤 Actions → desktop → Run workflow로 만든다.
+- MSIX 빌드(2026-11-30, Actions run 46363658362)는 성공했고, `DuseLive-windows-x64.msix`(약 4MB)가 결과물로 남았다.
+  - 첫 실행(46362779478)은 실패했다. dx 빌드 폴더의 `assets`와 아이콘 폴더 `Assets`가 대소문자를 가리지 않는 Windows에서 겹쳐 아이콘이 `assets\Assets\`에 들어갔다. 패키지 안 아이콘 폴더를 `Images`로 바꿔 고쳤다.
 - 그 다음에 할 일
   1. Partner Center에 올려 패키지 검사를 통과하는지 본다.
   2. 실제 Windows에서 카메라·마이크 권한과 로그인 유지를 확인한다.

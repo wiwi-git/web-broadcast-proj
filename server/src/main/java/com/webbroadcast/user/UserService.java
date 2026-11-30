@@ -31,7 +31,7 @@ public class UserService implements UserDetailsService {
 	 * 지금 이용약관·개인정보처리방침의 버전(시행일). 문서를 바꾸면 웹·앱의 문서 날짜와 함께 바꾼다.
 	 * 가입할 때 이 값이 동의 기록으로 남는다.
 	 */
-	public static final String TERMS_VERSION = "2026-11-27";
+	public static final String TERMS_VERSION = "2026-11-30";
 
 	/** 운영자 회원 목록 한 쪽 */
 	public static final int ADMIN_PAGE_SIZE = 20;
