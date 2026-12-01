@@ -2,6 +2,7 @@
 
 mod comments;
 mod confirm_button;
+mod content_notice;
 mod hls_player;
 mod icons;
 mod live;
@@ -14,10 +15,11 @@ mod webview_file;
 
 pub use comments::VideoComments;
 pub use confirm_button::ConfirmButton;
+pub use content_notice::ContentNotice;
 pub use hls_player::HlsPlayer;
-pub use report::ReportButton;
-pub use load_error::{LoadError, LoadFailure};
 pub use live::{BroadcastDonations, DonationAlert, LiveComments, use_broadcast_donations};
+pub use load_error::{LoadError, LoadFailure};
+pub use report::ReportButton;
 pub use shell::Shell;
 pub use simulcast::{SimulcastPicker, SimulcastStatusLine};
 #[cfg(any(target_os = "ios", target_os = "android"))]

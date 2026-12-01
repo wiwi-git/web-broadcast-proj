@@ -6,3 +6,4 @@ duse-server.md
 # Xcode 개인 설정과 파이썬 캐시
 xcuserdata/
 __pycache__/
+.scratch/store-submission/package/

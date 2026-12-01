@@ -117,22 +117,7 @@ mod native {
 
     /// 앱 데이터 폴더의 쿠키 파일. 테스트는 실제 앱의 로그인을 건드리지 않도록 저장하지 않는다
     fn cookie_file() -> Option<PathBuf> {
-        if cfg!(test) {
-            return None;
-        }
-        const APP_ID: &str = "com.webbroadcast.app";
-        let home = || std::env::var_os("HOME").map(PathBuf::from);
-        let dir = if cfg!(any(target_os = "macos", target_os = "ios")) {
-            home()?.join("Library/Application Support").join(APP_ID)
-        } else if cfg!(target_os = "windows") {
-            PathBuf::from(std::env::var_os("APPDATA")?).join(APP_ID)
-        } else if cfg!(target_os = "android") {
-            // Android 앱의 내부 저장소. dx는 번들 ID를 패키지 이름으로 쓴다
-            PathBuf::from("/data/data").join(APP_ID).join("files")
-        } else {
-            std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).or_else(|| Some(home()?.join(".local/share")))?.join(APP_ID)
-        };
-        Some(dir.join("cookies"))
+        Some(crate::storage::app_data_dir()?.join("cookies"))
     }
 }
 

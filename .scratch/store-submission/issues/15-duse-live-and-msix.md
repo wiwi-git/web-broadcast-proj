@@ -85,3 +85,12 @@ Partner Center에 **Duse Live**라는 이름을 예약했다. 사용자에게 �
 1. 이름 짓기: 도메인, 서비스 주소, 앱 이름을 하나로
 2. "서명 = 돈"이 아닌 길: MSIX를 Store에 내면 Microsoft가 서명한다
 3. 매니페스트 한 장에 담긴 것: 신원, 권한, 아이콘, 런타임 의존성
+
+## 다시 빌드 (2026-12-01, main 41d911f)
+
+- Actions run 46587965773에서 MSI, DMG, MSIX가 모두 성공했다.
+- 결과물 `DuseLive-windows-x64.msix`(3.8MB)를 `.scratch/store-submission/package/`에 내려받았다. 이 폴더는 git에 넣지 않는다.
+- 패키지 안을 열어 확인했다.
+  - Identity: `8458D277.DuseLive`, Publisher `CN=7E33DDC8-…`, 버전 `0.1.0.0`, PublisherDisplayName `위대연`
+  - 실행 파일에 `https://live.duse.dev`가 들어 있고 `localhost:8180`은 없다(운영 서버로 접속한다).
+  - 문의 주소 `contact@duse.dev`가 들어 있다.

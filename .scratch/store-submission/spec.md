@@ -59,7 +59,9 @@ Windows는 Microsoft Store에 MSIX로 내면 Microsoft가 서명해 줘서 비�
 
 10. Partner Center 개인 개발자 계정과 본인 인증, 앱 이름 예약 → 완료(2026-11-30): 개발자 계정 생성, "Duse Live" 예약
 11. 스토어 등록 정보: 설명, 스크린샷, 연령 등급 설문(IARC)에 "사용자 간 소통"과 "실시간 방송"을 체크
+   - → 글 준비(2026-12-01): `issues/17-store-listing.md`. 스크린샷은 아직
 12. 심사 참고 사항: 테스트 계정, 사용 순서. 심사 기간에는 서버를 켜 두고 데모 방송을 틀어 둔다.
+   - → 영어 안내문 준비(2026-12-01): `issues/17-store-listing.md`. 데모 계정 `demo@duse.dev` 준비 완료
 
 ## Google Play와 겹치는 것
 
