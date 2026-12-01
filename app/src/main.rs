@@ -9,6 +9,7 @@ mod components;
 mod config;
 mod pages;
 mod route;
+mod storage;
 mod time;
 
 use dioxus::prelude::*;

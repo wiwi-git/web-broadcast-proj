@@ -35,6 +35,7 @@ pub fn Shell() -> Element {
         VerifyBanner {}
         main { class: "app-main", Outlet::<Route> {} }
         SiteFooter {}
+        super::ContentNotice {}
     }
 }
 

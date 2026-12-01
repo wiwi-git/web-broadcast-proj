@@ -28,7 +28,7 @@ base64 = "0.22"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 reqwest = { version = "0.12", features = ["json"] }
-web-sys = { version = "0.3", features = ["HtmlDocument", "File", "FormData", "ProgressEvent", "XmlHttpRequest", "XmlHttpRequestUpload"] }
+web-sys = { version = "0.3", features = ["HtmlDocument", "File", "FormData", "ProgressEvent", "Storage", "Window", "XmlHttpRequest", "XmlHttpRequestUpload"] }
 wasm-bindgen = "0.2"
 gloo-timers = { version = "0.3", features = ["futures"] }
 
