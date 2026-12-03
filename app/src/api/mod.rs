@@ -26,11 +26,50 @@ pub fn encode(segment: &str) -> String {
         .collect()
 }
 
-/// 다른 사람에게 보이는 회원 정보
+/// 다른 사람에게 보이는 회원 정보.
+/// Content의 주인을 보일 때는 channel_name을, 사람(댓글 작성자, 후원자)을 보일 때는 nickname을 쓴다.
+/// nickname은 바뀌지 않으므로 Channel 주소로 쓴다.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UserSummary {
     pub id: String,
     pub nickname: String,
+    pub channel_name: String,
+}
+
+// 채널
+
+/// 서버(UserService)와 같은 제약
+pub const CHANNEL_NAME_MAX_LENGTH: usize = 30;
+
+/// 한 회원의 Channel. live는 지금 방송 중인 Broadcast이고 없으면 None
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Channel {
+    pub owner: UserSummary,
+    /// 가입한 시각
+    pub created_at: String,
+    pub live: Option<Broadcast>,
+    pub videos: VideoPage,
+}
+
+/// Channel 화면의 주소 조각 `@닉네임`. 닉네임은 바뀌지 않으므로 Channel 이름이 바뀌어도 주소는 그대로다
+pub fn channel_handle(nickname: &str) -> String {
+    format!("@{nickname}")
+}
+
+pub async fn fetch_channel(nickname: &str, page: u32) -> ApiResult<Channel> {
+    get_json(&format!("/api/channels/{}?page={page}", encode(nickname))).await
+}
+
+#[derive(Serialize)]
+struct ChannelRename<'a> {
+    name: &'a str,
+}
+
+/// 로그인한 회원이 자기 Channel 이름을 바꾼다
+pub async fn rename_channel(name: &str) -> ApiResult<UserSummary> {
+    send_json(Method::PATCH, "/api/channels/me", &ChannelRename { name }).await
 }
 
 // 회원

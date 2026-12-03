@@ -257,8 +257,8 @@ fn DonateForm(broadcast: BroadcastInfo, customer_key: String, customer_name: Str
         form { class: "donate-form", onsubmit: pay,
             h1 { "후원하기" }
             p { class: "meta",
-                strong { class: "owner-name", "{broadcast.owner.nickname}" }
-                "님의 방송 · {broadcast.title}"
+                strong { class: "owner-name", "{broadcast.owner.channel_name}" }
+                " · {broadcast.title}"
             }
 
             div { class: "field",

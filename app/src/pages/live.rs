@@ -9,12 +9,12 @@ use crate::api::{
 };
 use crate::auth::{RequireLogin, use_auth};
 use crate::components::{
-    BroadcastDonations, ConfirmButton, DonationAlert, HlsPlayer, LiveComments, LoadError, LoadFailure, ReportButton,
+    BroadcastCard, BroadcastDonations, ChannelLink, ConfirmButton, DonationAlert, HlsPlayer, LiveComments, LoadError, LoadFailure, ReportButton,
     SimulcastPicker, SimulcastStatusLine, use_broadcast_donations,
 };
 use crate::config;
 use crate::route::Route;
-use crate::time::{format_date, format_elapsed, format_relative, sleep};
+use crate::time::{format_date, format_elapsed, sleep};
 
 const REFRESH_INTERVAL: Duration = Duration::from_secs(10);
 
@@ -79,31 +79,6 @@ pub fn LiveList() -> Element {
                     }
                 }
             }
-        }
-    }
-}
-
-#[component]
-fn BroadcastCard(broadcast: BroadcastInfo) -> Element {
-    let live = broadcast.status == BroadcastStatus::Live;
-    let when = match (live, &broadcast.started_at, &broadcast.ended_at) {
-        (true, Some(started), _) => format!("{} 시작", format_relative(started)),
-        (_, _, Some(ended)) => format!("{} 종료", format_date(ended)),
-        _ => String::new(),
-    };
-
-    rsx! {
-        Link {
-            to: Route::LiveWatch { id: broadcast.id.clone() },
-            class: if live { "video-card" } else { "video-card ended" },
-            div { class: "thumbnail live-thumbnail",
-                span { class: if live { "badge live" } else { "badge" },
-                    if live { "LIVE" } else { "종료" }
-                }
-            }
-            h3 { class: "video-card-title", "{broadcast.title}" }
-            p { class: "meta", "{broadcast.owner.nickname}" }
-            p { class: "meta", "{when}" }
         }
     }
 }
@@ -226,7 +201,7 @@ pub fn LiveWatch(id: String) -> Element {
                     }
                 }
                 p { class: "meta",
-                    span { class: "owner-name", "{broadcast.owner.nickname}" }
+                    ChannelLink { owner: broadcast.owner.clone() }
                     if live {
                         " · "
                         span { class: "badge live inline", "LIVE" }

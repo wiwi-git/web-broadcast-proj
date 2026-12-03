@@ -153,6 +153,12 @@ fn AccountMenu(nickname: String) -> Element {
                         }
                     }
                     nav { class: "drawer-menu",
+                        Link {
+                            to: Route::Channel { handle: crate::api::channel_handle(&nickname), page: 0 },
+                            class: "drawer-item",
+                            VideoIcon {}
+                            "내 채널"
+                        }
                         Link { to: Route::Account {}, class: "drawer-item",
                             UserIcon {}
                             "내 계정"
