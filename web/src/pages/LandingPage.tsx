@@ -7,7 +7,8 @@ import './LandingPage.css'
 
 /** 랜딩의 "지금 방송 중"에 보여 줄 카드 수 */
 const MAX_CARDS = 4
-const REFRESH_INTERVAL_MS = 10_000
+/** 방송 목록과 서버 상태를 다시 확인하는 주기 */
+const REFRESH_INTERVAL_MS = 60_000
 /** App.tsx와 같다. 운영 서버의 Caddy가 내주므로 개발 서버에서도 운영 주소로 보낸다 */
 const APP_DOWNLOAD_URL = 'https://live.duse.dev/download/'
 
@@ -114,7 +115,7 @@ function Hero({ live, serverDown }: { live: Broadcast[] | null; serverDown: bool
   )
 }
 
-/** 서버가 꺼져 있을 때 히어로 맨 위에 띄운다. 10초마다 다시 확인하므로 켜지면 저절로 사라진다 */
+/** 서버가 꺼져 있을 때 히어로 맨 위에 띄운다. 1분마다 다시 확인하므로 켜지면 저절로 사라진다 */
 function ServerDown() {
   return (
     <div className="server-down" role="status">
