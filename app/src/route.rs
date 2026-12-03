@@ -36,6 +36,9 @@ pub enum Route {
         Login { next: String },
         #[route("/signup?:next")]
         SignUp { next: String },
+        // `/@닉네임`. 고정 경로가 먼저 맞춰지므로 남은 한 단계 주소만 여기로 온다
+        #[route("/:handle?:page")]
+        Channel { handle: String, page: u32 },
         #[route("/:..segments")]
         NotFound { segments: Vec<String> },
 }
@@ -110,6 +113,22 @@ mod tests {
         assert_eq!(app_link_route("webbroadcast://live/abc-123"), Route::LiveWatch { id: "abc-123".to_owned() });
         assert_eq!(app_link_route("https://example.com/donations"), Route::LiveList {});
         assert_eq!(app_link_route("webbroadcast:////evil.example"), Route::LiveList {});
+    }
+
+    #[test]
+    fn one_segment_paths_go_to_channel_after_fixed_routes() {
+        let parse = |path: &str| path.parse::<Route>().ok();
+        let channel = |handle: &str, page| Some(Route::Channel { handle: handle.to_owned(), page });
+        // 고정 경로가 먼저다
+        assert_eq!(parse("/broadcast"), Some(Route::Broadcast {}));
+        assert_eq!(parse("/account"), Some(Route::Account {}));
+        assert_eq!(parse("/upload"), Some(Route::Upload {}));
+        // 남은 한 단계 주소는 Channel. `@`가 없는 것은 Channel 화면이 "찾을 수 없음"으로 보인다
+        assert_eq!(parse("/@demo"), channel("@demo", 0));
+        assert_eq!(parse("/@demo?page=2"), channel("@demo", 2));
+        assert_eq!(parse("/%40%ED%95%9C%EA%B8%80"), channel("@한글", 0));
+        // 두 단계 이상은 지금처럼 NotFound
+        assert!(matches!(parse("/a/b/c"), Some(Route::NotFound { .. })));
     }
 
     #[test]

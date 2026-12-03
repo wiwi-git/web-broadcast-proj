@@ -1513,3 +1513,49 @@ select {
   gap: 8px;
   margin-top: 18px;
 }
+
+/* 채널과 콘텐츠 카드 (web/src/index.css와 같다) */
+
+.video-card-link {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.channel-link:hover {
+  text-decoration: underline;
+}
+
+.video-card .channel-link {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.channel-header {
+  margin-bottom: 24px;
+}
+
+.channel-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.channel-name {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.channel-header .owner-actions,
+.channel-header .meta {
+  margin-top: 8px;
+}
+
+.channel-live {
+  max-width: 640px;
+}
+
+.channel-offline {
+  margin: 0;
+}

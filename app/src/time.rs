@@ -20,6 +20,12 @@ pub fn format_date(iso: &str) -> String {
     format!("{} {noon} {hour}:{:02}", local.format("%Y. %-m. %-d."), local.minute())
 }
 
+/// "2026. 11. 30." 시각 없이 날짜만. 가입일처럼 하루 단위로 충분할 때 (web의 formatDay)
+pub fn format_day(iso: &str) -> String {
+    let Ok(time) = DateTime::parse_from_rfc3339(iso) else { return iso.to_owned() };
+    time.with_timezone(&Local).format("%Y. %-m. %-d.").to_string()
+}
+
 /// "방금 전", "5분 전", "3시간 전", 하루가 넘으면 날짜
 pub fn format_relative(iso: &str) -> String {
     let Ok(time) = DateTime::parse_from_rfc3339(iso) else { return iso.to_owned() };

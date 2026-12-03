@@ -2,6 +2,7 @@
 
 mod comments;
 mod confirm_button;
+mod content_cards;
 mod content_notice;
 mod hls_player;
 mod icons;
@@ -15,6 +16,7 @@ mod webview_file;
 
 pub use comments::VideoComments;
 pub use confirm_button::ConfirmButton;
+pub use content_cards::{BroadcastCard, ChannelLink, VideoCard};
 pub use content_notice::ContentNotice;
 pub use hls_player::HlsPlayer;
 pub use live::{BroadcastDonations, DonationAlert, LiveComments, use_broadcast_donations};

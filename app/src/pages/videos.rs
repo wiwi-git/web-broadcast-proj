@@ -9,8 +9,9 @@ use crate::api::{
     self, ApiError, DESCRIPTION_MAX_LENGTH, ReportTargetType, TITLE_MAX_LENGTH, Video, VideoEdit, VideoStatus,
 };
 use crate::auth::{RequireLogin, use_auth};
-use crate::components::{ConfirmButton, HlsPlayer, LoadError, LoadFailure, ReportButton, VideoComments};
-use crate::config;
+use crate::components::{
+    ChannelLink, ConfirmButton, HlsPlayer, LoadError, LoadFailure, ReportButton, VideoCard, VideoComments,
+};
 use crate::route::Route;
 use crate::time::{format_bytes, format_date, format_duration, sleep};
 
@@ -65,29 +66,6 @@ pub fn VideoList(page: u32) -> Element {
                     "다음"
                 }
             }
-        }
-    }
-}
-
-#[component]
-fn VideoCard(video: Video) -> Element {
-    let thumbnail = video.thumbnail_url.as_deref().map(config::resolve);
-    let duration = video.duration_seconds.map(format_duration);
-    let date = format_date(&video.created_at);
-
-    rsx! {
-        Link { to: Route::VideoDetail { id: video.id.clone() }, class: "video-card",
-            div { class: "thumbnail",
-                if let Some(src) = thumbnail {
-                    img { src, alt: "", loading: "lazy" }
-                }
-                if let Some(duration) = duration {
-                    span { class: "duration", "{duration}" }
-                }
-            }
-            h2 { class: "video-card-title", "{video.title}" }
-            p { class: "meta", "{video.owner.nickname}" }
-            p { class: "meta", "{date}" }
         }
     }
 }
@@ -208,7 +186,7 @@ pub fn VideoDetail(id: String) -> Element {
                     p { class: "hint error", "{message}" }
                 }
                 p { class: "meta",
-                    span { class: "owner-name", "{video.owner.nickname}" }
+                    ChannelLink { owner: video.owner.clone() }
                     " · {meta_date}{meta_duration}"
                 }
                 div { class: "report-row",
