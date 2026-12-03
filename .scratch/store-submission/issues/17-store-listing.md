@@ -43,6 +43,10 @@ Duse Live는 카메라와 마이크로 바로 방송하고, 다른 사람의 방
 ■ 동영상
 - 동영상을 올리고, 다른 회원의 동영상을 보고 댓글을 남깁니다.
 
+■ 채널
+- 회원마다 채널이 있습니다. 채널에서 그 회원의 방송과 동영상을 모아 봅니다.
+- 내 채널의 이름을 원하는 대로 바꿀 수 있습니다.
+
 ■ 안전한 이용
 - 방송, 동영상, 댓글이 이용약관이나 커뮤니티 가이드라인을 어기면 바로 신고할 수 있습니다. 운영자가 신고를 확인하고 콘텐츠를 내리거나 계정을 정지합니다.
 - 방송하기, 동영상 올리기, 채팅과 댓글은 이메일 인증을 마친 회원만 할 수 있습니다.
@@ -60,6 +64,7 @@ PC 카메라와 마이크로 바로 라이브 방송
 진행 중인 방송을 실시간으로 보고 채팅
 YouTube 라이브 동시 송출
 동영상 올리기와 댓글
+회원마다 방송과 동영상을 모아 보는 채널
 방송·동영상·댓글 신고와 운영자 검토
 앱 안에서 회원 탈퇴와 데이터 삭제
 ```
@@ -128,6 +133,49 @@ The YouTube simulcast option only works if the user enters their own YouTube str
 
 Contact: contact@duse.dev
 ```
+
+## 제한된 기능(runFullTrust) 사용 이유
+
+매니페스트에 `rescap:runFullTrust`가 있어서 제출할 때 사용 이유를 묻는다. 아래를 붙여 넣는다.
+
+```text
+Duse Live is a Win32 desktop app (Rust with Microsoft Edge WebView2) packaged as MSIX. runFullTrust is required to run the packaged desktop executable. The app does not request administrator rights, does not install drivers or services, and only uses the internet, the camera and the microphone (for broadcasting) declared in the manifest.
+```
+
+## 올리기 전 체크리스트 (2026-12-03, main `2945251` 빌드 기준)
+
+업로드할 파일: `.scratch/store-submission/package/DuseLive-windows-x64.msix` (Actions run 47012362431, 버전 0.1.0.0)
+
+### 1. Windows에서 확인 (사용자)
+- [ ] `live-on`으로 운영 서버를 켠다
+- [ ] `.msix` → `.zip`으로 바꿔 풀고 `web-broadcast-app.exe` 실행 (19번 문서 방법 5)
+- [ ] 첫 실행 안내가 뜨고, 확인 후 다시 켜면 안 뜬다
+- [ ] 방송 목록, 동영상, 채널 화면, "내 채널", 이름 바꾸기
+- [ ] 데모 계정으로 로그인 → 방송하기(카메라·마이크 권한) → 채팅 → 방송 종료
+- [ ] 신고 창이 열린다
+- [ ] 앱을 껐다 켜도 로그인이 유지된다
+
+### 2. 스크린샷 (사용자, 1번과 함께)
+- [ ] 1366×768 이상 PNG 1~10장: 방송 목록, 방송 보기+채팅, 방송하기, 동영상 또는 채널, 신고 창
+- [ ] 데모 계정과 가짜 카메라로 찍는다. 실제 얼굴·이메일이 나오지 않게 한다
+
+### 3. 운영 서버 준비
+- [ ] 데모 계정 채널에 데모 동영상을 하나 올려 둔다(심사자가 동영상·채널을 빈 화면으로 보지 않게)
+- [ ] 데모 계정 비밀번호를 Partner Center 심사 참고 사항에만 적는다
+
+### 4. Partner Center 입력 (사용자)
+- [ ] 가격 및 사용 가능 여부: 무료, 시장 대한민국
+- [ ] 속성: 범주 소셜, 개인정보처리방침 URL, 지원 연락처, 시스템 요구 사항 → **저장**
+- [ ] 연령 등급(IARC): 사용자 소통 예, 사용자 콘텐츠 공유 예, 채팅 조정 아니요, 디지털 구매 아니요
+- [ ] 패키지: MSIX 업로드 → 검사 통과 확인 (Identity·Publisher가 맞지 않으면 여기서 걸린다)
+- [ ] Store 등록 정보(한국어): 설명, 기능, 검색어, 저작권, 스크린샷
+- [ ] 제출 옵션: 심사 참고 사항(영어, 데모 계정 포함), runFullTrust 사용 이유
+- [ ] 개인정보: 앱이 개인정보를 수집한다(계정 이메일 등)고 답하고 개인정보처리방침 URL을 넣는다
+
+### 5. 제출과 심사 기간
+- [ ] 제출 직전 `live-on`. 결과가 나올 때까지 `live-off` 하지 않는다(정책 10.3.2)
+- [ ] 가능하면 데모 방송을 틀어 둔다. 계속 틀기 어려우면 데모 동영상과 채널로 대신하고, 심사 참고 사항의 "a demo broadcast will be live" 문장을 "may be live"로 고친다
+- [ ] 심사 결과(통과·반려 사유)를 19번 문서에 적는다
 
 ## 심사 기간에 할 일 (사용자)
 
