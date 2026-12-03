@@ -1341,6 +1341,12 @@ select {
   background: var(--surface-hover);
 }
 
+.drawer-divider {
+  margin: 8px 4px;
+  border: none;
+  border-top: 1px solid var(--border);
+}
+
 @keyframes drawer-fade {
   from {
     opacity: 0;

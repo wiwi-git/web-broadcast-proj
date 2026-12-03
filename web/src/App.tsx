@@ -175,7 +175,7 @@ export default function App() {
   )
 }
 
-/** 머리글 오른쪽. 로그인하지 않았으면 앱 다운로드와 로그인만, 로그인했으면 방송하기·업로드·앱 다운로드·닉네임을 보인다 */
+/** 머리글 오른쪽. 로그인하지 않았으면 앱 다운로드와 로그인만, 로그인했으면 앱 다운로드·닉네임을 보인다 (방송하기·업로드는 닉네임 패널 안에 있다) */
 function HeaderActions() {
   const { me, ready } = useAuth()
   const location = useLocation()
@@ -207,21 +207,13 @@ function HeaderActions() {
   }
   return (
     <div className="header-actions">
-      <Link to="/broadcast" className="button primary" title="방송하기">
-        <CameraIcon />
-        <span className="nav-label">방송하기</span>
-      </Link>
-      <Link to="/upload" className="button" title="업로드">
-        <UploadIcon />
-        <span className="nav-label">업로드</span>
-      </Link>
       {download}
       <AccountMenu nickname={me.nickname} admin={me.admin} />
     </div>
   )
 }
 
-/** 닉네임 버튼. 누르면 화면 오른쪽에서 후원 내역·(운영자면 신고 관리)·로그아웃이 있는 패널이 열린다 */
+/** 닉네임 버튼. 누르면 화면 오른쪽에서 방송하기·업로드·후원 내역·(운영자면 신고 관리)·로그아웃이 있는 패널이 열린다 */
 function AccountMenu({ nickname, admin }: { nickname: string; admin: boolean }) {
   const { logOut } = useAuth()
   const location = useLocation()
@@ -270,6 +262,15 @@ function AccountMenu({ nickname, admin }: { nickname: string; admin: boolean }) 
               </button>
             </div>
             <nav className="drawer-menu">
+              <Link to="/broadcast" className="drawer-item">
+                <CameraIcon />
+                방송하기
+              </Link>
+              <Link to="/upload" className="drawer-item">
+                <UploadIcon />
+                업로드
+              </Link>
+              <hr className="drawer-divider" />
               <Link to={channelPath(nickname)} className="drawer-item">
                 <VideoIcon />
                 내 채널
