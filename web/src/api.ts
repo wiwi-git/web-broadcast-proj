@@ -49,6 +49,15 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * 서버가 꺼져 있어서 실패했는지.
+ * 운영에서 서버가 0개면 Caddy가 502를 돌려주고, 닿지 못하면 fetch가 TypeError를 던진다.
+ */
+export function isServerDown(error: unknown): boolean {
+  if (error instanceof ApiError) return error.status === 502 || error.status === 503 || error.status === 504
+  return error instanceof TypeError
+}
+
 /** 서버는 오류를 ProblemDetail로 보내며, detail이 사용자에게 보여줄 문구다. */
 function errorFrom(status: number, body: string): ApiError {
   try {

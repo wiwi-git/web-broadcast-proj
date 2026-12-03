@@ -1,28 +1,32 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { fetchBroadcasts, fetchVideos, type Broadcast, type Video } from '../api.ts'
+import { fetchBroadcasts, fetchVideos, isServerDown, type Broadcast, type Video } from '../api.ts'
 import { CameraIcon, DownloadIcon, HeartIcon, LiveIcon, VideoIcon } from '../components/Icons.tsx'
 import { BroadcastCard, VideoCard } from '../components/ContentCards.tsx'
 import './LandingPage.css'
 
 /** 랜딩의 "지금 방송 중"에 보여 줄 카드 수 */
 const MAX_CARDS = 4
-const REFRESH_INTERVAL_MS = 10_000
+/** 방송 목록과 서버 상태를 다시 확인하는 주기 */
+const REFRESH_INTERVAL_MS = 60_000
 /** App.tsx와 같다. 운영 서버의 Caddy가 내주므로 개발 서버에서도 운영 주소로 보낸다 */
 const APP_DOWNLOAD_URL = 'https://live.duse.dev/download/'
+
+/** 방송 목록을 못 읽은 까닭. down이면 서버가 꺼져 있다 (운영에서 live-off 등) */
+type LoadError = 'down' | 'failed'
 
 /** 랜딩에 필요한 방송·동영상. 불러오기 전이면 null, 실패하면 error만 채운다 */
 interface Showcase {
   live: Broadcast[] | null
   videos: Video[] | null
-  error: boolean
+  error: LoadError | null
 }
 
 /** 방송 중인 방송을 주기적으로 읽고, 방송이 하나도 없을 때만 최근 동영상을 읽는다 */
 function useShowcase(): Showcase {
   const [live, setLive] = useState<Broadcast[] | null>(null)
   const [videos, setVideos] = useState<Video[] | null>(null)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<LoadError | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -31,10 +35,17 @@ function useShowcase(): Showcase {
         .then((data) => {
           if (cancelled) return
           setLive(data.live)
-          setError(false)
+          setError(null)
         })
-        .catch(() => {
-          if (!cancelled) setError(true)
+        .catch((e: unknown) => {
+          if (cancelled) return
+          const down = isServerDown(e)
+          setError(down ? 'down' : 'failed')
+          // 서버가 꺼졌으면 전에 읽은 방송 목록은 더 이상 맞지 않는다. 다시 켜지면 다음 주기에 채운다
+          if (down) {
+            setLive(null)
+            setVideos(null)
+          }
         })
     load()
     const timer = setInterval(load, REFRESH_INTERVAL_MS)
@@ -68,7 +79,7 @@ export default function LandingPage() {
 
   return (
     <div className="landing">
-      <Hero live={showcase.live} />
+      <Hero live={showcase.live} serverDown={showcase.error === 'down'} />
       <NowLive showcase={showcase} />
       <Features />
       <DesktopApp />
@@ -76,10 +87,10 @@ export default function LandingPage() {
   )
 }
 
-function Hero({ live }: { live: Broadcast[] | null }) {
+function Hero({ live, serverDown }: { live: Broadcast[] | null; serverDown: boolean }) {
   return (
     <section className="landing-hero" aria-labelledby="landing-title">
-      <LiveCount live={live} />
+      {serverDown ? <ServerDown /> : <LiveCount live={live} />}
       <h1 id="landing-title" className="landing-title">
         휴대폰 하나로
         <br />
@@ -104,6 +115,22 @@ function Hero({ live }: { live: Broadcast[] | null }) {
   )
 }
 
+/** 서버가 꺼져 있을 때 히어로 맨 위에 띄운다. 1분마다 다시 확인하므로 켜지면 저절로 사라진다 */
+function ServerDown() {
+  return (
+    <div className="server-down" role="status">
+      <span className="server-down-dot" aria-hidden="true" />
+      <div>
+        <p className="server-down-title">지금은 서비스가 꺼져 있어요</p>
+        <p className="server-down-body">
+          방송 보기, 방송하기, 동영상, 로그인을 잠시 쓸 수 없어요. 서버가 다시 켜지면 이 페이지가
+          저절로 바뀌어요.
+        </p>
+      </div>
+    </div>
+  )
+}
+
 function LiveCount({ live }: { live: Broadcast[] | null }) {
   // 불러오기 전이나 실패했을 때는 숫자를 지어내지 않고 자리를 비워 둔다
   if (live === null) return <p className="live-count" aria-hidden="true">&nbsp;</p>
@@ -120,7 +147,13 @@ function NowLive({ showcase }: { showcase: Showcase }) {
   const { live, videos, error } = showcase
   let body: ReactNode
   if (live === null) {
-    body = <p className="landing-empty">{error ? '방송 목록을 불러오지 못했어요.' : '불러오는 중…'}</p>
+    const message =
+      error === 'down'
+        ? '서비스가 꺼져 있어서 방송 목록을 보여 드릴 수 없어요.'
+        : error === 'failed'
+          ? '방송 목록을 불러오지 못했어요.'
+          : '불러오는 중…'
+    body = <p className="landing-empty">{message}</p>
   } else if (live.length > 0) {
     body = (
       <ul className="video-grid">
