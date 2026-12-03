@@ -68,7 +68,7 @@ fn DownloadButton() -> Element {
     }
 }
 
-/// 머리글 오른쪽. 로그인하지 않았으면 로그인만, 로그인했으면 방송하기·업로드·닉네임을 보인다
+/// 머리글 오른쪽. 로그인하지 않았으면 로그인만, 로그인했으면 닉네임을 보인다 (방송하기·업로드는 닉네임 패널 안에 있다)
 #[component]
 fn HeaderActions() -> Element {
     let auth = use_auth();
@@ -95,21 +95,13 @@ fn HeaderActions() -> Element {
     };
     rsx! {
         div { class: "header-actions",
-            Link { to: Route::Broadcast {}, class: "button primary", title: "방송하기",
-                CameraIcon {}
-                span { class: "nav-label", "방송하기" }
-            }
-            Link { to: Route::Upload {}, class: "button", title: "업로드",
-                UploadIcon {}
-                span { class: "nav-label", "업로드" }
-            }
             DownloadButton {}
             AccountMenu { nickname: me.nickname }
         }
     }
 }
 
-/// 닉네임 버튼. 누르면 화면 오른쪽에서 내 계정·로그아웃이 있는 패널이 열린다 (후원 내역은 config::SHOW_DONATIONS일 때만)
+/// 닉네임 버튼. 누르면 화면 오른쪽에서 방송하기·업로드·내 계정·로그아웃이 있는 패널이 열린다 (후원 내역은 config::SHOW_DONATIONS일 때만)
 #[component]
 fn AccountMenu(nickname: String) -> Element {
     let mut auth = use_auth();
@@ -153,6 +145,15 @@ fn AccountMenu(nickname: String) -> Element {
                         }
                     }
                     nav { class: "drawer-menu",
+                        Link { to: Route::Broadcast {}, class: "drawer-item",
+                            CameraIcon {}
+                            "방송하기"
+                        }
+                        Link { to: Route::Upload {}, class: "drawer-item",
+                            UploadIcon {}
+                            "업로드"
+                        }
+                        hr { class: "drawer-divider" }
                         Link {
                             to: Route::Channel { handle: crate::api::channel_handle(&nickname), page: 0 },
                             class: "drawer-item",

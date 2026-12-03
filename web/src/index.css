@@ -1460,7 +1460,7 @@ button.danger:hover:not(:disabled) {
   }
 }
 
-/* 내 계정 패널: 머리글의 닉네임을 누르면 화면 오른쪽에서 열린다 (후원 내역, 로그아웃) */
+/* 내 계정 패널: 머리글의 닉네임을 누르면 화면 오른쪽에서 열린다 (방송하기, 업로드, 후원 내역, 로그아웃) */
 
 .account-button .nav-label {
   max-width: 10em;
@@ -1556,6 +1556,12 @@ button.danger:hover:not(:disabled) {
 
 .drawer-item:hover {
   background: var(--surface-hover);
+}
+
+.drawer-divider {
+  margin: 8px 4px;
+  border: none;
+  border-top: 1px solid var(--border);
 }
 
 @keyframes drawer-fade {
