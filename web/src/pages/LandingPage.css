@@ -92,6 +92,41 @@
   color: var(--text-muted);
 }
 
+/* 서버가 꺼져 있을 때 (live-off) */
+
+.server-down {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 560px;
+  padding: 14px 18px;
+  background: rgb(255 107 107 / 0.1);
+  border: 1px solid rgb(255 107 107 / 0.45);
+  border-radius: var(--radius);
+}
+
+.server-down-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 0.45em;
+  background: var(--danger);
+  border-radius: 50%;
+}
+
+.server-down-title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.server-down-body {
+  margin: 4px 0 0;
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+  word-break: keep-all;
+}
+
 /* 섹션 공통 */
 
 .landing-section {
