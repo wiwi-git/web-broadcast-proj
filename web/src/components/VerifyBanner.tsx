@@ -30,7 +30,7 @@ export default function VerifyBanner() {
   return (
     <div className="verify-banner" role="status">
       <span>
-        <strong>{me.email}</strong>로 보낸 메일의 링크를 눌러 이메일을 인증해 주세요. 인증하면 동영상을 올리고 댓글을 쓸 수
+        <strong>{me.email}</strong>로 보낸 메일의 링크를 눌러 이메일을 인증해 주세요. 인증하면 방송하고 동영상을 올리고 댓글을 쓸 수
         있어요.
       </span>
       <span className="verify-banner-actions">

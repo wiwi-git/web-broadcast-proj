@@ -130,7 +130,7 @@ function ResendVerification() {
 
   return (
     <div className="account-section">
-      <p className="meta">인증하면 동영상을 올리고 댓글을 쓸 수 있습니다. 메일이 없으면 스팸함도 확인해 주세요.</p>
+      <p className="meta">인증하면 방송하고 동영상을 올리고 댓글을 쓸 수 있습니다. 메일이 없으면 스팸함도 확인해 주세요.</p>
       <div className="account-actions">
         <button type="button" className="button small" disabled={busy} onClick={resend}>
           인증 메일 다시 받기

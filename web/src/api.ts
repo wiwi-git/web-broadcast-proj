@@ -108,7 +108,7 @@ export interface Me {
   nickname: string
   /** 운영자면 신고 관리 화면을 쓸 수 있다 */
   admin: boolean
-  /** false면 동영상 업로드·댓글을 할 수 없다. 메일의 인증 링크를 누르면 true가 된다 */
+  /** false면 방송·동영상 업로드·댓글을 할 수 없다. 메일의 인증 링크를 누르면 true가 된다 */
   emailVerified: boolean
 }
 

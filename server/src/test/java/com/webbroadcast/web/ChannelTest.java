@@ -183,6 +183,8 @@ class ChannelTest {
 				"{\"email\":\"%s\",\"password\":\"password1\",\"nickname\":\"%s\",\"agreeTerms\":true}".formatted(email, nickname)))
 			.andExpect(status().isCreated())
 			.andReturn();
+		// 방송·업로드·댓글은 이메일 인증을 마친 회원만 할 수 있다. 인증 흐름 자체는 AccountTest가 확인한다
+		jdbc.update("update app_user set email_verified_at = now() where email = ?", email);
 		Cookie session = result.getResponse().getCookie("SESSION");
 		assertThat(session).isNotNull();
 		return session;

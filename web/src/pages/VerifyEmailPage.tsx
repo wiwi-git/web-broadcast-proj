@@ -31,7 +31,7 @@ export default function VerifyEmailPage() {
   if (result === 'done') {
     return (
       <div className="notice">
-        <p>이메일 인증을 마쳤습니다. 이제 동영상을 올리고 댓글을 쓸 수 있어요.</p>
+        <p>이메일 인증을 마쳤습니다. 이제 방송하고 동영상을 올리고 댓글을 쓸 수 있어요.</p>
         <p className="meta">앱에서 가입했다면 앱으로 돌아가 "인증했어요"를 누르세요.</p>
         <Link to={me ? '/' : '/login'} className="button">
           {me ? '처음으로' : '로그인'}

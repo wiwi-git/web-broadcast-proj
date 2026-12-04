@@ -140,13 +140,19 @@ class AccountTest {
 		mvc.perform(json(post("/api/auth/verify-email"), "{}")).andExpect(status().isBadRequest());
 	}
 
-	// 인증한 회원만 업로드·댓글
+	// 인증한 회원만 방송·업로드·댓글
 
 	@Test
-	void onlyVerifiedMembersUploadAndComment() throws Exception {
+	void onlyVerifiedMembersBroadcastUploadAndComment() throws Exception {
 		Account member = signUp("미인증회원");
-		String broadcastId = startBroadcast(member);
+		Account host = signUp("방송회원");
+		verify(host);
+		String broadcastId = startBroadcast(host);
 		String notVerified = "이메일 인증을 마친 회원만 할 수 있습니다. 내 계정에서 인증 메일을 다시 받을 수 있습니다.";
+
+		mvc.perform(json(post("/api/broadcasts"), "{\"title\":\"미인증 방송\"}").cookie(member.session()))
+			.andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.detail").value(notVerified));
 
 		mvc.perform(json(post("/api/broadcasts/" + broadcastId + "/comments"), "{\"body\":\"댓글\"}")
 				.cookie(member.session()))
@@ -164,6 +170,7 @@ class AccountTest {
 		mvc.perform(json(post("/api/broadcasts/" + broadcastId + "/comments"), "{\"body\":\"댓글\"}")
 				.cookie(member.session()))
 			.andExpect(status().isCreated());
+		startBroadcast(member);
 	}
 
 	// 비밀번호 변경

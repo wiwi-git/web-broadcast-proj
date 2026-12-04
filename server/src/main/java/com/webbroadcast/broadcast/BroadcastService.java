@@ -45,6 +45,8 @@ public class BroadcastService {
 
 	/** simulcast면 Owner의 유튜브 채널로도 내보낸다 (ADR-0007). 고른 값은 다음 방송의 기본값이 된다 */
 	public Started start(UUID ownerId, String rawTitle, boolean simulcast) {
+		// 이메일 인증을 마친 회원만 방송한다 (Store 설명과 약관에 적은 규칙)
+		User owner = userService.requireVerified(ownerId);
 		String title = validTitle(rawTitle);
 		if (simulcast) {
 			simulcastService.requireAvailable();
@@ -55,7 +57,6 @@ public class BroadcastService {
 		repository.findFirstByOwnerIdAndStatusIn(ownerId, ACTIVE).ifPresent(active -> {
 			throw new BroadcastInProgressException(active.getId());
 		});
-		User owner = userService.get(ownerId);
 		String key = StreamKey.generate();
 		try {
 			Broadcast broadcast = repository.saveAndFlush(

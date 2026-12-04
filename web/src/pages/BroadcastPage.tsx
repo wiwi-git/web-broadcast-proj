@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
+import { useAuth } from '../auth/useAuth.ts'
 import { ApiError, BROADCAST_TITLE_MAX_LENGTH, endBroadcast, startBroadcast, type StartedBroadcast } from '../api.ts'
 import { publish, type WhipSession } from '../live/whip.ts'
 import ConfirmButton from '../components/ConfirmButton.tsx'
@@ -63,7 +64,23 @@ function stopTracks(stream: MediaStream) {
   stream.getTracks().forEach((track) => track.stop())
 }
 
+/** 이메일 인증을 마친 회원만 방송한다. 서버도 다시 확인한다. 인증 전에는 카메라를 켜지 않는다 */
 export default function BroadcastPage() {
+  const { me } = useAuth()
+  if (me && !me.emailVerified) {
+    return (
+      <div className="notice">
+        <p>이메일 인증을 마친 회원만 방송할 수 있어요.</p>
+        <Link to="/account" className="button">
+          내 계정에서 인증하기
+        </Link>
+      </div>
+    )
+  }
+  return <Broadcaster />
+}
+
+function Broadcaster() {
   const videoRef = useRef<HTMLVideoElement>(null)
   const sessionRef = useRef<WhipSession | null>(null)
   const [facing, setFacing] = useState<Facing>('user')
