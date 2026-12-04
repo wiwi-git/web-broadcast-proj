@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="ko" data-resolution="landscape">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1920, height=1080">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<style>
+@font-face { font-family: 'Apple SD Gothic Neo'; src: local('Apple SD Gothic Neo'), local('AppleSDGothicNeo-Regular'); font-weight: 400; }
+@font-face { font-family: 'Apple SD Gothic Neo'; src: local('AppleSDGothicNeo-SemiBold'); font-weight: 600; }
+@font-face { font-family: 'Apple SD Gothic Neo'; src: local('AppleSDGothicNeo-Bold'); font-weight: 700; }
+@font-face { font-family: 'Apple SD Gothic Neo'; src: local('AppleSDGothicNeo-ExtraBold'); font-weight: 800; }
+@font-face { font-family: 'JetBrainsMonoNL Nerd Font'; src: url('assets/fonts/JetBrainsMonoNLNerdFont-Regular.ttf'); font-weight: 400; }
+@font-face { font-family: 'JetBrainsMonoNL Nerd Font'; src: url('assets/fonts/JetBrainsMonoNLNerdFont-Bold.ttf'); font-weight: 700; }
+:root {
+  --bg: #141517;
+  --surface: #1f2023;
+  --surface-2: #26282c;
+  --border: #33353a;
+  --text: #f1f2f4;
+  --muted: #9a9ca3;
+  --accent: #00d68f;
+  --live: #e5243b;
+  --donation: #ffc83d;
+  --danger: #ff6b6b;
+  --blue: #4da3ff;
+  --font: 'Apple SD Gothic Neo', sans-serif;
+  --mono: 'JetBrainsMonoNL Nerd Font', 'JetBrains Mono', 'SF Mono', Menlo, monospace;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+#root {
+  position: relative; width: 1920px; height: 1080px; overflow: hidden;
+  font-family: var(--font); color: var(--text);
+  background:
+    radial-gradient(1200px 700px at 85% -10%, rgba(0, 214, 143, 0.08), transparent 60%),
+    radial-gradient(900px 600px at -10% 110%, rgba(229, 36, 59, 0.06), transparent 60%),
+    var(--bg);
+}
+.scene { position: absolute; inset: 0; }
+code, pre { font-family: var(--mono); }
+
+/* 머리 */
+.head { position: absolute; left: 100px; top: 52px; }
+.part { display: inline-flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; color: var(--muted); letter-spacing: 0.02em; }
+.part b { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.title { font-size: 50px; font-weight: 800; letter-spacing: -0.02em; margin-top: 6px; }
+.title span { color: var(--accent); font-family: var(--mono); font-weight: 700; font-size: 34px; margin-right: 18px; vertical-align: 6px; }
+
+/* 기기 프레임 */
+.browser { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.55); }
+.browser .bar { height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 16px; background: #1a1b1e; border-bottom: 1px solid var(--border); }
+.browser .bar i { width: 12px; height: 12px; border-radius: 50%; background: #3a3c41; }
+.browser .bar i:nth-child(1) { background: #ff5f57; } .browser .bar i:nth-child(2) { background: #febc2e; } .browser .bar i:nth-child(3) { background: #28c840; }
+.browser .bar span { margin-left: 14px; flex: 1; max-width: 520px; height: 28px; border-radius: 8px; background: #26282c; color: var(--muted); font-size: 16px; line-height: 28px; padding: 0 14px; font-family: var(--mono); }
+.shot { position: relative; overflow: hidden; background: #000; }
+.shot img { width: 100%; display: block; transform-origin: 50% 0; }
+.shot .over { position: absolute; background: #000; }
+.phone { padding: 12px; background: #0b0c0d; border: 2px solid #3a3c41; border-radius: 52px; box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+.phone .shot { border-radius: 40px; }
+
+.left-frame { position: absolute; left: 100px; top: 196px; }
+.left-frame.swap > .swap-in { position: absolute; left: 0; top: 0; }
+.phone-frame { position: absolute; left: 190px; top: 160px; }
+.phone-frame.small { left: 210px; top: 180px; }
+
+/* 오른쪽 설명 */
+.side { position: absolute; left: 1160px; top: 196px; width: 660px; display: flex; flex-direction: column; gap: 22px; }
+.side.wide { left: 660px; width: 1160px; }
+.row { display: flex; gap: 22px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px 24px; font-size: 24px; line-height: 1.5; }
+.card-h { font-size: 18px; font-weight: 700; color: var(--muted); letter-spacing: 0.04em; margin-bottom: 10px; }
+.card code { font-size: 20px; color: var(--accent); background: rgba(0,214,143,.08); padding: 2px 8px; border-radius: 6px; }
+.card .muted, .muted { color: var(--muted); font-size: 20px; }
+.card.warn { border-color: rgba(255,107,107,.45); }
+.card.warn .card-h { color: var(--danger); }
+.accent-card { border-color: rgba(0,214,143,.45); }
+.accent-card .card-h { color: var(--accent); }
+.donation-card { border-color: rgba(255,200,61,.5); }
+.donation-card .card-h { color: var(--donation); }
+.json { font-size: 20px; line-height: 1.5; color: var(--text); }
+.json .s { color: #ffd479; }
+
+.api-row { padding: 10px 0; border-top: 1px solid var(--border); }
+.api-row:first-of-type { border-top: 0; padding-top: 0; }
+.api { display: flex; align-items: center; gap: 14px; }
+.api code { font-size: 23px; color: var(--text); background: none; padding: 0; }
+.api-desc { color: var(--muted); font-size: 19px; margin: 4px 0 0 96px; }
+.m { width: 82px; text-align: center; font-family: var(--mono); font-weight: 700; font-size: 17px; padding: 4px 0; border-radius: 6px; }
+.m.get { background: rgba(0,214,143,.15); color: var(--accent); }
+.m.post { background: rgba(77,163,255,.15); color: var(--blue); }
+.m.patch { background: rgba(255,200,61,.15); color: var(--donation); }
+.m.del { background: rgba(255,107,107,.15); color: var(--danger); }
+.api-inline { display: flex; gap: 28px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 22px; align-self: flex-start; }
+.api-inline.center { position: absolute; left: 50%; top: 880px; transform: translateX(-50%); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 12px; }
+.chip { display: inline-block; font-size: 21px; font-weight: 600; padding: 8px 18px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); }
+.chip-line { position: absolute; left: 50%; top: 940px; transform: translateX(-50%); color: var(--muted); font-size: 21px; display: none; }
+
+/* 코드 */
+.code { background: #0f1012; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+.code-h { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; background: #18191c; border-bottom: 1px solid var(--border); }
+.code-h i { width: 11px; height: 11px; border-radius: 50%; background: #3a3c41; }
+.code-h span { margin-left: 10px; font-family: var(--mono); font-size: 16px; color: var(--muted); }
+.code pre { padding: 16px 0; line-height: 1.55; color: #d7d9de; white-space: pre; }
+.code .ln { padding: 0 22px; }
+.code .ln.hl { background: rgba(0,214,143,.10); box-shadow: inset 4px 0 0 var(--accent); }
+.code .k { color: #ff7ab2; } .code .s { color: #ffd479; } .code .a { color: #ffa14f; }
+.code .c { color: #7d8590; font-style: italic; } .code .n { color: #d0a8ff; } .code .t { color: #5dd8ff; }
+
+/* 흐름 · 상태 */
+.flow, .states, .pipe, .seq { display: flex; align-items: center; gap: 14px; }
+.step, .lane, .pnode { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 18px; display: flex; flex-direction: column; gap: 4px; }
+.step b, .lane b, .pnode b { font-size: 23px; }
+.step small, .lane small, .pnode small { font-size: 17px; color: var(--muted); font-family: var(--mono); }
+.step-arrow, .st-arrow { color: var(--muted); font-size: 22px; font-weight: 700; white-space: nowrap; }
+.lane.accent, .pnode.accent { border-color: rgba(0,214,143,.5); }
+.lane.donation { border-color: rgba(255,200,61,.55); }
+.state { border-radius: 14px; padding: 16px 22px; border: 2px solid var(--border); background: var(--surface); text-align: center; min-width: 170px; }
+.state b { display: block; font-size: 26px; }
+.state small { font-family: var(--mono); font-size: 16px; color: var(--muted); }
+.state.pending { border-color: #6b6e75; }
+.state.live { border-color: var(--live); } .state.live b { color: var(--live); }
+.state.ended { border-color: #55575d; }
+.state.done { border-color: var(--accent); } .state.done b { color: var(--accent); }
+.state.failed { border-color: var(--danger); } .state.failed b { color: var(--danger); }
+.state.canceled, .state.expired { border-color: #55575d; }
+.states.vertical { align-items: center; gap: 22px; }
+.branches { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.branches .state { padding: 10px 14px; min-width: 0; }
+.branches .state b { font-size: 21px; }
+.renditions { display: flex; flex-direction: column; gap: 8px; }
+.rend { font-family: var(--mono); font-size: 19px; font-weight: 700; padding: 6px 14px; border-radius: 8px; background: rgba(0,214,143,.12); color: var(--accent); }
+.pipe .pnode { padding: 12px 14px; }
+
+.cursor { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.cursor .pg { padding: 8px 14px; background: var(--surface-2); border-radius: 8px; font-size: 19px; }
+.cursor .cur { font-family: var(--mono); font-size: 15px; color: var(--accent); }
+
+.versus { display: flex; align-items: center; gap: 18px; font-size: 26px; font-weight: 700; }
+.versus .no { color: var(--muted); text-decoration: line-through; padding: 10px 18px; border: 1px dashed var(--border); border-radius: 12px; }
+.versus .arrow { color: var(--muted); }
+.versus .yes { color: var(--accent); padding: 10px 18px; border: 2px solid rgba(0,214,143,.5); border-radius: 12px; }
+.versus .yes small { display: block; font-size: 17px; color: var(--muted); font-weight: 500; }
+
+/* 아키텍처 */
+.diagram { position: absolute; transform: scale(0.82); transform-origin: 50% 0; }
+.diagram svg { position: absolute; inset: 0; overflow: visible; }
+.diagram svg text { fill: var(--muted); font-size: 20px; font-family: var(--font); font-weight: 600; }
+.node { position: absolute; background: var(--surface); border: 2px solid var(--border); border-radius: 18px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px; }
+.node b { font-size: 30px; } .node small { font-size: 19px; color: var(--muted); }
+.node.accent { border-color: var(--accent); } .node.accent b { color: var(--accent); }
+.node.live { border-color: rgba(229,36,59,.7); }
+.node.donation { border-color: rgba(255,200,61,.6); }
+.callout { position: absolute; font-size: 26px; font-weight: 700; color: var(--text); background: rgba(229,36,59,.12); border: 1px solid rgba(229,36,59,.5); padding: 14px 22px; border-radius: 14px; width: 420px; }
+
+/* 타이틀 */
+.title-hero { position: absolute; left: 130px; top: 330px; width: 820px; }
+.eyebrow { font-family: var(--mono); color: var(--accent); font-size: 22px; letter-spacing: 0.2em; }
+.logo { font-size: 110px; font-weight: 800; letter-spacing: -0.04em; color: var(--accent); line-height: 1.1; margin: 10px 0 18px; }
+.tagline { font-size: 34px; color: var(--text); font-weight: 600; }
+.hero-row { display: flex; gap: 12px; margin-top: 40px; flex-wrap: wrap; }
+.hero-shot.left { position: absolute; left: 980px; top: 210px; }
+.hero-shot.right { position: absolute; left: 1590px; top: 410px; }
+
+/* 결제 승인 */
+.pay-grid { position: absolute; left: 100px; top: 190px; right: 100px; display: flex; gap: 40px; }
+.pay-left { width: 780px; display: flex; flex-direction: column; gap: 22px; }
+
+/* 분할 */
+.split { position: absolute; left: 100px; right: 100px; top: 180px; display: flex; align-items: center; justify-content: space-between; }
+
+/* 마무리 */
+.decisions { position: absolute; left: 100px; top: 200px; width: 1720px; display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+.decision { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 28px 32px; display: grid; grid-template-columns: 70px 1fr; row-gap: 6px; }
+.decision span { grid-row: span 2; font-family: var(--mono); font-size: 44px; font-weight: 800; color: var(--accent); }
+.decision b { font-size: 32px; } .decision small { font-size: 23px; color: var(--muted); }
+.tests { position: absolute; left: 100px; top: 690px; width: 1720px; display: flex; flex-wrap: wrap; gap: 12px; }
+.outro { position: absolute; inset: 0; background: var(--bg); display: flex; flex-direction: column; justify-content: center; align-items: center; }
+.outro p { font-size: 40px; font-weight: 700; }
+
+/* 화질 메뉴 */
+.qmenu { position: absolute; }
+.qmenu ul { list-style: none; background: #2b2d31; border: 1px solid #44464c; border-radius: 10px; padding: 6px; box-shadow: 0 12px 30px rgba(0,0,0,.5); }
+.qmenu li { font-size: 17px; padding: 6px 18px; border-radius: 6px; color: var(--text); font-family: var(--mono); }
+.qmenu li.on { background: var(--accent); color: #0b1a14; font-weight: 700; }
+
+/* 자막 */
+.subs { position: absolute; left: 0; right: 0; bottom: 34px; height: 80px; pointer-events: none; }
+.sub { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; }
+.sub span { font-size: 38px; font-weight: 700; line-height: 1.3; padding: 12px 30px; border-radius: 12px; background: rgba(8, 9, 10, 0.82); color: #fff; letter-spacing: -0.01em; white-space: nowrap; }
+
+/* v2: 라벨, 레이어, 분기 */
+.shot img.layer { position: absolute; left: 0; top: 0; }
+.tag { position: absolute; z-index: 5; font-size: 22px; font-weight: 700; padding: 8px 16px; border-radius: 10px; background: rgba(20,21,23,.92); border: 1px solid var(--border); color: var(--text); white-space: nowrap; }
+.tag.accent { border-color: var(--accent); color: var(--accent); }
+.tag.live { border-color: var(--live); color: #ff8a97; }
+.tag.donation { border-color: var(--donation); color: var(--donation); }
+.chip-row { display: flex; gap: 12px; }
+.small-note { font-size: 18px; }
+.fork { display: flex; flex-direction: column; gap: 8px; }
+.fork div { display: flex; gap: 14px; font-size: 22px; }
+.fork b { min-width: 150px; }
+.fork span { color: var(--muted); }
+.scenario-card { position: absolute; left: 100px; top: 780px; width: 1720px; }
+.scenario { display: flex; align-items: center; gap: 14px; font-size: 24px; font-weight: 700; }
+.scenario span { padding: 8px 16px; border-radius: 10px; background: var(--surface-2); }
+.scenario span.ok { background: rgba(0,214,143,.15); color: var(--accent); }
+.scenario i { color: var(--muted); font-style: normal; }
+/* Microsoft Store 영상 전용 (공용 composition.css 위에 얹는다). 액자·카드·슬롯은 ⑥편 oci.css에서 가져왔다 */
+
+/* 캡처 이미지 액자: 이미지 전체를 비율대로 보여 준다 */
+.frame { position: absolute; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.55); }
+.frame .bar { height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: #1a1b1e; border-bottom: 1px solid var(--border); }
+.frame .bar i { width: 11px; height: 11px; border-radius: 50%; background: #3a3c41; }
+.frame .bar i:nth-child(1) { background: #ff5f57; } .frame .bar i:nth-child(2) { background: #febc2e; } .frame .bar i:nth-child(3) { background: #28c840; }
+.frame .bar span { margin-left: 12px; height: 26px; border-radius: 7px; background: #26282c; color: var(--muted); font-size: 15px; line-height: 26px; padding: 0 14px; font-family: var(--mono); }
+.frame .bar em { margin-left: auto; font-style: normal; font-size: 15px; color: var(--muted); }
+.frame .pic { position: relative; }
+.frame .pic img, .frame .pic video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.frame .pic img.layer { z-index: 1; }
+
+/* 터미널 */
+.term { position: absolute; background: #0c0d0f; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
+.term .bar { height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: #18191c; border-bottom: 1px solid var(--border); }
+.term .bar i { width: 10px; height: 10px; border-radius: 50%; background: #3a3c41; }
+.term .body { padding: 16px 22px; font-family: var(--mono); font-size: 21px; line-height: 1.55; white-space: pre; }
+.term .cmd { color: #e8eaed; }
+.term .cmd::before { content: '$ '; color: var(--accent); }
+.term .out { color: var(--muted); margin-bottom: 8px; }
+.term .out.ok { color: var(--accent); }
+.term .out.bad { color: #ff8a97; }
+
+/* 왼쪽 설명 열 */
+.col { position: absolute; display: flex; flex-direction: column; gap: 20px; }
+.card b.big { font-size: 30px; display: block; margin-bottom: 4px; }
+.card ul { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.card li::before { content: '· '; color: var(--accent); font-weight: 800; }
+.kv { display: grid; grid-template-columns: 120px 1fr; gap: 10px 18px; align-items: center; font-size: 24px; }
+.kv code { justify-self: start; }
+.arrowline { color: var(--accent); font-weight: 800; }
+
+/* OCI 자원 상자(겹친 구조) */
+.nest { position: absolute; border: 2px solid var(--border); border-radius: 18px; padding: 44px 18px 18px; }
+.nest > .lb { position: absolute; left: 18px; top: 10px; font-size: 21px; font-weight: 700; color: var(--muted); }
+.nest > .lb b { color: var(--text); margin-left: 8px; }
+.nest.region { border-color: rgba(77,163,255,.55); } .nest.region > .lb { color: var(--blue); }
+.nest.ad { border-color: rgba(77,163,255,.35); border-style: dashed; }
+.nest.comp { border-color: #55575d; }
+.nest.vcn { border-color: rgba(0,214,143,.55); } .nest.vcn > .lb { color: var(--accent); }
+.nest.subnet { border-color: rgba(0,214,143,.35); border-style: dashed; }
+.inst { position: absolute; background: var(--surface); border: 2px solid var(--accent); border-radius: 14px; padding: 14px 18px; }
+.inst b { font-size: 26px; display: block; } .inst small { font-size: 18px; color: var(--muted); font-family: var(--mono); }
+.igw { position: absolute; background: var(--surface); border: 2px solid var(--border); border-radius: 12px; padding: 10px 16px; font-size: 20px; font-weight: 700; }
+.err { position: absolute; font-family: var(--mono); font-size: 19px; color: #ff8a97; background: rgba(229,36,59,.10); border: 1px solid rgba(229,36,59,.45); border-radius: 10px; padding: 10px 16px; }
+
+/* 방화벽 두 겹 */
+.wall { position: absolute; width: 230px; border-radius: 16px; padding: 18px; text-align: center; border: 2px solid var(--border); background: var(--surface); }
+.wall b { display: block; font-size: 25px; } .wall small { font-size: 18px; color: var(--muted); }
+.wall.out { border-color: rgba(77,163,255,.6); } .wall.in { border-color: rgba(255,200,61,.6); }
+.ports { position: absolute; display: flex; gap: 12px; flex-wrap: wrap; }
+.port { font-family: var(--mono); font-size: 22px; font-weight: 700; padding: 8px 16px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); }
+.port.open { border-color: rgba(0,214,143,.6); color: var(--accent); }
+
+/* 비용 안전장치 */
+.guards { position: absolute; left: 100px; top: 300px; width: 1720px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+.guard { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 40px 40px; min-height: 380px; }
+.guard span { font-family: var(--mono); color: var(--accent); font-size: 56px; font-weight: 800; }
+.guard b { display: block; font-size: 42px; margin: 18px 0 14px; }
+.guard small { font-size: 28px; color: var(--muted); line-height: 1.5; display: block; }
+
+/* 경로 표 */
+.routes { position: absolute; display: flex; flex-direction: column; gap: 12px; }
+.route { display: grid; grid-template-columns: 210px 40px 1fr; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 18px; font-size: 22px; }
+.route code { font-size: 21px; color: var(--accent); }
+.route i { color: var(--muted); font-style: normal; font-weight: 800; }
+.route small { display: block; color: var(--muted); font-size: 17px; }
+.route.block code { color: #ff8a97; }
+
+/* 코드 카드 강조 띠 */
+.code { position: absolute; }
+.code .mark { position: absolute; left: 0; right: 0; background: rgba(0,214,143,.12); box-shadow: inset 4px 0 0 var(--accent); }
+.code pre { position: relative; z-index: 1; }
+
+/* 요약 흐름 */
+.sumflow { position: absolute; left: 100px; top: 230px; width: 1720px; display: flex; align-items: stretch; gap: 16px; }
+.sumflow .step { flex: 1; padding: 26px; }
+.sumflow .step b { font-size: 32px; }
+.sumflow .step small { font-size: 20px; }
+.sumflow .step-arrow { align-self: center; }
+.checks { position: absolute; left: 100px; top: 520px; width: 1720px; display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+.checks .card { font-size: 23px; }
+
+/* 노트(화면 자막) */
+.note { position: absolute; z-index: 6; font-size: 22px; font-weight: 700; padding: 12px 18px; border-radius: 12px; background: rgba(255,200,61,.14); border: 1px solid rgba(255,200,61,.6); color: var(--donation); }
+.slot { position: absolute; border: 2px dashed #55575d; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--muted); text-align: center; background: rgba(31,32,35,.6); }
+.slot b { font-size: 30px; color: var(--text); } .slot small { font-size: 20px; }
+
+/* ---------- Store 편에서 더한 것 ---------- */
+
+/* 정책 조항 표 */
+.pol { position: absolute; display: flex; flex-direction: column; gap: 12px; }
+.pol .r { display: grid; grid-template-columns: 130px 1fr 170px; align-items: center; gap: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 22px; font-size: 25px; }
+.pol .r code { font-family: var(--mono); font-size: 26px; font-weight: 700; color: var(--blue); }
+.pol .r small { display: block; font-size: 18px; color: var(--muted); margin-top: 2px; }
+.pol .r .then { justify-self: end; font-size: 21px; font-weight: 700; color: var(--danger); background: rgba(255,107,107,.12); border: 1px solid rgba(255,107,107,.45); padding: 6px 14px; border-radius: 10px; }
+
+/* 일반 표 */
+.tbl { position: absolute; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; font-size: 22px; }
+.tbl th { text-align: left; font-size: 18px; color: var(--muted); font-weight: 700; padding: 14px 20px; background: #1a1b1e; border-bottom: 1px solid var(--border); }
+.tbl td { padding: 13px 20px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.35; }
+.tbl tr:last-child td { border-bottom: 0; }
+.tbl td.k { font-weight: 700; white-space: nowrap; }
+.tbl td.good { color: var(--accent); } .tbl td.bad { color: #ff8a97; }
+.tbl tr.hl td { background: rgba(0,214,143,.08); }
+.tbl code { font-family: var(--mono); font-size: 19px; color: var(--accent); }
+
+/* 큰 비교 상자 */
+.vs { position: absolute; background: var(--surface); border: 2px solid var(--border); border-radius: 20px; padding: 30px 34px; }
+.vs h3 { font-size: 36px; font-weight: 800; margin-bottom: 16px; }
+.vs ul { list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 25px; }
+.vs li::before { content: '· '; font-weight: 800; }
+.vs.bad { border-color: rgba(255,107,107,.55); } .vs.bad h3, .vs.bad li::before { color: var(--danger); }
+.vs.good { border-color: rgba(0,214,143,.6); } .vs.good h3, .vs.good li::before { color: var(--accent); }
+.vs.blue { border-color: rgba(77,163,255,.6); } .vs.blue h3, .vs.blue li::before { color: var(--blue); }
+.vs.gold { border-color: rgba(255,200,61,.6); } .vs.gold h3, .vs.gold li::before { color: var(--donation); }
+.vs small { display: block; font-size: 19px; color: var(--muted); margin-top: 14px; line-height: 1.45; }
+.vs code { font-family: var(--mono); font-size: 21px; color: var(--accent); }
+
+/* 앱 화면 흉내 (대화 상자, 오류 안내) */
+.mock { position: absolute; background: #1b1c1f; border: 1px solid #3a3c41; border-radius: 16px; padding: 26px 28px; box-shadow: 0 24px 60px rgba(0,0,0,.5); font-size: 22px; line-height: 1.5; }
+.mock h4 { font-size: 26px; margin-bottom: 12px; }
+.mock .opt { display: flex; align-items: center; gap: 12px; padding: 7px 0; color: #d6d8dc; }
+.mock .opt i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #6b6e75; display: inline-block; }
+.mock .opt.on i { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 45%, transparent 50%); }
+.mock .btns { display: flex; gap: 12px; justify-content: flex-end; margin-top: 16px; }
+.mock .btn { padding: 9px 20px; border-radius: 10px; font-size: 20px; font-weight: 700; background: #2c2e33; color: var(--text); }
+.mock .btn.pri { background: var(--accent); color: #0b0c0d; }
+.mock .btn.red { background: var(--live); color: #fff; }
+.mock.old { opacity: .9; } .mock.old p { color: #ff8a97; font-family: var(--mono); font-size: 21px; }
+
+/* 흐름 상자와 화살표 */
+.box { position: absolute; background: var(--surface); border: 2px solid var(--border); border-radius: 16px; padding: 18px 22px; }
+.box b { display: block; font-size: 27px; }
+.box small { display: block; font-size: 19px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+.box code { font-family: var(--mono); font-size: 19px; color: var(--accent); }
+.box.accent { border-color: rgba(0,214,143,.6); } .box.blue { border-color: rgba(77,163,255,.6); }
+.box.red { border-color: rgba(255,107,107,.6); } .box.gold { border-color: rgba(255,200,61,.6); }
+.arrows text { fill: var(--muted); font-size: 19px; font-family: var(--font); font-weight: 700; }
+
+/* 큰 표시 */
+.x { color: var(--danger); font-weight: 800; } .o { color: var(--accent); font-weight: 800; }
+.strike { text-decoration: line-through; color: var(--muted); }
+.icon-big { position: absolute; text-align: center; }
+.icon-big img { display: block; border-radius: 28px; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
+.icon-big span { display: block; margin-top: 16px; font-size: 24px; font-weight: 700; }
+.icon-big small { display: block; font-size: 19px; color: var(--muted); }
+.gallery { position: absolute; display: flex; align-items: flex-end; gap: 22px; }
+.gallery figure { text-align: center; }
+.gallery img { display: block; border-radius: 10px; border: 1px solid var(--border); }
+.gallery figcaption { font-size: 17px; color: var(--muted); margin-top: 8px; font-family: var(--mono); }
+.timeline { position: absolute; display: flex; align-items: stretch; gap: 14px; }
+.timeline .tstep { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px; min-width: 200px; }
+.timeline .tstep b { display: block; font-size: 25px; } .timeline .tstep small { font-size: 18px; color: var(--muted); font-family: var(--mono); }
+.timeline .tstep.done { border-color: rgba(0,214,143,.6); } .timeline .tstep.done b { color: var(--accent); }
+.timeline .ta { align-self: center; color: var(--muted); font-size: 26px; font-weight: 800; }
+.lesson { position: absolute; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 30px 32px; }
+.lesson span { font-family: var(--mono); color: var(--accent); font-size: 44px; font-weight: 800; }
+.lesson b { display: block; font-size: 32px; margin: 12px 0 10px; line-height: 1.3; }
+.lesson small { font-size: 21px; color: var(--muted); line-height: 1.5; display: block; }
+.mask-name { position: absolute; z-index: 2; background: #2c2e33; border-radius: 6px; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="608.454" data-width="1920" data-height="1080">
+  <audio id="narration" class="clip" src="assets/audio/narration.wav" data-start="0" data-duration="608.454"></audio>
+  <div id="scene0" class="clip" data-composition-id="scene0" data-composition-src="compositions/scene0.html" data-start="0.000" data-duration="25.046"></div><div id="scene1" class="clip" data-composition-id="scene1" data-composition-src="compositions/scene1.html" data-start="25.046" data-duration="41.232"></div><div id="scene2" class="clip" data-composition-id="scene2" data-composition-src="compositions/scene2.html" data-start="66.278" data-duration="52.828"></div><div id="scene3" class="clip" data-composition-id="scene3" data-composition-src="compositions/scene3.html" data-start="119.107" data-duration="45.999"></div><div id="scene4" class="clip" data-composition-id="scene4" data-composition-src="compositions/scene4.html" data-start="165.106" data-duration="50.802"></div><div id="scene5" class="clip" data-composition-id="scene5" data-composition-src="compositions/scene5.html" data-start="215.908" data-duration="22.768"></div><div id="scene6" class="clip" data-composition-id="scene6" data-composition-src="compositions/scene6.html" data-start="238.676" data-duration="46.681"></div><div id="scene7" class="clip" data-composition-id="scene7" data-composition-src="compositions/scene7.html" data-start="285.357" data-duration="48.646"></div><div id="scene8" class="clip" data-composition-id="scene8" data-composition-src="compositions/scene8.html" data-start="334.002" data-duration="49.758"></div><div id="scene9" class="clip" data-composition-id="scene9" data-composition-src="compositions/scene9.html" data-start="383.760" data-duration="22.223"></div><div id="scene10" class="clip" data-composition-id="scene10" data-composition-src="compositions/scene10.html" data-start="405.982" data-duration="46.737"></div><div id="scene11" class="clip" data-composition-id="scene11" data-composition-src="compositions/scene11.html" data-start="452.719" data-duration="44.439"></div><div id="scene12" class="clip" data-composition-id="scene12" data-composition-src="compositions/scene12.html" data-start="497.158" data-duration="72.974"></div><div id="scene13" class="clip" data-composition-id="scene13" data-composition-src="compositions/scene13.html" data-start="570.132" data-duration="38.322"></div>
+  <div class="subs"><div id="sub0" class="clip sub" data-start="0.448" data-duration="2.416"><span>이번 단계는 Web Broadcast의 Windows</span></div><div id="sub1" class="clip sub" data-start="2.864" data-duration="2.572"><span>앱을 Microsoft Store에 올린 일입니다.</span></div><div id="sub2" class="clip sub" data-start="5.864" data-duration="1.964"><span>지금 Store에는 Duse Live라는</span></div><div id="sub3" class="clip sub" data-start="7.828" data-duration="2.476"><span>이름으로 이 앱의 페이지가 있습니다.</span></div><div id="sub4" class="clip sub" data-start="10.725" data-duration="2.952"><span>그런데 일주일 전 이 앱에는 신고 버튼도,</span></div><div id="sub5" class="clip sub" data-start="13.677" data-duration="2.739"><span>이용약관도, 회원 탈퇴도 없었습니다.</span></div><div id="sub6" class="clip sub" data-start="16.841" data-duration="3.881"><span>Store가 무엇을 요구했는지, 그것을 어떻게 채웠는지,</span></div><div id="sub7" class="clip sub" data-start="20.722" data-duration="1.857"><span>그리고 올리는 동안 만난 반전 세</span></div><div id="sub8" class="clip sub" data-start="22.579" data-duration="1.988"><span>가지를 차례로 보여드리겠습니다.</span></div><div id="sub9" class="clip sub" data-start="25.994" data-duration="2.917"><span>과제는 데스크톱 앱에 서명해서, Windows가</span></div><div id="sub10" class="clip sub" data-start="28.911" data-duration="2.773"><span>믿을 수 있는 앱으로 설치되게 하는 것이었습니다.</span></div><div id="sub11" class="clip sub" data-start="32.126" data-duration="2.547"><span>서명은 이 앱을 누가 만들었는지,</span></div><div id="sub12" class="clip sub" data-start="34.673" data-duration="2.977"><span>그리고 그 뒤로 바뀌지 않았는지를 보증합니다.</span></div><div id="sub13" class="clip sub" data-start="38.070" data-duration="4.286"><span>지금까지 배포한 MSI 설치 파일로 가려면, 신뢰할 수 있는</span></div><div id="sub14" class="clip sub" data-start="42.356" data-duration="3.893"><span>인증 기관의 코드 서명 인증서를 사서 직접 서명해야 합니다.</span></div><div id="sub15" class="clip sub" data-start="46.675" data-duration="2.797"><span>Store에 MSI로 낼 때도 마찬가지입니다.</span></div><div id="sub16" class="clip sub" data-start="49.885" data-duration="2.941"><span>반면 MSIX 패키지로 Store에 내면,</span></div><div id="sub17" class="clip sub" data-start="52.826" data-duration="2.131"><span>서명은 Microsoft가 해 줍니다.</span></div><div id="sub18" class="clip sub" data-start="55.388" data-duration="2.771"><span>게다가 2025년 9월부터 개인 개발자는</span></div><div id="sub19" class="clip sub" data-start="58.159" data-duration="2.645"><span>Store 개발자 등록이 무료가 됐습니다.</span></div><div id="sub20" class="clip sub" data-start="61.234" data-duration="2.345"><span>그래서 돈을 들이지 않고 서명된 앱을</span></div><div id="sub21" class="clip sub" data-start="63.579" data-duration="2.214"><span>내는 길로 Store를 골랐습니다.</span></div><div id="sub22" class="clip sub" data-start="67.226" data-duration="2.845"><span>먼저 Store 정책 7.20을 읽었습니다.</span></div><div id="sub23" class="clip sub" data-start="70.517" data-duration="3.858"><span>누구나 방송하고, 동영상을 올리고, 채팅하는 앱이라서</span></div><div id="sub24" class="clip sub" data-start="74.375" data-duration="3.369"><span>Store는 이 앱을 사용자 생성 콘텐츠 앱으로 봅니다.</span></div><div id="sub25" class="clip sub" data-start="78.172" data-duration="2.047"><span>정책 11.12는 이용약관과</span></div><div id="sub26" class="clip sub" data-start="80.219" data-duration="3.274"><span>커뮤니티 가이드라인을 앱 안과 웹 양쪽에 두고,</span></div><div id="sub27" class="clip sub" data-start="83.493" data-duration="2.917"><span>앱 안에서 신고할 수 있고, 신고된 콘텐츠를</span></div><div id="sub28" class="clip sub" data-start="86.410" data-duration="2.202"><span>검토해 내릴 수 있어야 한다고 합니다.</span></div><div id="sub29" class="clip sub" data-start="89.049" data-duration="3.107"><span>10.5는 개인정보처리방침을, 10.3은</span></div><div id="sub30" class="clip sub" data-start="92.156" data-duration="2.429"><span>데모 계정과 심사 동안 켜져 있는 서버를</span></div><div id="sub31" class="clip sub" data-start="94.585" data-duration="3.321"><span>요구하고, 10.2.4는 서버가 꼭 필요하다는</span></div><div id="sub32" class="clip sub" data-start="97.906" data-duration="2.310"><span>사실을 설명 맨 앞에 밝히라고 합니다.</span></div><div id="sub33" class="clip sub" data-start="100.650" data-duration="3.869"><span>그때 이 앱에는 신고, 운영자 조치, 약관,</span></div><div id="sub34" class="clip sub" data-start="104.519" data-duration="3.738"><span>개인정보처리방침, 회원 탈퇴가 모두 없었습니다.</span></div><div id="sub35" class="clip sub" data-start="108.678" data-duration="2.881"><span>사용자 차단과 계정 삭제는 Microsoft</span></div><div id="sub36" class="clip sub" data-start="111.559" data-duration="2.369"><span>조문에 필수로 적혀 있지 않습니다.</span></div><div id="sub37" class="clip sub" data-start="114.356" data-duration="2.191"><span>차단은 미뤘고, 계정을 만드는</span></div><div id="sub38" class="clip sub" data-start="116.547" data-duration="2.071"><span>앱이니 탈퇴는 만들기로 했습니다.</span></div><div id="sub39" class="clip sub" data-start="120.154" data-duration="1.572"><span>첫 번째는 신고입니다.</span></div><div id="sub40" class="clip sub" data-start="122.152" data-duration="4.643"><span>로그인한 회원은 남의 방송, 동영상, 댓글을 스팸,</span></div><div id="sub41" class="clip sub" data-start="126.795" data-duration="3.797"><span>욕설, 성적인 콘텐츠 같은 정해진 사유로 신고합니다.</span></div><div id="sub42" class="clip sub" data-start="131.007" data-duration="3.393"><span>같은 대상은 한 사람이 한 번만 신고할 수 있습니다.</span></div><div id="sub43" class="clip sub" data-start="134.833" data-duration="3.619"><span>신고는 웹의 운영자 화면에 대상별 카드로 모입니다.</span></div><div id="sub44" class="clip sub" data-start="138.889" data-duration="2.476"><span>운영자는 내리기, 문제없음,</span></div><div id="sub45" class="clip sub" data-start="141.365" data-duration="2.500"><span>작성자 정지 가운데 하나를 고릅니다.</span></div><div id="sub46" class="clip sub" data-start="144.295" data-duration="2.130"><span>내리기는 지우지 않고 숨깁니다.</span></div><div id="sub47" class="clip sub" data-start="146.851" data-duration="2.274"><span>기록과 증거는 남고, 작성자를</span></div><div id="sub48" class="clip sub" data-start="149.125" data-duration="2.262"><span>포함해 누구에게도 보이지 않습니다.</span></div><div id="sub49" class="clip sub" data-start="151.814" data-duration="2.369"><span>진행 중인 방송이면 바로 끝냅니다.</span></div><div id="sub50" class="clip sub" data-start="154.608" data-duration="1.905"><span>정지하면 로그인을 막고,</span></div><div id="sub51" class="clip sub" data-start="156.513" data-duration="2.750"><span>이미 로그인된 모든 기기의 세션을 끊습니다.</span></div><div id="sub52" class="clip sub" data-start="159.700" data-duration="2.953"><span>그 뒤로 회원 관리, 내린 콘텐츠,</span></div><div id="sub53" class="clip sub" data-start="162.653" data-duration="1.976"><span>운영자 메일까지 붙였습니다.</span></div><div id="sub54" class="clip sub" data-start="165.554" data-duration="1.547"><span>두 번째는 문서입니다.</span></div><div id="sub55" class="clip sub" data-start="167.515" data-duration="3.155"><span>개인정보처리방침은 추측으로 쓰지 않았습니다.</span></div><div id="sub56" class="clip sub" data-start="171.107" data-duration="3.500"><span>먼저 코드와 배포 설정을 살펴서, 실제로 무엇을</span></div><div id="sub57" class="clip sub" data-start="174.607" data-duration="2.940"><span>저장하고 어디로 보내는지 표로 만들었습니다.</span></div><div id="sub58" class="clip sub" data-start="177.969" data-duration="1.988"><span>예를 들어 라이브는 미디어 서버가</span></div><div id="sub59" class="clip sub" data-start="179.957" data-duration="2.060"><span>중계만 하고 저장하지 않습니다.</span></div><div id="sub60" class="clip sub" data-start="182.438" data-duration="2.035"><span>서버가 오라클 도쿄 리전에 있어서</span></div><div id="sub61" class="clip sub" data-start="184.473" data-duration="2.191"><span>국외 이전 조항도 들어갔습니다.</span></div><div id="sub62" class="clip sub" data-start="187.095" data-duration="2.178"><span>이용약관에는 커뮤니티 가이드라인과</span></div><div id="sub63" class="clip sub" data-start="189.273" data-duration="2.536"><span>신고 뒤 처리 절차를 넣었습니다.</span></div><div id="sub64" class="clip sub" data-start="192.227" data-duration="3.727"><span>가입할 때는 만 14세 이상과 약관 동의를 받고,</span></div><div id="sub65" class="clip sub" data-start="195.954" data-duration="2.571"><span>동의한 시각과 문서 버전을 저장합니다.</span></div><div id="sub66" class="clip sub" data-start="198.949" data-duration="2.881"><span>탈퇴는 비밀번호를 다시 넣으면 바로 됩니다.</span></div><div id="sub67" class="clip sub" data-start="202.262" data-duration="4.072"><span>계정, 올린 동영상 파일, 방송, 댓글,</span></div><div id="sub68" class="clip sub" data-start="206.334" data-duration="3.273"><span>후원 기록, 모든 기기의 로그인을 한 번에 지웁니다.</span></div><div id="sub69" class="clip sub" data-start="210.037" data-duration="3.024"><span>다만 다른 사람이 내 콘텐츠를 신고한 기록은</span></div><div id="sub70" class="clip sub" data-start="213.061" data-duration="2.381"><span>신고한 사람의 기록이라서 남깁니다.</span></div><div id="sub71" class="clip sub" data-start="216.356" data-duration="1.654"><span>세 번째는 계정입니다.</span></div><div id="sub72" class="clip sub" data-start="218.446" data-duration="2.500"><span>로그인 아이디를 이메일 주소로 바꾸고,</span></div><div id="sub73" class="clip sub" data-start="220.946" data-duration="2.905"><span>가입하면 인증 링크가 든 메일을 보냅니다.</span></div><div id="sub74" class="clip sub" data-start="224.276" data-duration="2.512"><span>동영상 올리기와 댓글은 이메일 인증을</span></div><div id="sub75" class="clip sub" data-start="226.788" data-duration="1.762"><span>마친 회원만 할 수 있습니다.</span></div><div id="sub76" class="clip sub" data-start="228.997" data-duration="3.679"><span>아무 주소로나 가입해서 스팸을 올리는 일을 줄이려는 것입니다.</span></div><div id="sub77" class="clip sub" data-start="233.106" data-duration="2.810"><span>비밀번호 변경과, 잊었을 때 메일로</span></div><div id="sub78" class="clip sub" data-start="235.916" data-duration="2.273"><span>다시 정하는 기능도 함께 넣었습니다.</span></div><div id="sub79" class="clip sub" data-start="239.123" data-duration="2.262"><span>앱도 심사 기준에 맞게 고쳤습니다.</span></div><div id="sub80" class="clip sub" data-start="241.835" data-duration="2.179"><span>후원은 토스(Toss)의 테스트 결제라서</span></div><div id="sub81" class="clip sub" data-start="244.014" data-duration="2.024"><span>실제로 돈이 오가지 않습니다.</span></div><div id="sub82" class="clip sub" data-start="246.469" data-duration="3.345"><span>심사자에게 동작하지 않는 기능으로 보일 수 있어서,</span></div><div id="sub83" class="clip sub" data-start="249.814" data-duration="3.202"><span>앱에서는 설정값 하나로 숨기고 웹에만 남겼습니다.</span></div><div id="sub84" class="clip sub" data-start="253.441" data-duration="2.774"><span>서버에 닿지 못하면 예전에는 상태 코드만</span></div><div id="sub85" class="clip sub" data-start="256.215" data-duration="2.441"><span>보이거나 불러오는 중에서 멈췄습니다.</span></div><div id="sub86" class="clip sub" data-start="259.083" data-duration="2.785"><span>이제는 읽을 수 있는 안내와 다시 시도 버튼을</span></div><div id="sub87" class="clip sub" data-start="261.868" data-duration="3.107"><span>보여 주고, 20초 동안 응답이 없으면 끊습니다.</span></div><div id="sub88" class="clip sub" data-start="265.408" data-duration="2.536"><span>또 로그인하지 않아도 방송을 볼 수 있어서</span></div><div id="sub89" class="clip sub" data-start="267.944" data-duration="3.262"><span>정책 11.11.3에 걸릴 수 있었습니다.</span></div><div id="sub90" class="clip sub" data-start="271.639" data-duration="2.571"><span>그래서 처음 켤 때 회원이 올린 콘텐츠를</span></div><div id="sub91" class="clip sub" data-start="274.210" data-duration="2.845"><span>보여 준다는 안내를 띄우고 확인을 받습니다.</span></div><div id="sub92" class="clip sub" data-start="277.473" data-duration="3.143"><span>이 안내의 스타일 이름을 처음에 .notice로 지었는데,</span></div><div id="sub93" class="clip sub" data-start="280.616" data-duration="1.809"><span>오류 안내가 이미 쓰던 이름이라</span></div><div id="sub94" class="clip sub" data-start="282.425" data-duration="2.453"><span>오류 화면 모양까지 바뀔 뻔했습니다.</span></div><div id="sub95" class="clip sub" data-start="286.404" data-duration="1.155"><span>이제 포장입니다.</span></div><div id="sub96" class="clip sub" data-start="287.992" data-duration="3.203"><span>이름은 서비스 주소에 맞춰 Duse Live로 정하고,</span></div><div id="sub97" class="clip sub" data-start="291.195" data-duration="1.881"><span>Partner Center에 예약했습니다.</span></div><div id="sub98" class="clip sub" data-start="293.487" data-duration="3.154"><span>MSIX의 중심은 매니페스트 한 장입니다.</span></div><div id="sub99" class="clip sub" data-start="297.062" data-duration="2.809"><span>패키지 신원, 인터넷, 웹캠,</span></div><div id="sub100" class="clip sub" data-start="299.871" data-duration="2.417"><span>마이크 권한, 그리고 일반 Windows</span></div><div id="sub101" class="clip sub" data-start="302.288" data-duration="2.941"><span>프로그램으로 실행하는 runFullTrust가 들어갑니다.</span></div><div id="sub102" class="clip sub" data-start="305.655" data-duration="3.845"><span>Rust 실행 파일이 쓰는 Visual C++ 런타임은</span></div><div id="sub103" class="clip sub" data-start="309.500" data-duration="3.214"><span>의존성으로 적어서, Store가 함께 설치합니다.</span></div><div id="sub104" class="clip sub" data-start="313.141" data-duration="1.976"><span>빌드는 GitHub Actions의 Windows</span></div><div id="sub105" class="clip sub" data-start="315.117" data-duration="3.405"><span>러너가 MSI 다음에 MSIX를 만듭니다.</span></div><div id="sub106" class="clip sub" data-start="318.946" data-duration="1.678"><span>첫 빌드는 실패했습니다.</span></div><div id="sub107" class="clip sub" data-start="321.073" data-duration="3.678"><span>소문자 assets와 대문자 애셋츠 폴더가, 대소문자를</span></div><div id="sub108" class="clip sub" data-start="324.751" data-duration="2.917"><span>가리지 않는 Windows에서 한 폴더로 겹쳤습니다.</span></div><div id="sub109" class="clip sub" data-start="328.106" data-duration="2.976"><span>아이콘 폴더 이름을 Images로 바꿔 고쳤고,</span></div><div id="sub110" class="clip sub" data-start="331.082" data-duration="2.441"><span>패키지는 약 4MB가 됐습니다.</span></div><div id="sub111" class="clip sub" data-start="335.050" data-duration="1.964"><span>첫 번째 반전은 서명입니다.</span></div><div id="sub112" class="clip sub" data-start="337.449" data-duration="3.167"><span>서명은 Store가 해 주니 공짜라고 정리했는데,</span></div><div id="sub113" class="clip sub" data-start="340.616" data-duration="3.630"><span>그 말은 올리는 파일 자체에는 서명이 없다는 뜻이었습니다.</span></div><div id="sub114" class="clip sub" data-start="344.686" data-duration="3.381"><span>실제 Windows PC에서 이 파일을 설치하려 하자,</span></div><div id="sub115" class="clip sub" data-start="348.067" data-duration="2.309"><span>서명이 없어서 설치되지 않았습니다.</span></div><div id="sub116" class="clip sub" data-start="350.784" data-duration="2.357"><span>그 전에 AI는 개발자 모드를 켜면</span></div><div id="sub117" class="clip sub" data-start="353.141" data-duration="3.024"><span>설치된다고 안내했는데, 이것도 틀렸습니다.</span></div><div id="sub118" class="clip sub" data-start="356.593" data-duration="3.500"><span>개발자 모드가 열어 주는 것은 압축을 푼 폴더를 등록하는</span></div><div id="sub119" class="clip sub" data-start="360.093" data-duration="4.190"><span>방식이고, MSIX 파일은 여전히 서명이 필요합니다.</span></div><div id="sub120" class="clip sub" data-start="364.705" data-duration="2.869"><span>결국 확장자를 .zip으로 바꿔 압축을 풀고,</span></div><div id="sub121" class="clip sub" data-start="367.574" data-duration="3.321"><span>안의 실행 파일을 바로 켜서 앱 기능만 확인했습니다.</span></div><div id="sub122" class="clip sub" data-start="371.330" data-duration="3.143"><span>돌아보면 올리기 전에 시험하는 방법은 다섯 가지가</span></div><div id="sub123" class="clip sub" data-start="374.473" data-duration="3.096"><span>있었고, 저마다 확인할 수 있는 범위가 다릅니다.</span></div><div id="sub124" class="clip sub" data-start="378.009" data-duration="2.357"><span>배포 방식을 정할 때, 올리기 전에</span></div><div id="sub125" class="clip sub" data-start="380.366" data-duration="2.905"><span>어떻게 시험할지도 같이 정했어야 했습니다.</span></div><div id="sub126" class="clip sub" data-start="384.207" data-duration="3.512"><span>두 번째 반전은 그렇게 앱을 켜 본 다음에 나왔습니다.</span></div><div id="sub127" class="clip sub" data-start="388.158" data-duration="2.917"><span>웹에 있는 회원 채널 기능이 앱에는 없었습니다.</span></div><div id="sub128" class="clip sub" data-start="391.508" data-duration="2.321"><span>채널은 웹과 서버만 바꾸고 앱은</span></div><div id="sub129" class="clip sub" data-start="393.829" data-duration="1.952"><span>범위 밖으로 둔 기능이었습니다.</span></div><div id="sub130" class="clip sub" data-start="396.218" data-duration="3.369"><span>웹과 앱은 같은 서버를 쓰지만 화면은 따로 만듭니다.</span></div><div id="sub131" class="clip sub" data-start="400.009" data-duration="2.821"><span>앱에 채널을 옮기고, 머리글도 정리해서</span></div><div id="sub132" class="clip sub" data-start="402.830" data-duration="2.667"><span>앱 버전을 0.1.5로 올렸습니다.</span></div><div id="sub133" class="clip sub" data-start="406.430" data-duration="1.905"><span>세 번째 반전은 로고입니다.</span></div><div id="sub134" class="clip sub" data-start="408.773" data-duration="1.928"><span>Store 로고 이미지를 만들려고</span></div><div id="sub135" class="clip sub" data-start="410.701" data-duration="2.238"><span>앱 아이콘을 들여다보니, 지금까지</span></div><div id="sub136" class="clip sub" data-start="412.939" data-duration="1.715"><span>쓰던 보라색 번개 아이콘은</span></div><div id="sub137" class="clip sub" data-start="414.654" data-duration="2.869"><span>Vite 프로젝트 템플릿의 기본 로고였습니다.</span></div><div id="sub138" class="clip sub" data-start="417.951" data-duration="3.666"><span>웹을 처음 만들 때 생긴 파비콘이 그대로 남아 있었고,</span></div><div id="sub139" class="clip sub" data-start="421.617" data-duration="3.810"><span>아이콘 스크립트가 그것으로 앱 아이콘까지 만들고 있었습니다.</span></div><div id="sub140" class="clip sub" data-start="425.855" data-duration="4.179"><span>다른 회사 로고를 쓰면 지식재산권 정책에 걸릴 수 있어서,</span></div><div id="sub141" class="clip sub" data-start="430.034" data-duration="2.107"><span>Duse Live 로고를 새로 그렸습니다.</span></div><div id="sub142" class="clip sub" data-start="432.577" data-duration="3.952"><span>초록 화면 테두리 안의 재생 버튼과 빨간 방송 중 점입니다.</span></div><div id="sub143" class="clip sub" data-start="436.961" data-duration="3.917"><span>이 SVG 하나에서 웹 파비콘, Windows, 맥,</span></div><div id="sub144" class="clip sub" data-start="440.878" data-duration="1.750"><span>아이폰 아이콘과 Store 이미지</span></div><div id="sub145" class="clip sub" data-start="442.628" data-duration="2.036"><span>일곱 장을 스크립트로 만듭니다.</span></div><div id="sub146" class="clip sub" data-start="445.087" data-duration="3.559"><span>처음에는 SVG 주석 안의 하이픈 두 개(--)가 XML</span></div><div id="sub147" class="clip sub" data-start="448.646" data-duration="3.596"><span>오류가 되어, 아이콘이 오류 화면으로 찍히기도 했습니다.</span></div><div id="sub148" class="clip sub" data-start="453.767" data-duration="1.155"><span>이제 제출입니다.</span></div><div id="sub149" class="clip sub" data-start="455.358" data-duration="1.928"><span>Store 설명 첫 줄에는 서버에</span></div><div id="sub150" class="clip sub" data-start="457.286" data-duration="2.584"><span>접속해야 쓸 수 있다는 문장을 넣었습니다.</span></div><div id="sub151" class="clip sub" data-start="460.300" data-duration="2.215"><span>정책 10.2.4 때문입니다.</span></div><div id="sub152" class="clip sub" data-start="462.936" data-duration="3.012"><span>연령 등급 설문에는 사용자끼리 소통한다,</span></div><div id="sub153" class="clip sub" data-start="465.948" data-duration="3.559"><span>사용자가 만든 콘텐츠를 공유한다에 예라고 답했습니다.</span></div><div id="sub154" class="clip sub" data-start="469.926" data-duration="2.536"><span>심사자는 한국어를 모를 수 있어서,</span></div><div id="sub155" class="clip sub" data-start="472.462" data-duration="3.893"><span>심사 참고 사항은 영어로 쓰고 메뉴 이름을 풀어 두었습니다.</span></div><div id="sub156" class="clip sub" data-start="476.797" data-duration="2.417"><span>데모 계정과 시험 순서도 적었습니다.</span></div><div id="sub157" class="clip sub" data-start="479.650" data-duration="1.547"><span>runFullTrust는 제한된</span></div><div id="sub158" class="clip sub" data-start="481.197" data-duration="2.596"><span>기능이라 사용 이유를 따로 적었습니다.</span></div><div id="sub159" class="clip sub" data-start="484.217" data-duration="3.666"><span>관리자 권한, 드라이버, 서비스 없이 인터넷,</span></div><div id="sub160" class="clip sub" data-start="487.883" data-duration="2.655"><span>카메라, 마이크만 쓴다고 밝혔습니다.</span></div><div id="sub161" class="clip sub" data-start="490.969" data-duration="3.110"><span>12월 3일에 제출했고, 사전 처리와 인증을</span></div><div id="sub162" class="clip sub" data-start="494.079" data-duration="2.592"><span>거쳐 다음 날 Store에 게시됐습니다.</span></div><div id="sub163" class="clip sub" data-start="498.105" data-duration="3.810"><span>심사자가 언제 앱을 열어도 볼 수 있는 방송이 필요했습니다.</span></div><div id="sub164" class="clip sub" data-start="502.349" data-duration="2.893"><span>며칠씩 직접 방송을 켜 둘 수는 없어서,</span></div><div id="sub165" class="clip sub" data-start="505.242" data-duration="1.679"><span>서버가 방송하게 했습니다.</span></div><div id="sub166" class="clip sub" data-start="507.358" data-duration="2.357"><span>미디어 서버에 유튜브 동시 송출용으로</span></div><div id="sub167" class="clip sub" data-start="509.715" data-duration="1.833"><span>넣어 둔 ffmpeg으로,</span></div><div id="sub168" class="clip sub" data-start="511.548" data-duration="3.262"><span>60초짜리 데모 영상을 끝없이 반복해 보냅니다.</span></div><div id="sub169" class="clip sub" data-start="515.232" data-duration="2.357"><span>다시 인코딩하지 않고 복사만 해서</span></div><div id="sub170" class="clip sub" data-start="517.589" data-duration="2.369"><span>서버 CPU를 거의 쓰지 않습니다.</span></div><div id="sub171" class="clip sub" data-start="520.380" data-duration="3.428"><span>그런데 서버는 대기 중인 방송에만 송출을 허락합니다.</span></div><div id="sub172" class="clip sub" data-start="524.239" data-duration="2.595"><span>남의 방송을 가로채지 못하게 만든 설계가</span></div><div id="sub173" class="clip sub" data-start="526.834" data-duration="2.084"><span>이번에는 우리 트릭도 막았습니다.</span></div><div id="sub174" class="clip sub" data-start="529.339" data-duration="2.322"><span>그래서 대기 중인 방송을 데이터베이스에</span></div><div id="sub175" class="clip sub" data-start="531.661" data-duration="2.012"><span>직접 넣고 그리로 보냈습니다.</span></div><div id="sub176" class="clip sub" data-start="534.099" data-duration="4.059"><span>웹에서는 잘 보였는데, 맥 앱에서는 화면이 나오지 않았습니다.</span></div><div id="sub177" class="clip sub" data-start="538.591" data-duration="1.798"><span>원본 영상에 B프레임이 있고</span></div><div id="sub178" class="clip sub" data-start="540.389" data-duration="3.131"><span>키프레임이 8.3초마다 하나뿐이었습니다.</span></div><div id="sub179" class="clip sub" data-start="543.961" data-duration="1.750"><span>WebRTC로 받아 보니 12초</span></div><div id="sub180" class="clip sub" data-start="545.711" data-duration="2.405"><span>동안 한 프레임도 풀지 못했습니다.</span></div><div id="sub181" class="clip sub" data-start="548.568" data-duration="3.904"><span>B프레임 없이 1초마다 키프레임을 넣어 다시 인코딩하자,</span></div><div id="sub182" class="clip sub" data-start="552.472" data-duration="2.965"><span>10초 동안 270프레임이 디코딩됐습니다.</span></div><div id="sub183" class="clip sub" data-start="555.877" data-duration="2.071"><span>바꾸는 중에 실수도 있었습니다.</span></div><div id="sub184" class="clip sub" data-start="558.401" data-duration="2.179"><span>한 계정은 진행 중인 방송을 하나만</span></div><div id="sub185" class="clip sub" data-start="560.580" data-duration="3.048"><span>가질 수 있는데, 새 방송 넣기가 실패한 채로</span></div><div id="sub186" class="clip sub" data-start="563.628" data-duration="3.059"><span>이전 송출 끄기가 그대로 실행돼서, 심사 중에</span></div><div id="sub187" class="clip sub" data-start="566.687" data-duration="2.964"><span>라이브가 30초에서 40초 동안 끊겼습니다.</span></div><div id="sub188" class="clip sub" data-start="571.179" data-duration="1.984"><span>12월 4일, Duse Live가</span></div><div id="sub189" class="clip sub" data-start="573.163" data-duration="2.909"><span>Store에 게시됐고 데모 방송은 껐습니다.</span></div><div id="sub190" class="clip sub" data-start="576.499" data-duration="1.334"><span>남은 일도 있습니다.</span></div><div id="sub191" class="clip sub" data-start="578.272" data-duration="4.465"><span>제출한 0.1.5 패키지는 새 로고를 넣기 전에 빌드했습니다.</span></div><div id="sub192" class="clip sub" data-start="583.172" data-duration="3.071"><span>그래서 설치한 앱의 시작 메뉴 아이콘은 아직 옛</span></div><div id="sub193" class="clip sub" data-start="586.243" data-duration="3.048"><span>로고일 수 있어, 설치해서 확인하는 중입니다.</span></div><div id="sub194" class="clip sub" data-start="589.718" data-duration="1.929"><span>이번에 배운 것은 세 가지입니다.</span></div><div id="sub195" class="clip sub" data-start="592.096" data-duration="4.155"><span>배포 방식을 정할 때 올리기 전에 어떻게 시험할지도 정합니다.</span></div><div id="sub196" class="clip sub" data-start="596.684" data-duration="3.416"><span>웹과 앱은 같은 서버를 써도 화면은 따로 확인합니다.</span></div><div id="sub197" class="clip sub" data-start="600.524" data-duration="2.321"><span>그리고 템플릿이 만들어 준 기본 파일은</span></div><div id="sub198" class="clip sub" data-start="602.845" data-duration="2.167"><span>내보내기 전에 한 번 점검합니다.</span></div><div id="sub199" class="clip sub" data-start="605.441" data-duration="2.719"><span>감사합니다.</span></div></div>
+</div>
+<script>
+  const tl = gsap.timeline({ paused: true });
+  document.querySelectorAll('.sub').forEach((el) => {
+    tl.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.12 }, +el.dataset.start);
+  });
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = tl;
+  tl.seek(0);
+</script>
+</body>
+</html>
