@@ -7,7 +7,7 @@ use crate::api::{
     self, ApiError, BROADCAST_TITLE_MAX_LENGTH, Broadcast as BroadcastInfo, BroadcastList, BroadcastStatus,
     ReportTargetType,
 };
-use crate::auth::{RequireLogin, use_auth};
+use crate::auth::{RequireLogin, VerifiedOnly, use_auth};
 use crate::components::{
     BroadcastCard, BroadcastDonations, ChannelLink, ConfirmButton, DonationAlert, HlsPlayer, LiveComments, LoadError, LoadFailure, ReportButton,
     SimulcastPicker, SimulcastStatusLine, use_broadcast_donations,
@@ -406,7 +406,7 @@ enum Phase {
 #[component]
 pub fn Broadcast() -> Element {
     rsx! {
-        RequireLogin { Broadcaster {} }
+        RequireLogin { VerifiedOnly { action: "방송할", Broadcaster {} } }
     }
 }
 

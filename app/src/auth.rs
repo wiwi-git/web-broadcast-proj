@@ -52,6 +52,22 @@ pub fn use_auth() -> Auth {
     use_context()
 }
 
+/// 이메일 인증을 마친 회원에게만 children을 보여 준다. 서버도 다시 확인한다.
+/// action은 "방송할", "동영상을 올릴"처럼 안내 문구 "… 수 있어요"에 들어간다.
+#[component]
+pub fn VerifiedOnly(action: &'static str, children: Element) -> Element {
+    let auth = use_auth();
+    if auth.me().is_some_and(|me| !me.email_verified) {
+        return rsx! {
+            div { class: "notice",
+                p { "이메일 인증을 마친 회원만 {action} 수 있어요." }
+                Link { to: Route::Account {}, class: "button", "내 계정에서 인증하기" }
+            }
+        };
+    }
+    children
+}
+
 /// 로그인하지 않았으면 로그인 화면으로 보내고, 로그인하면 이 화면으로 돌아온다.
 #[component]
 pub fn RequireLogin(children: Element) -> Element {

@@ -113,7 +113,7 @@ public class UserService implements UserDetailsService {
 		return repository.save(user);
 	}
 
-	/** 이메일 인증이 필요한 일(동영상 업로드, 댓글)을 하기 전에 확인한다 */
+	/** 이메일 인증이 필요한 일(방송, 동영상 업로드, 댓글)을 하기 전에 확인한다 */
 	public User requireVerified(UUID id) {
 		User user = get(id);
 		if (!user.isEmailVerified()) {
