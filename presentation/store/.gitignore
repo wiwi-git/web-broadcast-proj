@@ -13,3 +13,4 @@ tools/capture/state.local.json
 video/assets/fonts/
 render.log
 video/assets/logos/
+.*.hf-transaction-*/

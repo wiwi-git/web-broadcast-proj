@@ -38,21 +38,16 @@
    cd store/video && npx --yes hyperframes@0.9.28 check && npx --yes hyperframes@0.9.28 render -q standard -w 4 -o ../store-presentation.mp4
    ```
 
-## 나중에 넣을 화면 (교체 가능한 자리)
+## 사용자에게 받은 화면
 
-아래 파일을 `video/assets/screens/`에 넣고 4단계만 다시 하면 점선 자리가 실제 화면으로 바뀝니다. 넣기 전에 실명, 이메일, 게시자 ID(`CN=…`), 판매자 ID를 가립니다.
+아래 파일은 `presentation/store/video/assets/screens/`에 있습니다 (소개 영상의 `presentation/video/`가 아닙니다). git에는 넣지 않습니다. 없으면 그 자리는 점선 자리로 그려집니다. 넣기 전에 실명, 이메일, 게시자 ID(`CN=…`), 판매자 ID, Windows 사용자 폴더 이름을 가립니다.
 
 | 파일 | 장면 | 화면 |
 | --- | --- | --- |
-| `win-sign-error.png` | 8 | Windows에서 서명 없는 MSIX를 설치하려 할 때의 오류 |
+| `win-sign-error.png` | 8 | Windows에서 서명 없는 MSIX를 설치하려 할 때의 오류 (0x800B010A) |
+| `pc-submission.png` | 11 | Partner Center에 패키지를 올렸을 때의 runFullTrust 경고 |
 | `pc-restricted.png` | 11 | Partner Center 제한된 기능(runFullTrust) 사유 칸 |
-| `pc-submission.png` | 11 | Partner Center 제출 단계 (사전 처리 · 인증 · 게시) |
-| `win-installed.png` | 13 | Store에서 설치한 앱의 시작 메뉴 아이콘 |
-
-자리와 함께 바꿔야 할 대본 문장도 있습니다.
-
-- 장면 11 타임라인의 "시각 확인 중": 단계별 시각을 확인하면 `build_composition.py`의 `s11()` `steps`에 넣습니다.
-- 장면 13 "설치해서 확인하는 중입니다": 설치한 앱 아이콘을 확인하면 결과(옛 로고였다 / 새 로고였다)로 고칩니다.
+| `win-installed.png` | 13 | Store에서 설치한 0.1.5의 시작 메뉴 검색 (옛 Vite 아이콘) |
 
 ## 장면
 

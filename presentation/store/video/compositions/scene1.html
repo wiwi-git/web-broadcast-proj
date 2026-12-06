@@ -371,16 +371,16 @@ code, pre { font-family: var(--mono); }
 </style>
 </head>
 <body>
-<div id="scene1-root" data-composition-id="scene1" data-width="1920" data-height="1080" data-duration="41.232">
+<div id="scene1-root" data-composition-id="scene1" data-width="1920" data-height="1080" data-duration="41.234">
   <section class="scene">
       <div class="head"><div class="rv part" data-at="25.05" style="" ><b style='background:var(--blue)'></b>왜 Store</div><h2 class="rv title" data-at="25.15" style="" ><span>01</span>왜 Microsoft Store인가</h2></div>
-      <div class="rv card " data-at="25.99" style="position:absolute;left:100px;top:190px;width:1720px" ><div class="card-h">서명이 보증하는 것</div><b class="big">누가 만들었나 · 그 뒤로 바뀌지 않았나</b><ul><li>서명이 없거나 모르는 게시자면 Windows가 경고하거나 막는다</li></ul></div><div class="rv vs bad" data-at="38.07" style="left:100px;top:400px;width:820px;height:320px;" ><h3>MSI 설치 파일</h3><ul><li>신뢰할 수 있는 인증 기관의 <b>코드 서명 인증서</b> 구매</li><li>직접 서명</li><li><span class="rv " data-at="46.67" style="" >Store에 MSI로 내도 서명이 필요 <span class='muted'>(정책 10.2.9)</span></span></li></ul></div><div class="rv vs good" data-at="49.88" style="left:1000px;top:400px;width:820px;height:320px;" ><h3>MSIX 패키지 + Store</h3><ul><li>서명은 <b>Microsoft</b>가 한다</li><li><span class="rv " data-at="55.39" style="" >개인 개발자 등록 <b>무료</b> <span class='muted'>(2025-09부터)</span></span></li></ul></div>
-      <div class="rv tag accent" data-at="61.23" style="left:1000px;top:760px" >→ 돈을 들이지 않고 서명된 앱</div>
+      <div class="rv card " data-at="25.99" style="position:absolute;left:100px;top:190px;width:1720px" ><div class="card-h">서명이 보증하는 것</div><b class="big">누가 만들었나 · 그 뒤로 바뀌지 않았나</b><ul><li>서명이 없거나 모르는 게시자면 Windows가 경고하거나 막는다</li></ul></div><div class="rv vs bad" data-at="38.07" style="left:100px;top:400px;width:820px;height:320px;" ><h3>MSI 설치 파일</h3><ul><li>신뢰할 수 있는 인증 기관의 <b>코드 서명 인증서</b> 구매</li><li>직접 서명</li><li><span class="rv " data-at="46.68" style="" >Store에 MSI로 내도 서명이 필요 <span class='muted'>(정책 10.2.9)</span></span></li></ul></div><div class="rv vs good" data-at="49.89" style="left:1000px;top:400px;width:820px;height:320px;" ><h3>MSIX 패키지 + Store</h3><ul><li>서명은 <b>Microsoft</b>가 한다</li><li><span class="rv " data-at="55.39" style="" >개인 개발자 등록 <b>무료</b> <span class='muted'>(2025-09부터)</span></span></li></ul></div>
+      <div class="rv tag accent" data-at="61.24" style="left:1000px;top:760px" >→ 돈을 들이지 않고 서명된 앱</div>
     </section>
   
 <script>
 (() => {
-  const id = "scene1", OFFSET = 25.046, D = 41.232;
+  const id = "scene1", OFFSET = 25.046, D = 41.234;
   const root = document.querySelector('[data-composition-id="' + id + '"]');
   const tl = gsap.timeline({ paused: true });
   if (OFFSET > 0) tl.fromTo(root.querySelector('.scene'), { opacity: 0 }, { opacity: 1, duration: 0.45, ease: 'power1.out' }, 0);
