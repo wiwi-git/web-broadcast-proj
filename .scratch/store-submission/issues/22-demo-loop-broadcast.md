@@ -37,3 +37,12 @@ Store 심사자가 언제 앱을 열지 모른다. 그런데 Mac에서 가짜 �
 ## 끝 (2026-12-04)
 
 - Store에 앱이 올라가 사용자 요청으로 반복 송출을 껐다(`pkill -f demo-live-loop`). "Demo Live - 6"은 08:56 UTC에 ENDED가 됐다.
+
+## 다시 켬: 0.1.6 업데이트 심사 (2026-12-06)
+
+- 사용자가 0.1.6 업데이트(25)를 심사에 넣고 데모 방송을 다시 켜 달라고 했다.
+- 운영은 켜져 있었다(server 2, 나머지 1). 영상 `/tmp/demo-live-loop.mp4`가 MediaMTX 파드에 남아 있어 복사는 건너뛰었다.
+- admin 계정으로 PENDING 방송 `42c766c9-aa4f-479f-9244-dde30c177782` "Demo Live - 7"을 넣고(Stream Key는 새로 만들어 해시만 저장), 위 3번의 ffmpeg 명령으로 송출했다. 06:56 UTC에 LIVE가 됐다.
+- 확인: 운영 `/api/broadcasts`의 live 목록에 "Demo Live - 7" LIVE, HLS 재생 목록 응답 200.
+- 끄는 방법은 위와 같다(`pkill -f demo-live-loop`). 심사가 끝나면 끈다.
+- 참고: ffmpeg 진행 로그가 `/tmp/demo-loop.log`에 하루 십수 MB씩 쌓인다(파드 안 임시 공간). 며칠은 문제없지만 다음에 켤 때는 `-nostats -loglevel warning`을 붙인다.
