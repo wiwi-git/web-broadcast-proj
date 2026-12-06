@@ -1,6 +1,6 @@
 # 25. Microsoft Store 업데이트 제출: 0.1.6 (2026-12-06)
 
-Status: in review (2026-12-06 심사 제출)
+Status: resolved (2026-12-06 심사 끝)
 
 ## 한 줄 요약
 
@@ -80,3 +80,5 @@ Contact: contact@duse.dev
 - 2026-12-06: `desktop-v0.1.6` 태그를 올렸다. GitHub Actions desktop 실행 47615536167, 약 3분 만에 성공(Windows, macOS 모두).
 - 결과물 `DuseLive-windows-x64.msix`(약 3.9MB)를 `package/`와 `app/dist/`에 받았다(둘 다 git 제외). 매니페스트 `Version="0.1.6.0"`, 패키지 안 `Images/*.png`가 `app/msix/Assets/`의 새 로고와 바이트까지 같다(`cmp`).
 - GitHub Release `desktop-v0.1.6`에도 .msi, .dmg가 붙는다. 다운로드 페이지의 macOS 버튼은 최신 릴리스로 가므로 0.1.6을 받게 된다.
+- 2026-12-06: 다운로드 페이지를 운영에 배포했다(Windows 버튼 → Store). 이전 페이지는 서버 `/var/backups/live-download-index.html.bak-20261206`.
+- 2026-12-06: 심사가 끝났다. 사용자가 데모 방송을 껐다(22).

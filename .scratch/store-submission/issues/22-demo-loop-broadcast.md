@@ -46,3 +46,4 @@ Store 심사자가 언제 앱을 열지 모른다. 그런데 Mac에서 가짜 �
 - 확인: 운영 `/api/broadcasts`의 live 목록에 "Demo Live - 7" LIVE, HLS 재생 목록 응답 200.
 - 끄는 방법은 위와 같다(`pkill -f demo-live-loop`). 심사가 끝나면 끈다.
 - 참고: ffmpeg 진행 로그가 `/tmp/demo-loop.log`에 하루 십수 MB씩 쌓인다(파드 안 임시 공간). 며칠은 문제없지만 다음에 켤 때는 `-nostats -loglevel warning`을 붙인다.
+- 2026-12-06: 0.1.6 업데이트 심사가 끝나 사용자가 `pkill -f demo-live-loop`로 껐다. "Demo Live - 7"은 07:32 UTC에 ENDED가 됐다.
