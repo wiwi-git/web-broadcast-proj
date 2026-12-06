@@ -32,8 +32,8 @@ SUBS = TL["subtitles"]
 OPTIONAL = {
     "win-sign-error": "Windows · 서명 없는 MSIX 설치 오류",
     "pc-restricted": "Partner Center · 제한된 기능(runFullTrust) 사유 칸",
-    "pc-submission": "Partner Center · 제출 단계 (사전 처리 · 인증 · 게시)",
-    "win-installed": "Windows · Store에서 설치한 앱 (시작 메뉴 아이콘)",
+    "pc-submission": "Partner Center · 패키지 올리기 (runFullTrust 경고)",
+    "win-installed": "Windows · Store에서 설치한 0.1.5 (시작 메뉴 검색)",
 }
 HAVE = {k: (SCREENS / f"{k}.png").exists() for k in OPTIONAL}
 
@@ -115,10 +115,10 @@ def frame(at, left, top, width, name, url="", label="", out=None, crop=None):
               style=f"left:{left}px;top:{top}px;width:{width}px", out=out)
 
 
-def shot_or_slot(at, key, left, top, width, height, out=None, note="확인한 뒤 캡처를 넣는다"):
+def shot_or_slot(at, key, left, top, width, height, out=None, note="확인한 뒤 캡처를 넣는다", crop=None):
     """사용자에게 받을 화면. 있으면 액자, 없으면 점선 자리."""
     if HAVE[key]:
-        return frame(at, left, top, width, key, label=OPTIONAL[key], out=out)
+        return frame(at, left, top, width, key, label=OPTIONAL[key], out=out, crop=crop)
     return rv(at, "slot", f"<b>{esc(OPTIONAL[key])}</b><small>{esc(note)}</small>",
               style=f"left:{left}px;top:{top}px;width:{width}px;height:{height}px", out=out)
 
@@ -340,7 +340,7 @@ def s4():
 def s5():
     S = Cues(5)
     steps = [("아이디 → 이메일", "로그인 주소를 이메일로", S[1]), ("인증 메일", "일회용 링크", S[1] + 3.0),
-             ("인증한 회원만", "동영상 올리기 · 댓글", S[2]), ("비밀번호", "변경 · 메일로 재설정", S[4])]
+             ("인증한 회원만", "방송 · 동영상 올리기 · 댓글", S[2]), ("비밀번호", "변경 · 메일로 재설정", S[4])]
     flow = ""
     for i, (t, d, at) in enumerate(steps):
         if i:
@@ -423,7 +423,7 @@ def s8():
         [("인증서", "k"), "필요 없음", "그 PC가 신뢰하는 인증서"],
         [("게시자", "k"), "Partner Center 값", "인증서 Subject와 같아야"],
     ], out=a_end)
-    err = shot_or_slot(S[2], "win-sign-error", 1060, 200, 760, 330, out=a_end, note="오류 문구는 사용자 확인 뒤 채운다")
+    err = shot_or_slot(S[2], "win-sign-error", 1060, 200, 760, 330, out=S[5], crop=(0, 0, 1, 0.73))
     ai = rv(S[3], "mock", "<span class='strike'>“개발자 모드를 켜고 Add-AppxPackage로 설치”</span>"
             "<p style='color:#9a9ca3;margin-top:10px;font-family:var(--font);font-size:20px'>AI의 안내 · 틀림</p>",
             style="left:100px;top:470px;width:900px", out=a_end)
@@ -530,19 +530,18 @@ def s11():
     pw = tag(S[5] + 1.0, "비밀번호는 Partner Center에만", "", "left:1340px;top:420px", out=S[6])
     rft = code_card(S[6], 100, 190, 1000, "제한된 기능 runFullTrust · 사용 이유", RUNFULLTRUST, lang="text", size=21,
                     marks=[(3, 4, S[7], S[8])], out=S[8])
-    pc_r = shot_or_slot(S[6], "pc-restricted", 1160, 190, 660, 330, out=S[8])
-    steps = [("제출", "12-03", True), ("사전 처리", "", True), ("인증", "", True), ("게시", "12-04", True)]
+    pc_s = shot_or_slot(S[6], "pc-submission", 1160, 190, 660, 330, out=S[7], crop=(0.22, 0.12, 1.0, 0.6))
+    pc_r = shot_or_slot(S[7], "pc-restricted", 1160, 190, 660, 330, out=S[8], crop=(0.23, 0.42, 0.98, 0.96))
+    steps = [("제출", "12-03", True), ("사전 처리 · 인증", "", True), ("게시", "12-04", True)]
     tl = ""
     for i, (t, d, done) in enumerate(steps):
         if i:
             tl += rv(S[8] + i * 0.6 - 0.2, "ta", "→", tag="span")
-        tl += rv(S[8] + i * 0.6, "tstep done" if done else "tstep", f"<b>{t}</b><small>{d or '시각 확인 중'}</small>")
-    pc_s = shot_or_slot(S[8] + 1.5, "pc-submission", 100, 400, 1000, 420, note="단계별 시각은 Partner Center에서 확인해 넣는다")
+        tl += rv(S[8] + i * 0.6, "tstep done" if done else "tstep", f"<b>{t}</b>" + (f"<small>{d}</small>" if d else ""))
     return f"""
       {header("제출", 11, "등록 정보와 제출", S.st)}
-      {desc}{first}{iarc}{notes}{pw}{rft}{pc_r}
+      {desc}{first}{iarc}{notes}{pw}{rft}{pc_s}{pc_r}
       <div class="timeline" style="left:100px;top:220px">{tl}</div>
-      {pc_s}
     """
 
 
@@ -582,28 +581,31 @@ def s12():
 
 def s13():
     S = Cues(13)
-    a_end = S[4]
+    a_end = S[5]
     page = frame(S.st + 0.3, 100, 190, 860, "store-page", url=STORE_URL, crop=(0.05, 0.08, 0.6, 0.56), out=a_end)
     pub = tag(S[0] + 1.0, "2026-12-04 게시 · 데모 방송 끔", "accent", "left:100px;top:750px", out=a_end)
     if HAVE["win-installed"]:
-        icon = frame(S[1], 1020, 190, 800, "win-installed", label=OPTIONAL["win-installed"], out=a_end)
+        icon = (frame(S[2], 1020, 190, 800, "win-installed", label=OPTIONAL["win-installed"], out=a_end,
+                      crop=(0.265, 0.255, 0.735, 0.47))
+                + logo_img("old-icon.svg", 150, S[3], "설치된 앱", "옛 Vite 로고", x=1200, y=520, out=a_end, radius=24)
+                + logo_img("logo.svg", 150, S[4], "0.1.6", "새 로고 · 심사 중", x=1520, y=520, out=a_end, radius=24))
     else:
         icon = (logo_img("old-icon.svg", 180, S[2], "0.1.5 패키지 안 아이콘", "새 로고를 넣기 전 빌드", x=1120, y=230, out=a_end, radius=28)
                 + logo_img("logo.svg", 180, S[2] + 1.0, "Store 목록 아이콘", "새 로고", x=1480, y=230, out=a_end, radius=28)
                 + rv(S[3], "slot", "<b>설치한 앱의 시작 메뉴 아이콘</b><small>확인 중 · 옛 로고면 0.1.6을 다시 제출</small>",
                      style="left:1020px;top:560px;width:800px;height:200px", out=a_end))
-    ls = [("1", "올리기 전에 어떻게 시험하나", "배포 방식과 함께 정한다", S[5]),
-          ("2", "웹과 앱은 화면을 따로 확인", "같은 서버를 써도 기능은 따로 옮겨야 한다", S[6]),
-          ("3", "템플릿 기본 파일 점검", "파비콘 하나가 Store 직전까지 남아 있었다", S[7])]
+    ls = [("1", "올리기 전에 어떻게 시험하나", "배포 방식과 함께 정한다", S[6]),
+          ("2", "웹과 앱은 화면을 따로 확인", "같은 서버를 써도 기능은 따로 옮겨야 한다", S[7]),
+          ("3", "템플릿 기본 파일 점검", "파비콘 하나가 Store 직전까지 남아 있었다", S[8])]
     lessons = "".join(rv(at, "lesson", f"<span>{n}</span><b>{esc(t)}</b><small>{esc(d)}</small>",
-                         style=f"left:{100 + i * 590}px;top:300px;width:550px;height:330px", out=S[8])
+                         style=f"left:{100 + i * 590}px;top:300px;width:550px;height:330px", out=S[9])
                       for i, (n, t, d, at) in enumerate(ls))
     return f"""
       {header("정리", 13, "결과와 교훈", S.st)}
       {page}{pub}{icon}
-      {tag(S[4], "배운 것 세 가지", "", "left:100px;top:210px", out=S[8])}
+      {tag(S[5], "배운 것 세 가지", "", "left:100px;top:210px", out=S[9])}
       {lessons}
-      {rv(S[8], "outro", '<div class="eyebrow">Web Broadcast ⑧</div><h1 class="logo" style="font-size:80px;text-align:center">Microsoft Store에<br>Duse Live 올리기</h1><p>감사합니다</p>')}
+      {rv(S[9], "outro", '<div class="eyebrow">Web Broadcast ⑧</div><h1 class="logo" style="font-size:80px;text-align:center">Microsoft Store에<br>Duse Live 올리기</h1><p>감사합니다</p>')}
     """
 
 
