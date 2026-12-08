@@ -1,6 +1,6 @@
 # 07. 원스토어 검증 요청과 결과
 
-Status: ready-for-human
+Status: in-review (2026-12-08 검증 요청)
 Blocked by: 04, 05, 06
 
 ## 할 일
@@ -26,3 +26,39 @@ Blocked by: 04, 05, 06
 
 - MS Store(Microsoft가 서명)와 원스토어(내 키로 서명)의 차이, 키를 잃으면 업데이트가 막힌다는 점.
 - 갤럭시 스토어를 건너뛴 이유(개인은 무료 앱도 사업자 검증이 필요).
+
+## 진행 (2026-12-08)
+
+- 05 실기기 확인은 건너뛰었다(05의 "결정" 참고). 이 파일의 Blocked by에서 05는 사실상 풀림.
+- ONEconsole(https://dev.onestore.net/dev)을 열었다. 다음은 사용자 로그인 또는 가입(06).
+- 신규 바이너리: 바이너리 유형 **APK**, 서명키 **앱 서명 사용 안함**(내 업로드 키로 서명한 APK를 그대로 배포, 04의 결정). 화면 안내: 멀티바이너리는 글로벌 판매 불가.
+- 올릴 파일 확인: `app/dist/DuseLive-0.1.6.apk` SHA-256 `c905d20d…`, 패키지 `dev.duse.live.app`, versionCode 106, targetSdk 36, 라벨 Duse Live.
+- APK 업로드 끝(사용자, 18:31). 콘솔 분석: 0.1.6/106, 12.23MB, OS Min 7.0~Max 17.0, 권한 4개, 하드웨어 기능 3개, arm64-v8a, ALC 미적용, 지원 단말 "전체 단말 지원".
+- **Android 개발자 인증: 미인증.** 업로드할 때 안내 창: "개발자 미인증 상태인 경우 2027년부터 Android 기기에서 설치가 제한됩니다. 등록 대상이라면 Google에서 개발자 인증을 완료해 주세요." 검증 요청은 막지 않는다. 공개 뒤 따로 처리할 일로 남긴다.
+- 배포 국가: **대한민국만** (앱이 한국어뿐). 저장 확인.
+- 검증정보 화면: 배포 옵션(필수), 검증 시 참고사항(**300자 제한**), 첨부파일. 06의 긴 참고사항이 안 들어가서 253자로 줄여 넣었다. 비밀번호는 끝에 사용자가 직접 붙인다.
+
+## 검증 요청 직전 (2026-12-08 18:35 KST)
+
+- 운영은 이미 켜져 있었다(server 2, postgres·mediamtx·worker 1).
+- 데모 방송: admin 계정으로 PENDING 방송 `705c4006-7e17-48db-b873-ce270d03eb4d` "Demo Live - 8"을 넣고(Stream Key는 새로 만들어 해시만 저장), MediaMTX 파드에서 `ffmpeg -nostats -loglevel warning -re -stream_loop -1 -i /tmp/demo-live-loop.mp4 -c copy -f rtsp …`로 반복 송출. 09:35:37 UTC에 LIVE.
+- 확인: `/api/broadcasts` live 목록에 "Demo Live - 8", HLS 재생 목록 200.
+- 끄기(심사 끝난 뒤): `ssh duse "kubectl -n webbroadcast exec deploy/mediamtx -- pkill -f demo-live-loop"`
+- 검증정보: 배포 옵션 "직접 적용"(사용자가 고름), 참고사항 끝에 비밀번호(사용자가 입력).
+- 내장 브라우저가 확인 창을 자동 취소해서 "검증요청" 버튼이 안 눌린다. 마지막 제출은 사용자가 한다.
+
+## 검증 요청 완료 (2026-12-08 18:39:54 KST)
+
+- 사용자가 "검증요청"을 눌렀다. 확인 창은 내가 "예"로 답하게만 풀어 두었다. 확인 창 문구: "검증 과정에서 원스토어 검증팀이 실제 결제를 진행할 수 있으며 … 자체적으로 취소 처리합니다." (우리 앱은 결제가 없다)
+- 결과 알림: "검증요청이 완료 되었습니다." 검증 히스토리에 요청일 2026-12-08 18:39:54가 생겼다.
+- 배포 옵션: 직접 적용. 승인되어도 자동 공개되지 않는다. "배포관리"에서 직접 적용해야 공개된다.
+- 기다리는 동안(영업일 최대 5일): 운영과 데모 방송 "Demo Live - 8"을 켜 둔다.
+- 끝나면: 승인 → 적용하기 → 다운로드 페이지에 Android 카드·원스토어 링크 → 데모 방송 끄기(live-off 여부는 사용자에게 묻는다). 반려 → 검증 결과서 내용을 여기에 적는다.
+
+## Android 개발자 인증 (Google) 정리 (2026-12-08 조사)
+
+- 원스토어 FAQ: 업로드 때 뜨는 "Android 개발자 인증 대상 여부 확인" 창은 APK에 `assets/adi-registration.properties`가 없으면 뜨는 **정보성 안내**다. 등록·검수·출시에 영향이 없고 반려 사유도 아니다. 원스토어는 Google 인증 여부를 조회하지 못하고 이 파일만 본다.
+- Google 일정: 2026-09-30 브라질·싱가포르·인도네시아·태국에서 시작, **2027년에 전 세계로 확대** 예정. 인증된 Android 기기(Android 8 이상)에서 인증 안 된 개발자의 앱 설치를 막는다(스토어 설치 포함, 고급 사용자용 우회 흐름 있음).
+- 할 일(공개 뒤, 2027년 전): Android Developer Console 또는 Play Console에서 개발자 인증 → 패키지 `dev.duse.live.app` 등록 → 받은 스니펫을 `assets/adi-registration.properties`로 넣어 다시 빌드·업데이트. 우리는 원스토어 앱 서명이 아니라 **내 키로 서명**해서 서명 키 소유 확인이 쉽다.
+- Google Play에 낼 때 Play Console로 하면 인증이 같이 처리된다(Play 앱은 자동 등록). 수수료·신분증 조건은 Google 가이드에서 확인한다(조사 안 함).
+- 출처: https://onestore-dev.gitbook.io/dev/help/faq/apps/developer-verification , https://developer.android.com/developer-verification
