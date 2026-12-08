@@ -10,6 +10,7 @@
 #   macos.icns                   macOS 앱 아이콘 (위 PNG를 iconutil로 묶음). scripts/mac-app.sh와 dx bundle이 쓴다
 #   icon.ico                     Windows용
 #   ../msix/Assets/*.png         Microsoft Store(MSIX) 패키지 아이콘. scripts/msix.sh가 패키지에 넣는다
+#   android/res/mipmap-*dpi/ic_launcher.png  Android 7 이하 런처 아이콘. scripts/android.sh가 빌드에 넣는다
 set -euo pipefail
 
 dir="$(cd "$(dirname "$0")" && pwd)"
@@ -49,5 +50,13 @@ magick "$dir/icon-1024.png" -resize 44x44 "$msix/Square44x44Logo.png"
 magick "$dir/icon-1024.png" -resize 150x150 "$msix/Square150x150Logo.png"
 magick "$dir/icon-1024.png" -resize 50x50 "$msix/StoreLogo.png"
 magick "$dir/icon-1024.png" -resize 150x150 -background "#141517" -gravity center -extent 310x150 "$msix/Wide310x150Logo.png"
+
+# Android: Android 8(API 26)부터는 android/res/mipmap-anydpi-v26의 adaptive icon(벡터, 손으로 옮김)을 쓰고,
+# 그 아래 버전은 이 PNG를 쓴다. dx가 Android 빌드에 아이콘을 넣지 않아 scripts/android.sh가 넣는다
+for spec in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+  density="${spec%%:*}" size="${spec##*:}"
+  mkdir -p "$dir/android/res/mipmap-$density"
+  magick "$dir/icon-1024.png" -resize "${size}x${size}" -alpha off "$dir/android/res/mipmap-$density/ic_launcher.png"
+done
 
 echo "아이콘을 만들었습니다: $dir"

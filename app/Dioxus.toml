@@ -24,6 +24,13 @@ backend = "http://localhost:8180/api/"
 [[web.proxy]]
 backend = "http://localhost:8180/media/"
 
+# Android API 레벨. targetSdk는 Google Play의 요구 수준(2026년 기준 새 앱·업데이트는 API 35 이상)보다 높게 둔다.
+# 앱 이름(Duse Live), versionCode, 아이콘은 dx(0.7)가 정하지 못해서 scripts/android.sh가 빌드 뒤에 바꾼다
+[android]
+min_sdk = 24
+target_sdk = 36
+compile_sdk = 36
+
 # 방송하기에서 카메라·마이크를 연다. iOS·macOS Info.plist의 사용 설명과 Android 매니페스트 권한으로 바뀐다
 [permissions]
 camera = { description = "방송 화면을 송출하려면 카메라가 필요합니다." }

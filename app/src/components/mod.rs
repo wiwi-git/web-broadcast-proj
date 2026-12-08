@@ -1,5 +1,7 @@
 //! 여러 화면이 함께 쓰는 컴포넌트
 
+#[cfg(target_os = "android")]
+mod android_back;
 mod comments;
 mod confirm_button;
 mod content_cards;
@@ -14,6 +16,8 @@ mod simulcast;
 #[cfg(any(target_os = "ios", target_os = "android"))]
 mod webview_file;
 
+#[cfg(target_os = "android")]
+pub use android_back::AndroidBack;
 pub use comments::VideoComments;
 pub use confirm_button::ConfirmButton;
 pub use content_cards::{BroadcastCard, ChannelLink, VideoCard};

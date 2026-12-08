@@ -36,6 +36,7 @@ pub fn Shell() -> Element {
         main { class: "app-main", Outlet::<Route> {} }
         SiteFooter {}
         super::ContentNotice {}
+        AndroidBackButton {}
     }
 }
 
@@ -227,4 +228,13 @@ fn VerifyBanner() -> Element {
             }
         }
     }
+}
+
+/// Android 뒤로 가기 버튼을 라우터의 이전 화면으로 잇는다 (components/android_back.rs). 다른 플랫폼에서는 아무것도 없다
+#[component]
+fn AndroidBackButton() -> Element {
+    #[cfg(target_os = "android")]
+    return rsx! { super::AndroidBack {} };
+    #[cfg(not(target_os = "android"))]
+    return rsx! {};
 }
