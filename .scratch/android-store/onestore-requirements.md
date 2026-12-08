@@ -6,6 +6,30 @@
 - 상태 표시: ✅ 충족 · ⚠️ 부족(고쳐야 함) · 🔶 일부(위험, 판단 필요) · ⏳ 사람이 할 단계 · ➖ 해당 없음
 - 영상에서는 이 표를 "원스토어가 요구한 것 → 우리 앱"으로 쓴다(`.scratch/android-video/spec.md`).
 
+## 원문 위치
+
+대부분 **"검증절차" > "상품 검증 가이드라인"** 아래 하위 쪽이다(주소 기준. 사이트 왼쪽 메뉴의 정확한 이름은 화면에서 확인하지 않았다). 주소 끝이 `undefined-N`이라 이름으로는 찾기 어렵다.
+
+| 쪽 | 주소 | 이 표의 항목 |
+|---|---|---|
+| 검증절차 | <https://onestore-dev.gitbook.io/dev/docs/review> | B7, S3, S4 |
+| 검증 요청하기 | <https://onestore-dev.gitbook.io/dev/docs/apps/request-for-review> | S2 |
+| 상품 검증 가이드라인(목차) | <https://onestore-dev.gitbook.io/dev/docs/review/one-store-review-guideline> | |
+| 제한된 콘텐츠 | <https://onestore-dev.gitbook.io/dev/docs/review/one-store-review-guideline/undefined> | U3 |
+| 결제 | <https://onestore-dev.gitbook.io/dev/docs/review/one-store-review-guideline/undefined-1> | P1 |
+| 개인정보 보호, 보안 | <https://onestore-dev.gitbook.io/dev/docs/review/one-store-review-guideline/undefined-2> | R1~R3 |
+| 청소년 보호 | <https://onestore-dev.gitbook.io/dev/docs/review/one-store-review-guideline/undefined-3> | U4, A1 |
+| 지식재산권 | <https://onestore-dev.gitbook.io/dev/docs/review/one-store-review-guideline/undefined-4> | I1 |
+| 상품 등록정보 | <https://onestore-dev.gitbook.io/dev/docs/review/one-store-review-guideline/undefined-5> | B1, B2, M1, M2 |
+| 국가별 준수 정책 (대한민국: 채팅 안내, 접근권한) | <https://onestore-dev.gitbook.io/dev/docs/review/one-store-review-guideline/undefined-6> | **U1, U2, R4** |
+| 앱기능 | <https://onestore-dev.gitbook.io/dev/docs/review/one-store-review-guideline/undefined-7> | F1~F3 |
+| 바이너리 (서명 옵션, Android 개발자 인증) | <https://onestore-dev.gitbook.io/dev/docs/apps/product/android/binary> | B3~B6 |
+| 기본정보 (카테고리 등) | <https://onestore-dev.gitbook.io/dev/docs/apps/product/common-info/main-info> | M3 |
+| 수집정보 선언 | <https://onestore-dev.gitbook.io/dev/docs/apps/product/common-info/main-info/data> | R5, R6 |
+| 이미지 제작 가이드라인 | <https://onestore-dev.gitbook.io/dev/tools/icon-guide> | M4 |
+| 연령 등급 | <https://onestore-dev.gitbook.io/dev/docs/apps/product/common-info/age-rating> | A1, A2 |
+| 개발자 가입 | <https://onestore-dev.gitbook.io/dev/docs/member/sign-up> | S1 |
+
 ## 요약 (2026-12-08, ⚠️ 두 개 고친 뒤)
 
 | 상태 | 개수 | 항목 |
@@ -101,3 +125,4 @@
 
 - 2026-12-08: 처음 작성. 원스토어 문서 21쪽을 읽고 앱 코드와 대조. ⚠️ 2개(U1 채팅 안내, R4 권한 고지), 🔶 2개(R2, B6)
 - 2026-12-08: U1 채팅방 안내 문구(앱·웹), R4 접근권한 사전 고지 화면(앱)을 넣고 Android 14 에뮬레이터에서 확인. ⚠️ 0개, ✅ 22개
+- 2026-12-08: "원문 위치" 표 추가(항목별 원스토어 문서 주소)
