@@ -65,8 +65,11 @@ ANDROID_KEYSTORE=~/.android-keys/duse-live-upload.jks app/scripts/android.sh rel
 
 | 파일 | 크기 | SHA-256 |
 |---|---|---|
-| `app/dist/DuseLive-0.1.6.apk` | 12.2MB | `c7c800a692f4bd462f035bd6314071f119688ac2a9eb8ee2b140e36e4f1ae0da` |
-| `app/dist/DuseLive-0.1.6.aab` | 12.5MB | `0b2ef3e42351cef5d57da508dc4f39abb443237ca1b07fcdcd99c44ba441483f` |
+| `app/dist/DuseLive-0.1.6.apk` | 12.2MB | `25792ab44831ba3956f66659d56fdd32ed7e33155e3ce926abf903f19bec86df` |
+| `app/dist/DuseLive-0.1.6.aab` | 12.5MB | `a1fc308e769b0a582ee9720c99947fc1c89fe68343073dba2ffcc611c6a251c2` |
+
+12:52에 커밋 `47f0a98`(채팅 안내 문구, 접근권한 안내 화면)로 다시 빌드한 것이다. 원스토어에 올리기 전이라 버전은 0.1.6 그대로 두었다.
+`libmain.so`에 새 문구(`permission-notice-v1`, `chat-notice`)가 들어 있는 것을 확인했다. 처음 빌드(12:16, 커밋 `c646437`)의 해시는 APK `c7c800a6…0da`, AAB `0b2ef3e4…83f`였고 그 파일은 덮어썼다.
 
 - `apksigner verify`: v2·v3 통과, 서명자 `CN=Duse Live`. `jarsigner -verify` AAB: jar verified
 - versionCode 106, versionName 0.1.6, minSdk 24, targetSdk 36, 이름 Duse Live, arm64-v8a, 16KB 정렬 통과
