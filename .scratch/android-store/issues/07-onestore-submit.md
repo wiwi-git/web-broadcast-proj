@@ -63,3 +63,10 @@ Blocked by: 04, 05, 06
 - Google Play에 낼 때 Play Console로 하면 인증이 같이 처리된다(Play 앱은 자동 등록). 수수료·신분증 조건은 Google 가이드에서 확인한다(조사 안 함).
 - 출처: https://onestore-dev.gitbook.io/dev/help/faq/apps/developer-verification , https://developer.android.com/developer-verification
 - 등록비 확인(2026-12-08, Google FAQ): 공개 배포용 **Full Distribution 계정(Android Developer Console)은 $25**, 신분증 인증 필요("Play의 $25 등록비와 비슷"). 무료는 **Limited Distribution 계정**뿐이고 지정한 기기 최대 50대(테스트·개인용), 신분증 없음 → 스토어 공개 배포에는 못 쓴다. Play Console 계정이 있으면 그걸로 Play 밖 앱도 인증할 수 있다(따로 ADC 안 만듦). 그래서 Google Play에도 낼 거면 Play Console 등록비 $25 한 번으로 둘 다 처리된다. 출처: https://developer.android.com/developer-verification/guides/faq
+
+## 운영 웹 배포 (2026-12-08)
+
+- PR #22(android-store)를 main에 스쿼시 머지(`bc7c984`). 운영에 반영할 것은 웹 채팅 안내 문구(`LiveComments.tsx`, `index.css`)뿐이었다. 서버 코드는 바뀌지 않았다.
+- README "웹 빌드 올리기" 절차: `(cd web && npm run build)` → `rsync -az --delete … web/dist/ ubuntu@161.33.218.209:/var/www/live.duse.dev/`. 빌드 파일 `index-ByYyPhVE.js`.
+- 서버 이미지 배포(`deploy/k3s/deploy.sh`)와 MediaMTX 재시작은 하지 않았다. 그래서 심사용 데모 방송 "Demo Live - 8"은 끊기지 않았다.
+- 확인: 운영 시청 화면(Demo Live - 8)의 댓글 칸 맨 위에 채팅 안내 문구가 나오고 방송이 재생된다.
