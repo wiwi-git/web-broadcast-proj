@@ -64,6 +64,7 @@ export default function LiveComments({ broadcastId, active, donations }: Props) 
   return (
     <aside className="live-comments">
       <h2 className="comments-title">댓글</h2>
+      <ChatNotice />
       <ul
         ref={listRef}
         className="comment-list live"
@@ -96,6 +97,17 @@ export default function LiveComments({ broadcastId, active, donations }: Props) 
         }}
       />
     </aside>
+  )
+}
+
+// 채팅방 안의 주의·제재 안내. 대한민국에서 채팅이 있는 서비스는 이용자 피해를 막는 안내 문구를 채팅방 안에 보여야 한다.
+// app/src/components/live.rs의 ChatNotice와 같은 문구다
+function ChatNotice() {
+  return (
+    <p className="chat-notice" role="note">
+      음란물·불법촬영물 유포, 성매매 유도, 사기 등 불법행위는 관련 법에 따라 처벌받을 수 있습니다. 계좌번호·연락처 등
+      개인정보를 요구하거나 알려 주지 마세요. 위반하는 댓글은 신고해 주세요. 운영자가 확인해 삭제하고 이용을 제한합니다.
+    </p>
   )
 }
 

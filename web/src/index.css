@@ -920,6 +920,17 @@ button.danger:hover:not(:disabled) {
   margin: 0;
 }
 
+/* 채팅방 주의·제재 안내 (app/assets/main.css와 web/src/index.css가 같다) */
+.chat-notice {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  background: var(--bg);
+  border-radius: var(--radius);
+}
+
 .comment-list.live {
   flex: 1;
   gap: 12px;

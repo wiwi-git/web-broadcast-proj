@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android adaptive icon 전경. icons/logo.svg의 그림을 옮긴 것(배경 사각형만 뺌). 로고를 바꾸면 이것도 바꾼다.
+     108dp 캔버스 가운데에 로고(100 단위)를 68dp로 놓아, 런처가 어떤 모양으로 잘라도 빨간 점까지 보이게 한다 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="158"
+    android:viewportHeight="158">
+    <group
+        android:translateX="29"
+        android:translateY="29">
+        <path
+            android:pathData="M27,22 h46 a9,9 0 0 1 9,9 v38 a9,9 0 0 1 -9,9 h-46 a9,9 0 0 1 -9,-9 v-38 a9,9 0 0 1 9,-9 z"
+            android:fillColor="#00000000"
+            android:strokeColor="#00d68f"
+            android:strokeWidth="6" />
+        <path
+            android:pathData="M44,38 L62,50 L44,62 Z"
+            android:fillColor="#00d68f"
+            android:strokeColor="#00d68f"
+            android:strokeWidth="5"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M70,24 a9,9 0 1 0 18,0 a9,9 0 1 0 -18,0 z"
+            android:fillColor="#e5243b"
+            android:strokeColor="#141517"
+            android:strokeWidth="4" />
+    </group>
+</vector>

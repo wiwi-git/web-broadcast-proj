@@ -8,6 +8,8 @@
 #   poster-1440x2160.png, poster-720x1080.png   9:16 포스터 아트 (Xbox에 필요, Windows에서도 기본 로고로 쓰임)
 #   box-2160x2160.png, box-1080x1080.png        1:1 박스 아트
 #   tile-300.png, tile-150.png, tile-71.png      Store 표시 이미지 (앱 타일 아이콘)
+#   onestore-feature-1024x578.png               원스토어 그래픽 이미지 (메인 화면 배너)
+#   onestore-icon-512.png                       원스토어 대표 아이콘
 set -euo pipefail
 
 dir="$(cd "$(dirname "$0")" && pwd)"
@@ -59,5 +61,11 @@ magick "$out/box-2160x2160.png" -resize 1080x1080 "$out/box-1080x1080.png"
 for size in 300 150 71; do
   magick "$dir/icon-1024.png" -resize "${size}x${size}" -alpha off "$out/tile-$size.png"
 done
+
+# 원스토어: 그래픽 이미지 1024x578, 대표 아이콘 512x512 (JPG/PNG)
+page feature 2048 1156 520 150 56 "카메라로 바로 시작하는 라이브 방송"
+shoot feature 2048 1156 "$work/feature.png"
+magick "$work/feature.png" -resize 1024x578 "$out/onestore-feature-1024x578.png"
+magick "$dir/icon-1024.png" -resize 512x512 -alpha off "$out/onestore-icon-512.png"
 
 echo "Store 로고 이미지를 만들었습니다: $out"

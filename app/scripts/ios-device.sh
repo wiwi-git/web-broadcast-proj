@@ -3,7 +3,7 @@
 #
 #   app/scripts/ios-device.sh
 #
-# 먼저 Xcode에서 Bundle Identifier `com.webbroadcast.app`으로 빈 앱을 아이폰에 한 번 실행해
+# 먼저 Xcode에서 Bundle Identifier `dev.duse.live.app`으로 빈 앱을 아이폰에 한 번 실행해
 # 프로비저닝 프로파일을 만들어 둔다. dx가 그 프로파일을 찾아 서명한다.
 #
 # 환경 변수 (모두 생략 가능):
@@ -55,4 +55,4 @@ EOF
 [ -n "$device_id" ] || { echo "연결된 기기를 찾지 못했습니다: $device" >&2; exit 1; }
 
 xcrun devicectl device install app --device "$device_id" "$bundle"
-xcrun devicectl device process launch --device "$device_id" com.webbroadcast.app
+xcrun devicectl device process launch --device "$device_id" dev.duse.live.app

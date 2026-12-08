@@ -14,7 +14,11 @@ pub fn app_data_dir() -> Option<PathBuf> {
     if cfg!(test) {
         return None;
     }
+    // 데스크톱·iOS의 데이터 폴더 이름. 번들 ID를 dev.duse.live.app으로 바꾸기 전 이름이다.
+    // 바꾸면 이미 설치한 Windows·Mac 앱의 로그인과 첫 실행 안내 확인이 사라지므로 그대로 둔다
     const APP_ID: &str = "com.webbroadcast.app";
+    // Android는 앱 내부 저장소 경로가 패키지 이름(Dioxus.toml의 identifier)으로 정해진다
+    const ANDROID_PACKAGE: &str = "dev.duse.live.app";
     let home = || std::env::var_os("HOME").map(PathBuf::from);
     let dir = if cfg!(any(target_os = "macos", target_os = "ios")) {
         home()?.join("Library/Application Support").join(APP_ID)
@@ -22,7 +26,7 @@ pub fn app_data_dir() -> Option<PathBuf> {
         PathBuf::from(std::env::var_os("APPDATA")?).join(APP_ID)
     } else if cfg!(target_os = "android") {
         // Android 앱의 내부 저장소. dx는 번들 ID를 패키지 이름으로 쓴다
-        PathBuf::from("/data/data").join(APP_ID).join("files")
+        PathBuf::from("/data/data").join(ANDROID_PACKAGE).join("files")
     } else {
         std::env::var_os("XDG_DATA_HOME")
             .map(PathBuf::from)

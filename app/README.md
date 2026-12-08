@@ -11,13 +11,13 @@ Web Broadcast의 화면을 Rust([Dioxus](https://dioxuslabs.com) 0.7)로 다시 
 ```bash
 dx serve --platform desktop          # macOS 창으로 실행 (Windows 앱은 Windows에서 빌드)
 dx serve --platform web --port 8090  # 브라우저 (8180은 Spring 서버가 쓴다)
-dx serve --platform android          # 안드로이드 에뮬레이터 (Android SDK/NDK 필요)
+dx serve --platform android          # 안드로이드 에뮬레이터 (Android SDK/NDK 필요. 운영 서버로는 scripts/android.sh)
 dx serve --platform ios              # iOS 시뮬레이터 (Mac + Xcode 필요)
 dx bundle --platform <...> --release # 배포용 패키지 (데스크톱·모바일)
 dx bundle --platform web --release --profile web-release # 웹 배포용 패키지 (크기를 줄인 설정, Cargo.toml 참고)
 ```
 
-아이폰 실기기에 설치하려면 Xcode에서 Bundle Identifier `com.webbroadcast.app`으로 빈 앱을 한 번 실행해
+아이폰 실기기에 설치하려면 Xcode에서 Bundle Identifier `dev.duse.live.app`으로 빈 앱을 한 번 실행해
 프로비저닝 프로파일을 만든 뒤 아래 스크립트를 씁니다. Mac의 Wi-Fi 주소를 서버 주소로 넣어 빌드하고,
 아이콘을 넣어 다시 서명한 뒤 설치·실행합니다 (`.scratch/device-testing/issues/04-ios-app-on-real-iphone.md` 참고).
 
@@ -32,7 +32,18 @@ dx(0.7)는 개발 빌드와 iOS 빌드에 아이콘을 넣지 않으므로, 아�
 ```bash
 scripts/mac-app.sh   # 맥 앱을 개발 빌드로 만들어 아이콘을 넣고 실행
 ```
-Android는 아직 dx 기본 아이콘입니다.
+Android도 dx가 앱 이름·versionCode·아이콘을 정하지 못해서, 아래 스크립트가 dx build 뒤에 Gradle 프로젝트를 고쳐 다시 빌드합니다.
+뒤로 가기 버튼을 앱 안의 이전 화면으로 보내고 화면 가장자리(상태 표시줄) 여백을 주는 `scripts/android/MainActivity.kt`도 이 스크립트가 넣습니다.
+운영 서버(`https://live.duse.dev`)를 넣어 빌드합니다.
+
+```bash
+scripts/android.sh           # 디버그 APK를 켜진 에뮬레이터·폰에 설치하고 실행
+scripts/android.sh release   # 업로드 키로 서명한 AAB·APK (app/dist/, ANDROID_KEYSTORE 필요)
+```
+
+Android 빌드에 필요한 것(2026-12-08 이 맥 기준): Android SDK의 `platforms;android-36`, `build-tools;36.1.0`, `ndk;29.0.14206865`,
+`rustup target add aarch64-linux-android`, 릴리스 빌드에는 JDK 21(`brew install openjdk@21`, AGP 8.7의 Lint가 JDK 25에서 실패함).
+자세한 기록은 `.scratch/android-store/issues/01-android-build-env.md`에 있습니다.
 
 ## 구조
 
