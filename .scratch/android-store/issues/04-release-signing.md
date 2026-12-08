@@ -65,10 +65,11 @@ ANDROID_KEYSTORE=~/.android-keys/duse-live-upload.jks app/scripts/android.sh rel
 
 | 파일 | 크기 | SHA-256 |
 |---|---|---|
-| `app/dist/DuseLive-0.1.6.apk` | 12.2MB | `25792ab44831ba3956f66659d56fdd32ed7e33155e3ce926abf903f19bec86df` |
-| `app/dist/DuseLive-0.1.6.aab` | 12.5MB | `a1fc308e769b0a582ee9720c99947fc1c89fe68343073dba2ffcc611c6a251c2` |
+| `app/dist/DuseLive-0.1.6.apk` | 12.2MB | `0aa011d79035d34d5ed558f1166492e52b1e775c12f4f024e39f9cc8cc95e4fc` |
+| `app/dist/DuseLive-0.1.6.aab` | 12.5MB | `5d3ec8587460fa50e2115fd196d820011f6c74a9efbc15e638e984b1cc2399ee` |
 
-12:52에 커밋 `47f0a98`(채팅 안내 문구, 접근권한 안내 화면)로 다시 빌드한 것이다. 원스토어에 올리기 전이라 버전은 0.1.6 그대로 두었다.
+세 번째 빌드(14:2x): 액티비티 재생성 크래시를 고친 매니페스트(`configChanges` 확장, `launchMode="singleTask"`, issues/02 "4.")를 넣었다. 서명 인증서는 같다.
+두 번째 빌드(12:52, APK `25792ab4…86df`, AAB `a1fc308e…51c2`)는 커밋 `47f0a98`(채팅 안내 문구, 접근권한 안내 화면)로 다시 빌드한 것이다. 원스토어에 올리기 전이라 버전은 0.1.6 그대로 두었다.
 `libmain.so`에 새 문구(`permission-notice-v1`, `chat-notice`)가 들어 있는 것을 확인했다. 처음 빌드(12:16, 커밋 `c646437`)의 해시는 APK `c7c800a6…0da`, AAB `0b2ef3e4…83f`였고 그 파일은 덮어썼다.
 
 - `apksigner verify`: v2·v3 통과, 서명자 `CN=Duse Live`. `jarsigner -verify` AAB: jar verified

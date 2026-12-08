@@ -11,6 +11,7 @@
 #   - versionCode: Cargo.toml 버전에서 만든다 (0.1.6 → 106, 1.2.3 → 10203). 스토어는 이 값이 커져야 업데이트로 받는다
 #   - 아이콘: icons/android/res (icons/make-icons.sh)
 #   - 뒤로 가기: scripts/android/MainActivity.kt (src/components/android_back.rs와 짝)
+#   - 액티비티를 다시 만들지 않게: 매니페스트의 configChanges를 넓히고 launchMode를 singleTask로
 #
 # 필요한 것 (.scratch/android-store/issues/01-android-build-env.md):
 #   Android SDK(platforms;android-36, build-tools;36.1.0), NDK 29, JDK 17 이상,
@@ -94,6 +95,19 @@ cp -R icons/android/res/. "$res/"
 
 # 뒤로 가기를 앱 안의 이전 화면으로 보내는 액티비티 (scripts/android/MainActivity.kt)
 cp scripts/android/MainActivity.kt "$project/app/src/main/kotlin/dev/dioxus/main/MainActivity.kt"
+
+# 액티비티가 다시 만들어지지 않게 한다 (.scratch/android-store/issues/02 "4.").
+# dx/wry 앱은 액티비티를 없애면 렌더 스레드가 "destroyed mutex"로 죽고, 한 프로세스에 액티비티를 하나 더 만들면
+# Rust 쪽 Android 컨텍스트를 두 번 등록하려다 abort한다. 그래서
+#   - 설정 변경(글자 크기, 표시 크기, 언어, 다크 모드, 창 크기 등)은 액티비티를 다시 만들지 않고 그대로 받는다
+#   - 아이콘·딥링크·다른 앱 등 어디서 열어도 액티비티는 하나만 둔다 (singleTask)
+manifest="$project/app/src/main/AndroidManifest.xml"
+config_changes="orientation|screenLayout|screenSize|smallestScreenSize|keyboardHidden|keyboard|navigation|touchscreen|fontScale|fontWeightAdjustment|density|uiMode|locale|layoutDirection|colorMode|mcc|mnc|grammaticalGender"
+sed -i '' -E "s/android:configChanges=\"[^\"]*\"/android:configChanges=\"$config_changes\"/" "$manifest"
+grep -q 'android:launchMode=' "$manifest" ||
+  sed -i '' 's/android:name="dev.dioxus.main.MainActivity"/& android:launchMode="singleTask"/' "$manifest"
+grep -q "android:configChanges=\"$config_changes\"" "$manifest" && grep -q 'android:launchMode="singleTask"' "$manifest" ||
+  { echo "매니페스트의 액티비티 설정을 바꾸지 못했습니다" >&2; exit 1; }
 
 cd "$project"
 # dx가 먼저 돌린 Gradle의 증분 리소스 병합 상태가 지운 아이콘 파일을 기억해 링크가 실패하므로 처음부터 다시 만든다
