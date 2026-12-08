@@ -37,7 +37,7 @@ Google Play는 등록비(US$25, 한 번)보다 **새 개인 계정의 비공개 
 
 ## 지금 Android 상태 (2026-12-08)
 
-- 코드: Dioxus 0.7.10. 같은 코드로 Android를 빌드할 수 있게 되어 있다(`app/README.md`). 패키지 ID `com.webbroadcast.app`, 버전 0.1.6.
+- 코드: Dioxus 0.7.10. 같은 코드로 Android를 빌드할 수 있게 되어 있다(`app/README.md`). 패키지 ID `dev.duse.live.app`(2026-12-08 `com.webbroadcast.app`에서 바꿈. 서비스 주소 live.duse.dev를 뒤집은 것), 버전 0.1.6.
 - **한 번도 Android에서 실행해 보지 않았다.** README의 "Android는 확인하지 않았다" 항목:
   - 아이콘이 dx 기본 아이콘이다(dx가 Android 빌드에 아이콘을 넣지 않음).
   - 카메라·마이크 권한(`Dioxus.toml`의 `[permissions]` → 매니페스트)과 방송하기

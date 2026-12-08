@@ -17,7 +17,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
-typealias BuildConfig = com.webbroadcast.app.BuildConfig
+typealias BuildConfig = dev.duse.live.app.BuildConfig
 
 class MainActivity : WryActivity() {
     private var webView: WebView? = null

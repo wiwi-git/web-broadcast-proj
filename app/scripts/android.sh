@@ -119,7 +119,7 @@ if [ "$mode" = debug ]; then
   adb="$ANDROID_HOME/platform-tools/adb"
   if [ "$("$adb" devices | grep -c -w device)" -gt 0 ]; then
     "$adb" install -r "$apk"
-    "$adb" shell am start -n com.webbroadcast.app/dev.dioxus.main.MainActivity
+    "$adb" shell am start -n dev.duse.live.app/dev.dioxus.main.MainActivity
   else
     echo "연결된 에뮬레이터·폰이 없어 설치하지 않았습니다."
   fi

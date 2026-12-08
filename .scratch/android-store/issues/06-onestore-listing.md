@@ -28,7 +28,7 @@ MS Store 때 자료(store-submission 17, 25)를 Android에 맞게 고쳤다. 바
 ### 기본 정보
 
 - 앱 이름: `Duse Live`
-- 패키지 이름: `com.webbroadcast.app` (바꿀 수 없다. 사용자에게는 보이지 않는다)
+- 패키지 이름: `dev.duse.live.app` (올린 뒤에는 바꿀 수 없다. 사용자에게는 보이지 않는다. 12-08에 `com.webbroadcast.app`에서 바꿈)
 - 버전: 0.1.6 (versionCode 106)
 - 가격: 무료, 인앱결제 없음 (앱에서 후원을 숨겼다)
 - 카테고리: 콘솔 목록에서 고른다. 후보는 소셜·커뮤니케이션 계열, 없으면 엔터테인먼트 (MS Store는 소셜)

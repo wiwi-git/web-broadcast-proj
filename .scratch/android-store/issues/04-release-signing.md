@@ -43,7 +43,7 @@ Blocked by: 01
 
 - `apksigner verify`: v2·v3 서명 통과 (minSdk 24라 v1은 필요 없음)
 - `jarsigner -verify` AAB 통과
-- `aapt2 dump badging`: `com.webbroadcast.app`, versionCode 106, versionName 0.1.6, minSdk 24, targetSdk 36, 이름 `Duse Live`, 권한 INTERNET·CAMERA·RECORD_AUDIO, 네이티브 `arm64-v8a`
+- `aapt2 dump badging`: `com.webbroadcast.app`(처음 빌드. 지금은 `dev.duse.live.app`, 아래 네 번째 빌드), versionCode 106, versionName 0.1.6, minSdk 24, targetSdk 36, 이름 `Duse Live`, 권한 INTERNET·CAMERA·RECORD_AUDIO, 네이티브 `arm64-v8a`
 - `zipalign -c -P 16`: 16KB 정렬 통과. `libmain.so`의 LOAD 정렬 `0x4000`
 - 크기: AAB 약 12.5MB, APK 약 12.2MB (디버그 APK는 약 90MB)
 - 릴리스 APK(R8 축소 켬)를 API 34·36 에뮬레이터에 설치해 실행, 동영상 재생, 뒤로 가기 확인
@@ -65,10 +65,14 @@ ANDROID_KEYSTORE=~/.android-keys/duse-live-upload.jks app/scripts/android.sh rel
 
 | 파일 | 크기 | SHA-256 |
 |---|---|---|
-| `app/dist/DuseLive-0.1.6.apk` | 12.2MB | `0aa011d79035d34d5ed558f1166492e52b1e775c12f4f024e39f9cc8cc95e4fc` |
-| `app/dist/DuseLive-0.1.6.aab` | 12.5MB | `5d3ec8587460fa50e2115fd196d820011f6c74a9efbc15e638e984b1cc2399ee` |
+| `app/dist/DuseLive-0.1.6.apk` | 12.2MB | `c905d20d3ee095563146283153668a5d4c919c2b351be2793018b69e26dc9e10` |
+| `app/dist/DuseLive-0.1.6.aab` | 12.5MB | `a14ff447a3edcd1fd49935ec3801f2ca8f7817552defb59d31761e51011d54f5` |
 
-세 번째 빌드(14:2x): 액티비티 재생성 크래시를 고친 매니페스트(`configChanges` 확장, `launchMode="singleTask"`, issues/02 "4.")를 넣었다. 서명 인증서는 같다.
+네 번째 빌드: **패키지 이름을 `dev.duse.live.app`으로 바꿨다**(`Dioxus.toml`의 `identifier`). 서비스 주소 live.duse.dev를 뒤집은 것. 원스토어에 올리기 전이라 바꿀 수 있었다. 서명 인증서, versionCode 106, targetSdk 36, 16KB 정렬은 같다. 에뮬레이터에 설치해 실행, 크래시 없음.
+- 데스크톱·iOS의 데이터 폴더 이름은 `com.webbroadcast.app` 그대로 둔다(바꾸면 이미 설치한 Windows·Mac 앱의 로그인이 풀린다). Android만 경로가 패키지 이름을 따라 `/data/data/dev.duse.live.app/files`다(`app/src/storage.rs`).
+- Windows Store 앱의 패키지 이름은 Partner Center가 정한 `8458D277.DuseLive`라서 상관없다. 딥링크 스킴 `webbroadcast://`도 그대로다.
+
+세 번째 빌드(14:2x, APK `0aa011d7…e4fc`, AAB `5d3ec858…99ee`, 옛 패키지): 액티비티 재생성 크래시를 고친 매니페스트(`configChanges` 확장, `launchMode="singleTask"`, issues/02 "4.")를 넣었다. 서명 인증서는 같다.
 두 번째 빌드(12:52, APK `25792ab4…86df`, AAB `a1fc308e…51c2`)는 커밋 `47f0a98`(채팅 안내 문구, 접근권한 안내 화면)로 다시 빌드한 것이다. 원스토어에 올리기 전이라 버전은 0.1.6 그대로 두었다.
 `libmain.so`에 새 문구(`permission-notice-v1`, `chat-notice`)가 들어 있는 것을 확인했다. 처음 빌드(12:16, 커밋 `c646437`)의 해시는 APK `c7c800a6…0da`, AAB `0b2ef3e4…83f`였고 그 파일은 덮어썼다.
 

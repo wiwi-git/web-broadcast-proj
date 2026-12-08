@@ -17,7 +17,7 @@ dx bundle --platform <...> --release # 배포용 패키지 (데스크톱·모바
 dx bundle --platform web --release --profile web-release # 웹 배포용 패키지 (크기를 줄인 설정, Cargo.toml 참고)
 ```
 
-아이폰 실기기에 설치하려면 Xcode에서 Bundle Identifier `com.webbroadcast.app`으로 빈 앱을 한 번 실행해
+아이폰 실기기에 설치하려면 Xcode에서 Bundle Identifier `dev.duse.live.app`으로 빈 앱을 한 번 실행해
 프로비저닝 프로파일을 만든 뒤 아래 스크립트를 씁니다. Mac의 Wi-Fi 주소를 서버 주소로 넣어 빌드하고,
 아이콘을 넣어 다시 서명한 뒤 설치·실행합니다 (`.scratch/device-testing/issues/04-ios-app-on-real-iphone.md` 참고).
 

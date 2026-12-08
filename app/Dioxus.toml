@@ -2,7 +2,9 @@
 name = "web-broadcast-app"
 
 [bundle]
-identifier = "com.webbroadcast.app"
+# Android 패키지 이름·iOS 번들 ID. 서비스 주소 live.duse.dev를 뒤집은 것이다. 원스토어·Play에 올린 뒤에는 바꿀 수 없다.
+# Windows Store 앱의 패키지 이름은 Partner Center가 정한 값(msix/AppxManifest.xml의 Identity)이라 이것과 상관없다.
+identifier = "dev.duse.live.app"
 publisher = "Duse Live"
 # 로고 원본(icons/logo.svg)으로 만든 아이콘 (icons/make-icons.sh). 배포 패키지(dx bundle)에서 macOS는 .icns를, Windows는 .ico를 쓴다.
 # 개발 빌드(dx build)와 iOS·Android 빌드에는 dx(0.7)가 아이콘을 넣지 않는다.

@@ -41,6 +41,8 @@ Web Broadcast 시리즈의 다음 편(⑨ 예정)이다. ⑧(Microsoft Store 편
 | 12-08 | 고친 코드로 서명한 0.1.6을 다시 빌드(같은 키, versionCode 106). 올리기 전이라 버전은 그대로 | issues/04 |
 | 12-08 | 릴리스 0.1.6 통합 테스트(에뮬레이터, 로그인 없이): 대부분 통과. **글자 크기를 바꾸거나 다른 경로로 연 뒤 아이콘을 누르면 앱이 죽는 문제**를 찾음(dx 템플릿 한계) | issues/02 "릴리스 0.1.6 통합 테스트", "4." |
 | 12-08 | 매니페스트를 고쳐(`configChanges` 확장, `singleTask`) 재생성 크래시 해결, 서명한 0.1.6 세 번째 빌드로 다시 통합 확인 | issues/02 "4.", issues/04 |
+| 12-08 | 원스토어엔 테스터 배포가 없어 Firebase App Distribution으로: 프로젝트 `duse-live` 만들고 서명한 0.1.6을 올려 본인에게 초대. 원스토어엔 Apple의 "기능 부족" 같은 심사 항목이 없다(앱기능 > 완성도만) | issues/05 |
+| 12-08 | 패키지 이름을 `com.webbroadcast.app` → `dev.duse.live.app`(주소 live.duse.dev를 뒤집음). 스토어에 올리면 못 바꾸므로 지금. Windows는 Partner Center가 정한 `8458D277.DuseLive`라 상관없음. 다시 빌드해 Firebase에 새 앱으로 올림 | issues/04, 05 |
 | (예정) | 실기기 확인(05) → 원스토어 가입·등록(06) → 검증 요청·결과(07) → 다운로드 페이지 | issues/05~07 |
 
 ## 요구 조건 요약 (체크표에서 옮김, 2026-12-08)
@@ -79,7 +81,9 @@ Web Broadcast 시리즈의 다음 편(⑨ 예정)이다. ⑧(Microsoft Store 편
 | 9 | 고치기 | 채팅 안내 문구(댓글 제목 바로 아래, 늘 보임), 권한 안내 → Android 권한 창 두 개 → 거부해도 "허용해 주세요"만 뜨고 앱은 그대로. ⚠️ 두 줄이 ✅로 바뀌는 표 | `shots/14~17`, onestore-requirements.md U1·R4 |
 | 10 | 실기기·가입·제출 | 폰에서 방송하기, ONEconsole 가입(판매자 정보 공개 주의), 등록 정보, 검증 참고사항 | issues/05~07 (예정) |
 | 11 | 결과 | 검증 승인 또는 반려 결과서 → 고친 것. 다운로드 페이지에 Android 추가 | issues/07 (예정) |
-| 12 | 다음 | 같은 키·빌드로 Google Play 비공개 테스트 | spec.md |
+| 7b | 패키지 이름 | 스토어마다 "앱의 이름표"가 다르다: Windows는 Store가 정해 줌(`8458D277.DuseLive`), Android는 내가 정하고 한 번 올리면 영원(`dev.duse.live.app` = 주소 뒤집기). 올리기 직전에 바꾼 이야기 | issues/04 "네 번째 빌드" |
+| 10a | 테스터에게 먼저 | iOS TestFlight와 비교: 원스토어엔 없음 → Firebase App Distribution. 같은 서명 APK를 그대로 올림 | issues/05 |
+| 12 | 다음 | 같은 키·빌드로 Google Play 비공개 테스트, Firebase로 푸시 알림 | spec.md |
 
 ## 캡처 목록
 
@@ -106,6 +110,7 @@ Web Broadcast 시리즈의 다음 편(⑨ 예정)이다. ⑧(Microsoft Store 편
 - [ ] 글자 크기를 바꾸면 앱이 꺼지는 장면과 고친 뒤 (화면 녹화) — 커밋 `0fa7b48` 이전 코드 vs 이후
 - [ ] 터미널: `dx build --platform android` 성공, `apksigner verify` 결과
 - [ ] 원스토어 개발자 문서의 가이드라인 페이지(채팅 안내 조항)
+- [ ] Firebase 콘솔 App Distribution 릴리스 화면, 폰의 초대 메일·App Tester 설치 화면
 - [ ] 실기기: 방송하기 권한 창, 송출 (05)
 - [ ] ONEconsole: 등록 화면, 바이너리 업로드 결과(서명·Android 개발자 인증), 검증 요청, 결과 (06·07). 판매자 실명·주소는 가린다
 - [ ] 원스토어 앱/웹의 Duse Live 상세 페이지 (승인 뒤)
@@ -129,6 +134,7 @@ Web Broadcast 시리즈의 다음 편(⑨ 예정)이다. ⑧(Microsoft Store 편
 | 5b | 글자 크기 변경 → `destroyed mutex` SIGABRT, 명시적 인텐트 뒤 아이콘 → `ndk-context` `previous.is_none()` abort. 고친 뒤 7가지 경우 크래시 로그 0 | issues/02 "4." (에뮬레이터 Android 14) |
 | 7 | APK 12.2MB, AAB 12.5MB, 디버그 APK 약 90MB, versionCode 106 | issues/04 |
 | 7 | 원스토어: AAB로 올리면 APK로 못 돌아감, AAB는 원스토어 앱 서명 필요 | issues/04, 원스토어 문서 바이너리 |
+| 10a | 원스토어 심사의 앱 기능 요구는 "완성도"(주요 기능 정상, 불편 없음, 다른 마켓 유도 금지)와 광고뿐. 베타게임존은 게임만 | 원스토어 가이드라인 앱기능, 베타·인디게임존 FAQ |
 | 8 | 원스토어 요구 조건 각 줄 | onestore-requirements.md "출처" 열 |
 | 9 | Android 매니페스트의 위험 권한은 CAMERA, RECORD_AUDIO 둘뿐(INTERNET은 일반 권한) | 생성된 AndroidManifest.xml |
 | 9 | 권한 안내 → "다음" → 카메라·마이크 권한 창 차례로, 거부해도 앱 유지 | 에뮬레이터(Android 14), shots/15~17. 로그인 검사를 잠시 뺀 빌드로 찍었다 |
@@ -156,3 +162,5 @@ Web Broadcast 시리즈의 다음 편(⑨ 예정)이다. ⑧(Microsoft Store 편
 - 2026-12-08: 고친 코드로 릴리스 0.1.6 다시 빌드
 - 2026-12-08: 릴리스 통합 테스트 결과, 액티비티 재생성 크래시 발견
 - 2026-12-08: 재생성 크래시 고침, 릴리스 세 번째 빌드
+- 2026-12-08: Firebase App Distribution으로 0.1.6 테스터 배포, 원스토어 기능 요구 확인
+- 2026-12-08: 패키지 이름 dev.duse.live.app으로 변경

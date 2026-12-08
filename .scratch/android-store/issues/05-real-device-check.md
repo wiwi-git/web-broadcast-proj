@@ -25,8 +25,24 @@ Blocked by: 02, 04
 2. 맥에서 `~/Library/Android/sdk/platform-tools/adb devices`로 폰이 보이는지 확인한다(폰에 뜨는 "USB 디버깅 허용"을 누른다)
 3. 디버그 빌드: `app/scripts/android.sh` (연결된 폰에 바로 설치·실행. 에뮬레이터가 켜져 있으면 끄고 한다)
    릴리스 빌드: `app/scripts/android.sh release` 뒤 `adb install -r app/dist/DuseLive-0.1.6.apk`
-   디버그와 릴리스는 서명이 달라서 바꿔 설치하려면 먼저 `adb uninstall com.webbroadcast.app` (앱 데이터가 지워진다)
+   디버그와 릴리스는 서명이 달라서 바꿔 설치하려면 먼저 `adb uninstall dev.duse.live.app` (앱 데이터가 지워진다)
 4. 로그 보기: `adb logcat | grep -E "RustStdoutStderr|chromium|FATAL"`
+
+### USB 없이 폰에 받기: Firebase App Distribution (2026-12-08)
+
+원스토어에는 TestFlight 같은 테스터 배포가 없다(베타게임존은 게임만, 테스트 ID는 인앱결제 시험용). 그래서 Google의 Firebase App Distribution을 쓴다. 푸시 알림을 넣을 때도 같은 Firebase 프로젝트를 쓴다.
+
+- Firebase 프로젝트: `duse-live` (표시 이름 Duse Live), 콘솔 <https://console.firebase.google.com/project/duse-live/appdistribution>
+- Android 앱: 패키지 `dev.duse.live.app`, App ID `1:839503199129:android:ff976c6fea18f922547108`, 업로드 키 SHA-256 지문 등록함
+- 올린 릴리스: 0.1.6 (106), 서명한 APK(SHA-256 `c905d20d…9e10`, `app/dist`의 네 번째 빌드와 같다). 테스터는 아직 사용자 본인 한 명
+- 옛 패키지 `com.webbroadcast.app`으로 먼저 등록한 앱(App ID `…:5149a4b7c4f93563547108`)은 사용자 요청으로 12-08에 콘솔에서 삭제했다(30일 뒤 영구 삭제, 그 전에는 되살릴 수 있다). 폰에 그 앱을 설치했다면 따로 지워야 한다
+- 다음 버전 올리기:
+
+  ```bash
+  firebase appdistribution:distribute app/dist/DuseLive-<버전>.apk --app 1:839503199129:android:ff976c6fea18f922547108 --project duse-live --release-notes "..." --testers "<이메일>"
+  ```
+- 폰에서: 초대 메일 → Firebase App Tester로 설치(출처를 알 수 없는 앱 설치 허용 필요). 원스토어판과 같은 키로 서명했으므로 나중에 원스토어판으로 업데이트될 것으로 보지만 확인하지 않았다
+- 확인하지 못한 것: 초대 메일이 왔는지, 폰에 설치되는지
 
 지금 빌드는 arm64-v8a만 넣었다. 2017년 이전의 32비트 전용 폰에는 설치되지 않는다.
 
