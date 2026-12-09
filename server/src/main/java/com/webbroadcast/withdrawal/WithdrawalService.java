@@ -8,9 +8,12 @@ import org.springframework.session.Session;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.webbroadcast.block.BlockService;
 import com.webbroadcast.broadcast.BroadcastService;
 import com.webbroadcast.comment.CommentService;
 import com.webbroadcast.donation.DonationService;
+import com.webbroadcast.follow.FollowService;
+import com.webbroadcast.push.PushService;
 import com.webbroadcast.report.ReportService;
 import com.webbroadcast.user.User;
 import com.webbroadcast.user.UserService;
@@ -28,19 +31,26 @@ public class WithdrawalService {
 	private final CommentService commentService;
 	private final DonationService donationService;
 	private final ReportService reportService;
+	private final FollowService followService;
+	private final PushService pushService;
 	private final BroadcastService broadcastService;
 	private final VideoService videoService;
+	private final BlockService blockService;
 	private final ObjectProvider<FindByIndexNameSessionRepository<? extends Session>> sessions;
 
 	WithdrawalService(UserService userService, CommentService commentService, DonationService donationService,
-			ReportService reportService, BroadcastService broadcastService, VideoService videoService,
+			ReportService reportService, FollowService followService, PushService pushService,
+			BroadcastService broadcastService, VideoService videoService, BlockService blockService,
 			ObjectProvider<FindByIndexNameSessionRepository<? extends Session>> sessions) {
 		this.userService = userService;
 		this.commentService = commentService;
 		this.donationService = donationService;
 		this.reportService = reportService;
+		this.followService = followService;
+		this.pushService = pushService;
 		this.broadcastService = broadcastService;
 		this.videoService = videoService;
+		this.blockService = blockService;
 		this.sessions = sessions;
 	}
 
@@ -59,6 +69,9 @@ public class WithdrawalService {
 		commentService.deleteAllWrittenBy(userId);
 		donationService.deleteAllOf(userId);
 		reportService.forget(userId);
+		followService.forget(userId);
+		pushService.forget(userId);
+		blockService.forget(userId);
 		broadcastService.deleteAllOwnedBy(userId);
 		videoService.deleteAllOwnedBy(userId);
 		userService.delete(userId);

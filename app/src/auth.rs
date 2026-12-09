@@ -32,6 +32,9 @@ impl Auth {
     }
 
     pub async fn log_out(&mut self) -> api::ApiResult<()> {
+        // 이 기기로 앞 회원의 방송 시작 알림이 오지 않게 한다
+        #[cfg(target_os = "ios")]
+        crate::push::unregister().await;
         api::log_out().await?;
         self.set(None);
         Ok(())

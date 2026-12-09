@@ -10,6 +10,8 @@ mod config;
 #[cfg(target_os = "ios")]
 mod ios;
 mod pages;
+#[cfg(target_os = "ios")]
+mod push;
 mod route;
 mod storage;
 mod time;

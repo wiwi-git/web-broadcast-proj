@@ -1,6 +1,15 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
-import { changePassword, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, resendVerification } from '../api.ts'
+import {
+  changePassword,
+  channelPath,
+  fetchBlocks,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  resendVerification,
+  unblockUser,
+  type BlockedUser,
+} from '../api.ts'
 import { loginPath, useAuth } from '../auth/useAuth.ts'
 import { CONTACT_EMAIL } from '../legal.ts'
 
@@ -65,6 +74,8 @@ export default function AccountPage() {
       {!me.emailVerified && <ResendVerification />}
 
       <ChangePasswordForm />
+
+      <BlockedUsers />
 
       <section className="withdraw-box">
         <h2>회원 탈퇴</h2>
@@ -220,6 +231,66 @@ function ChangePasswordForm() {
           {busy ? '바꾸는 중…' : '비밀번호 바꾸기'}
         </button>
       </form>
+    </section>
+  )
+}
+
+/** 내가 차단한 회원. 여기서 차단을 푼다 */
+function BlockedUsers() {
+  const [blocks, setBlocks] = useState<BlockedUser[] | null>(null)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    fetchBlocks()
+      .then((data) => {
+        if (!cancelled) setBlocks(data)
+      })
+      .catch((e: Error) => {
+        if (!cancelled) setError(e.message)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  async function handleUnblock(userId: string) {
+    setBusyId(userId)
+    setError(null)
+    try {
+      await unblockUser(userId)
+      setBlocks((current) => current!.filter((b) => b.user.id !== userId))
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  return (
+    <section className="account-section">
+      <h2>차단한 회원</h2>
+      <p className="meta">차단한 회원의 방송·동영상·댓글은 보이지 않고, 그 회원은 내 방송과 동영상에 댓글을 쓸 수 없습니다.</p>
+      {blocks?.length === 0 && <p className="meta">차단한 회원이 없습니다.</p>}
+      {blocks && blocks.length > 0 && (
+        <ul className="blocked-list">
+          {blocks.map((b) => (
+            <li key={b.user.id} className="blocked-item">
+              <Link to={channelPath(b.user.nickname)}>{b.user.nickname}</Link>
+              <button
+                type="button"
+                className="button small"
+                disabled={busyId === b.user.id}
+                onClick={() => handleUnblock(b.user.id)}
+              >
+                차단 해제
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {error && <p className="hint error">{error}</p>}
     </section>
   )
 }

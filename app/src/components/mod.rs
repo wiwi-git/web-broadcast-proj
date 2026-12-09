@@ -2,6 +2,7 @@
 
 #[cfg(target_os = "android")]
 mod android_back;
+mod block;
 mod comments;
 mod confirm_button;
 mod content_cards;
@@ -20,6 +21,7 @@ mod webview_file;
 
 #[cfg(target_os = "android")]
 pub use android_back::AndroidBack;
+pub use block::BlockButton;
 pub use comments::VideoComments;
 pub use confirm_button::ConfirmButton;
 pub use content_cards::{BroadcastCard, ChannelLink, VideoCard};

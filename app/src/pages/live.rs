@@ -9,7 +9,7 @@ use crate::api::{
 };
 use crate::auth::{RequireLogin, VerifiedOnly, use_auth};
 use crate::components::{
-    BroadcastCard, BroadcastDonations, ChannelLink, ConfirmButton, DonationAlert, HlsPlayer, LiveComments, LoadError, LoadFailure, PermissionNotice, ReportButton, ShareButton,
+    BlockButton, BroadcastCard, BroadcastDonations, ChannelLink, ConfirmButton, DonationAlert, HlsPlayer, LiveComments, LoadError, LoadFailure, PermissionNotice, ReportButton, ShareButton,
     SimulcastPicker, SimulcastStatusLine, use_broadcast_donations,
 };
 use crate::config;
@@ -139,6 +139,7 @@ fn use_elapsed(since: Option<String>) -> String {
 #[component]
 pub fn LiveWatch(id: String) -> Element {
     let auth = use_auth();
+    let navigator = use_navigator();
     let (polled, error, retry) = use_broadcast(Some(id.clone()));
     // Owner가 방금 바꾼 제목을 다음 조회 전까지 보여 준다
     let mut renamed = use_signal(|| None::<BroadcastInfo>);
@@ -217,6 +218,13 @@ pub fn LiveWatch(id: String) -> Element {
                         target_type: ReportTargetType::Broadcast,
                         target_id: broadcast.id.clone(),
                         owner_id: broadcast.owner.id.clone(),
+                    }
+                    BlockButton {
+                        user_id: broadcast.owner.id.clone(),
+                        nickname: broadcast.owner.nickname.clone(),
+                        on_blocked: move |_| {
+                            navigator.replace(Route::LiveList {});
+                        },
                     }
                 }
 
@@ -340,7 +348,12 @@ fn OwnerControls(broadcast: BroadcastInfo, on_renamed: EventHandler<BroadcastInf
                     ConfirmButton {
                         class: "button small danger",
                         disabled: busy(),
-                        message: "방송을 삭제할까요? 댓글도 함께 삭제되며 되돌릴 수 없습니다. 받은 후원 기록은 남습니다.",
+                        // iOS는 후원을 보이지 않으므로 후원 기록도 말하지 않는다 (config::SHOW_DONATION_ALERTS)
+                        message: if config::SHOW_DONATION_ALERTS {
+                            "방송을 삭제할까요? 댓글도 함께 삭제되며 되돌릴 수 없습니다. 받은 후원 기록은 남습니다."
+                        } else {
+                            "방송을 삭제할까요? 댓글도 함께 삭제되며 되돌릴 수 없습니다."
+                        },
                         confirm_label: "삭제",
                         on_confirm: delete,
                         "삭제"

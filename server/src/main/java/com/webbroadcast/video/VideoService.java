@@ -20,6 +20,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.webbroadcast.media.MediaInfo;
 import com.webbroadcast.media.MediaInspector;
+import com.webbroadcast.moderation.Profanity;
 import com.webbroadcast.storage.VideoStorage;
 import com.webbroadcast.user.NotOwnerException;
 import com.webbroadcast.user.User;
@@ -192,10 +193,9 @@ public class VideoService {
 		return video;
 	}
 
-	/** 공개된 Video만, 최신순으로. */
-	public Page<Video> listPublished(int page) {
-		return repository.findByStatusAndHiddenAtIsNullOrderByCreatedAtDesc(VideoStatus.PUBLISHED,
-				PageRequest.of(Math.max(page, 0), PAGE_SIZE));
+	/** 공개된 Video만, 최신순으로. viewerId(없으면 null)가 차단한 User의 Video는 빠진다. */
+	public Page<Video> listPublished(int page, UUID viewerId) {
+		return repository.findVisible(VideoStatus.PUBLISHED, viewerId, PageRequest.of(Math.max(page, 0), PAGE_SIZE));
 	}
 
 	/** 그 User의 Channel에 보일 Video. 공개된 것만, 최신순으로 */
@@ -212,6 +212,9 @@ public class VideoService {
 		if (title.length() > Video.TITLE_MAX_LENGTH) {
 			throw new InvalidUploadException("제목은 " + Video.TITLE_MAX_LENGTH + "자 이하여야 합니다.");
 		}
+		if (Profanity.contains(title)) {
+			throw new InvalidUploadException(Profanity.MESSAGE);
+		}
 		return title;
 	}
 
@@ -219,6 +222,9 @@ public class VideoService {
 		String description = rawDescription == null || rawDescription.isBlank() ? null : rawDescription.strip();
 		if (description != null && description.length() > Video.DESCRIPTION_MAX_LENGTH) {
 			throw new InvalidUploadException("설명은 " + Video.DESCRIPTION_MAX_LENGTH + "자 이하여야 합니다.");
+		}
+		if (Profanity.contains(description)) {
+			throw new InvalidUploadException(Profanity.MESSAGE);
 		}
 		return description;
 	}

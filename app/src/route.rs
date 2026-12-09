@@ -48,15 +48,29 @@ impl Route {
     pub fn login_then(self) -> Route {
         Route::Login { next: self.to_string() }
     }
+
+    /// 후원하기·후원 내역·결제 결과 화면
+    pub fn is_donation(&self) -> bool {
+        matches!(
+            self,
+            Route::Donate { .. } | Route::Donations { .. } | Route::DonationSuccess { .. } | Route::DonationFail { .. }
+        )
+    }
 }
 
 /// 로그인 뒤 돌아갈 주소. 이 앱의 경로만 받고, 알 수 없으면 첫 화면으로 보낸다.
+/// 앱에서 후원을 숨겼으면(config::SHOW_DONATIONS) 후원 화면 주소도 첫 화면으로 보낸다 (App Store 3.1.1)
 pub fn safe_next(next: &str) -> Route {
-    if next.starts_with('/') && !next.starts_with("//") {
+    parse_next(next, crate::config::SHOW_DONATIONS)
+}
+
+fn parse_next(next: &str, show_donations: bool) -> Route {
+    let route = if next.starts_with('/') && !next.starts_with("//") {
         next.parse().unwrap_or(Route::LiveList {})
     } else {
         Route::LiveList {}
-    }
+    };
+    if !show_donations && route.is_donation() { Route::LiveList {} } else { route }
 }
 
 /// 딥링크(`webbroadcast://live/{id}`, `webbroadcast://donations?tab=received`)를 앱 화면 주소로 바꾼다.
@@ -107,12 +121,24 @@ mod tests {
 
     #[test]
     fn maps_app_links_to_routes() {
-        assert_eq!(app_link_route("webbroadcast://donations"), Route::Donations { tab: String::new() });
-        assert_eq!(app_link_route("webbroadcast://donations?tab=received"), Route::Donations { tab: "received".to_owned() });
+        // 앱은 후원을 숨기므로 후원 내역 딥링크는 첫 화면으로 간다 (config::SHOW_DONATIONS)
+        assert!(!crate::config::SHOW_DONATIONS);
+        assert_eq!(app_link_route("webbroadcast://donations"), Route::LiveList {});
+        assert_eq!(app_link_route("webbroadcast://donations?tab=received"), Route::LiveList {});
         // 결제를 마치면 후원한 방송 화면으로 돌아온다
         assert_eq!(app_link_route("webbroadcast://live/abc-123"), Route::LiveWatch { id: "abc-123".to_owned() });
         assert_eq!(app_link_route("https://example.com/donations"), Route::LiveList {});
         assert_eq!(app_link_route("webbroadcast:////evil.example"), Route::LiveList {});
+    }
+
+    #[test]
+    fn donation_routes_are_hidden_unless_donations_are_shown() {
+        for path in ["/donations", "/donations?tab=received", "/live/abc/donate", "/donations/success?orderId=1", "/donations/fail?code=X"] {
+            assert_eq!(parse_next(path, false), Route::LiveList {}, "{path}");
+            assert!(parse_next(path, true).is_donation(), "{path}");
+        }
+        assert_eq!(parse_next("/live/abc", false), Route::LiveWatch { id: "abc".to_owned() });
+        assert_eq!(safe_next("/donations"), Route::LiveList {});
     }
 
     #[test]

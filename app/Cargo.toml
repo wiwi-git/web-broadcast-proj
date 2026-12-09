@@ -37,6 +37,10 @@ web-sys = { version = "0.3", features = ["HtmlDocument", "File", "FormData", "Pr
 wasm-bindgen = "0.2"
 gloo-timers = { version = "0.3", features = ["futures"] }
 
+# iOS 방송 시작 알림: 알림 권한·처리 콜백에 Objective-C 블록을 넘긴다 (src/push.rs)
+[target.'cfg(target_os = "ios")'.dependencies.block2]
+version = "0.6"
+
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt"] }
 

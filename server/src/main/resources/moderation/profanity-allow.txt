@@ -1,0 +1,8 @@
+# 금칙어를 품었지만 평범한 낱말. 비교 전에 이 낱말들을 지운다. 한 줄에 하나
+시발점
+시발역
+시발택시
+dickens
+shitake
+shiitake
+scunthorpe

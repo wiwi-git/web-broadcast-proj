@@ -10,13 +10,17 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import com.webbroadcast.block.BlockService;
+import com.webbroadcast.block.BlockedByOwnerException;
 import com.webbroadcast.broadcast.BroadcastService;
+import com.webbroadcast.moderation.Profanity;
 import com.webbroadcast.user.NotOwnerException;
 import com.webbroadcast.user.UserService;
 import com.webbroadcast.video.VideoService;
 
 /**
  * 누구나 Comment를 읽을 수 있고, 이메일 인증을 마친 User만 쓸 수 있다. 수정·삭제는 Author만 한다.
+ * Content의 Owner가 차단한 User는 그 Content에 쓸 수 없다.
  */
 @Service
 public class CommentService {
@@ -34,30 +38,32 @@ public class CommentService {
 	private final VideoService videoService;
 	private final BroadcastService broadcastService;
 	private final UserService userService;
+	private final BlockService blockService;
 	private final Clock clock;
 
 	CommentService(CommentRepository repository, VideoService videoService, BroadcastService broadcastService,
-			UserService userService, Clock clock) {
+			UserService userService, BlockService blockService, Clock clock) {
 		this.repository = repository;
 		this.videoService = videoService;
 		this.broadcastService = broadcastService;
 		this.userService = userService;
+		this.blockService = blockService;
 		this.clock = clock;
 	}
 
-	/** 최신순. before에는 이전 응답의 nextCursor를 넘긴다. */
-	public VideoComments listOnVideo(UUID videoId, UUID before) {
+	/** 최신순. before에는 이전 응답의 nextCursor를 넘긴다. viewerId(없으면 null)가 차단한 User의 Comment는 빠진다. */
+	public VideoComments listOnVideo(UUID videoId, UUID before, UUID viewerId) {
 		videoService.get(videoId);
 		Limit limit = Limit.of(VIDEO_PAGE_SIZE + 1);
 		Comment cursor = before == null ? null : repository.findById(before)
 			.filter(c -> videoId.equals(c.getVideoId()))
 			.orElseThrow(() -> new InvalidCommentException("잘못된 댓글 위치입니다."));
 		List<Comment> found = cursor == null
-				? repository.findLatestOnVideo(videoId, limit)
-				: repository.findOnVideoOlderThan(videoId, cursor.getCreatedAt(), cursor.getId(), limit);
+				? repository.findLatestOnVideo(videoId, viewerId, limit)
+				: repository.findOnVideoOlderThan(videoId, viewerId, cursor.getCreatedAt(), cursor.getId(), limit);
 		boolean hasMore = found.size() > VIDEO_PAGE_SIZE;
 		List<Comment> items = hasMore ? found.subList(0, VIDEO_PAGE_SIZE) : found;
-		return new VideoComments(items, hasMore ? items.getLast().getId() : null, repository.countByVideoIdAndHiddenAtIsNull(videoId));
+		return new VideoComments(items, hasMore ? items.getLast().getId() : null, repository.countVisibleOnVideo(videoId, viewerId));
 	}
 
 	/**
@@ -69,21 +75,21 @@ public class CommentService {
 		return repository.findHiddenIdsOnVideo(videoId);
 	}
 
-	/** 최근 Comment들을 오래된 순으로. 화면 아래에 새 Comment가 쌓인다. */
-	public List<Comment> listOnBroadcast(UUID broadcastId) {
+	/** 최근 Comment들을 오래된 순으로. 화면 아래에 새 Comment가 쌓인다. viewerId(없으면 null)가 차단한 User의 Comment는 빠진다. */
+	public List<Comment> listOnBroadcast(UUID broadcastId, UUID viewerId) {
 		broadcastService.get(broadcastId);
-		return repository.findLatestOnBroadcast(broadcastId, Limit.of(BROADCAST_RECENT_LIMIT)).reversed();
+		return repository.findLatestOnBroadcast(broadcastId, viewerId, Limit.of(BROADCAST_RECENT_LIMIT)).reversed();
 	}
 
 	public Comment writeOnVideo(UUID videoId, UUID authorId, String rawBody) {
 		String body = validBody(rawBody);
-		videoService.get(videoId);
+		requireNotBlockedBy(videoService.get(videoId).getOwner().getId(), authorId);
 		return repository.save(Comment.onVideo(videoId, userService.requireVerified(authorId), body, clock.instant()));
 	}
 
 	public Comment writeOnBroadcast(UUID broadcastId, UUID authorId, String rawBody) {
 		String body = validBody(rawBody);
-		broadcastService.get(broadcastId);
+		requireNotBlockedBy(broadcastService.get(broadcastId).getOwner().getId(), authorId);
 		return repository.save(Comment.onBroadcast(broadcastId, userService.requireVerified(authorId), body, clock.instant()));
 	}
 
@@ -132,6 +138,13 @@ public class CommentService {
 		return comment;
 	}
 
+	/** Owner가 Author를 차단했으면 Owner의 Content에 쓸 수 없다 */
+	private void requireNotBlockedBy(UUID ownerId, UUID authorId) {
+		if (blockService.isBlocked(ownerId, authorId)) {
+			throw new BlockedByOwnerException();
+		}
+	}
+
 	private static String validBody(String rawBody) {
 		String body = rawBody == null ? "" : rawBody.strip();
 		if (body.isEmpty()) {
@@ -139,6 +152,9 @@ public class CommentService {
 		}
 		if (body.length() > Comment.BODY_MAX_LENGTH) {
 			throw new InvalidCommentException("댓글은 " + Comment.BODY_MAX_LENGTH + "자 이하여야 합니다.");
+		}
+		if (Profanity.contains(body)) {
+			throw new InvalidCommentException(Profanity.MESSAGE);
 		}
 		return body;
 	}

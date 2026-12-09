@@ -314,6 +314,7 @@ pub fn Account() -> Element {
                 ResendVerification {}
             }
             ChangePasswordForm {}
+            BlockedUsers {}
             section { class: "withdraw-box",
                 h2 { "회원 탈퇴" }
                 if me.admin {
@@ -325,7 +326,9 @@ pub fn Account() -> Element {
                             li { "계정(이메일, 닉네임). 같은 이메일로 다시 가입할 수는 있습니다" }
                             li { "올린 동영상과 영상 파일, 내 방송 기록" }
                             li { "내가 쓴 댓글, 그리고 내 동영상·방송에 다른 사람이 단 댓글" }
-                            li { "보내거나 받은 후원 기록 (상대방의 후원 내역에서도 사라집니다)" }
+                            if config::SHOW_DONATION_ALERTS {
+                                li { "보내거나 받은 후원 기록 (상대방의 후원 내역에서도 사라집니다)" }
+                            }
                             li { "내가 한 신고, 등록한 유튜브 키" }
                             li { "모든 기기의 로그인" }
                         }
@@ -485,6 +488,70 @@ fn ChangePasswordForm() -> Element {
                     disabled: !ready || busy(),
                     if busy() { "바꾸는 중…" } else { "비밀번호 바꾸기" }
                 }
+            }
+        }
+    }
+}
+
+/// 내가 차단한 회원. 여기서 차단을 푼다 (web/src/pages/AccountPage.tsx의 BlockedUsers와 같다)
+#[component]
+fn BlockedUsers() -> Element {
+    let mut blocks = use_resource(|| async { api::fetch_blocks().await });
+    let mut busy_id = use_signal(|| None::<String>);
+    let mut error = use_signal(|| None::<String>);
+
+    let unblock = move |id: String| {
+        spawn(async move {
+            busy_id.set(Some(id.clone()));
+            error.set(None);
+            match api::unblock_user(&id).await {
+                Ok(()) => {
+                    if let Some(Ok(list)) = blocks.write().as_mut() {
+                        list.retain(|b| b.user.id != id);
+                    }
+                }
+                Err(e) => error.set(Some(e.to_string())),
+            }
+            busy_id.set(None);
+        });
+    };
+
+    rsx! {
+        section { class: "account-section",
+            h2 { "차단한 회원" }
+            p { class: "meta", "차단한 회원의 방송·동영상·댓글은 보이지 않고, 그 회원은 내 방송과 동영상에 댓글을 쓸 수 없습니다." }
+            match &*blocks.read() {
+                None => rsx! { p { class: "meta", "불러오는 중…" } },
+                Some(Err(e)) => rsx! {
+                    p { class: "hint error", "{e}" }
+                    button { r#type: "button", class: "button small", onclick: move |_| blocks.restart(), "다시 시도" }
+                },
+                Some(Ok(list)) if list.is_empty() => rsx! { p { class: "meta", "차단한 회원이 없습니다." } },
+                Some(Ok(list)) => rsx! {
+                    ul { class: "blocked-list",
+                        for b in list.clone() {
+                            li { key: "{b.user.id}", class: "blocked-item",
+                                Link {
+                                    to: Route::Channel { handle: api::channel_handle(&b.user.nickname), page: 0 },
+                                    "{b.user.nickname}"
+                                }
+                                button {
+                                    r#type: "button",
+                                    class: "button small",
+                                    disabled: busy_id() == Some(b.user.id.clone()),
+                                    onclick: {
+                                        let id = b.user.id.clone();
+                                        move |_| unblock(id.clone())
+                                    },
+                                    "차단 해제"
+                                }
+                            }
+                        }
+                    }
+                },
+            }
+            if let Some(message) = error() {
+                p { class: "hint error", "{message}" }
             }
         }
     }

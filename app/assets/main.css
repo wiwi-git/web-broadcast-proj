@@ -1204,6 +1204,10 @@ button.danger:hover:not(:disabled) {
 /* 신고 (ReportButton). 열리면 줄 하나를 다 쓴다 */
 
 .report-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
   margin: 4px 0 0;
 }
 
@@ -1215,8 +1219,34 @@ button.danger:hover:not(:disabled) {
   margin-right: 16px;
 }
 
-.comment-actions:has(.report-form) {
+.comment-actions:has(.report-form),
+.comment-actions:has(.block-confirm) {
   flex-basis: 100%;
+  flex-wrap: wrap;
+}
+
+/* 차단 (BlockButton). 확인 문구가 길어 보통 굵기로 쓴다 */
+
+.block-confirm .confirm-message {
+  font-weight: 400;
+}
+
+/* 내 계정의 차단한 회원 목록 */
+
+.blocked-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.blocked-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .report-form {

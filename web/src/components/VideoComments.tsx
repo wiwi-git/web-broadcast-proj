@@ -96,6 +96,10 @@ export default function VideoComments({ videoId }: { videoId: string }) {
                 setItems((current) => current!.filter((c) => c.id !== id))
                 setTotal((n) => n - 1)
               }}
+              onAuthorBlocked={(authorId) => {
+                setItems((current) => current!.filter((c) => c.author.id !== authorId))
+                setTotal((n) => n - items.filter((c) => c.author.id === authorId).length)
+              }}
             />
           ))}
         </ul>
