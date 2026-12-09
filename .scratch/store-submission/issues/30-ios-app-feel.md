@@ -85,7 +85,7 @@ App Store 심사 기준 **4.2(최소 기능)**, 그중 4.2.2 "웹사이트를 �
     - https://developer.apple.com/forums/thread/819235
     - https://developer.apple.com/forums/thread/849984
     - https://code.videolan.org/videolan/vlc/-/merge_requests/7183
-- [ ] 전체 화면으로 재생하다 홈으로 가면 자동으로 PiP가 되는지
+- [x] 전체 화면으로 재생하다 홈으로 가면 자동으로 PiP가 된다 (2026-12-09 TestFlight 0.1.6(1), 사용자 iPhone). 인라인 재생은 자동 PiP가 되지 않는다. 그래도 PiP 버튼은 있으니 그대로 둔다
 - [ ] 라이브(iOS는 WebRTC로 본다)도 PiP가 되는지
 - [ ] 라이브를 보다 앱을 내려도 소리가 이어진다
 - [ ] 방송하기(카메라·마이크)를 켰다 끈 뒤에도 시청 소리가 정상이다 (오디오 세션이 재생용으로 돌아오는지)
