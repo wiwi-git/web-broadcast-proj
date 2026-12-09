@@ -143,3 +143,24 @@ app/scripts/ios-release.sh
   - 알림을 보내는 코드는 #28을 배포해야 운영에 들어간다.
 - [ ] App Store Connect 앱 정보를 채운다: 설명, 키워드, 스크린샷, 개인정보 URL, 연령 등급, 심사용 계정.
 - [ ] #23 → #28 머지와 배포가 끝난 뒤, 서명한 .ipa를 올린다. 올리기는 Transporter 또는 `xcrun altool`로 한다.
+
+## 머지와 운영 배포 (2026-12-09)
+
+- #23(차단)을 squash로 머지했다(81d34c1).
+- live-push에 main을 병합하면서 충돌 8개 파일을 풀었다:
+  - 파일: ChannelController, ChannelResponse, ApiExceptionHandler, WithdrawalService, web api.ts·ChannelPage, app api·channel.
+  - 차단과 팔로우를 함께 살렸다. 차단한 채널에는 "차단 해제"만 보이고, 아니면 팔로우와 차단 버튼이 함께 보인다.
+  - 규칙 하나를 더했다: **차단하면 그 채널 팔로우가 끊긴다**(`BlockService.block` → `FollowService.unfollow`). 차단한 채널의 방송 시작 알림도 더는 오지 않는다. `FollowTest.blockingAChannelUnfollowsIt`로 확인했다.
+  - 확인한 것: 서버 테스트 전체 통과, 웹 `tsc` 통과, 앱 `cargo check`(wasm, iOS) 통과.
+- #28을 squash로 머지했다(6f84727).
+- 배포 전에 운영 DB를 백업했다: VM의 `/opt/web-broadcast/backup-before-v17-20261209-1227.sql.gz`(권한 600).
+- `deploy/k3s/deploy.sh`로 서버 이미지를 배포했다.
+  - server와 worker만 다시 띄웠고, MediaMTX는 다시 띄우지 않았다.
+  - Flyway V15·V16·V17이 성공했다.
+  - server 파드에 `APNS_*` 환경 변수 3개가 들어갔다.
+- 웹 빌드 `index-DDM4SS8C.js`를 `/var/www/live.duse.dev/`에 rsync했다.
+- 운영에서 확인한 것:
+  - health는 UP이다.
+  - `/api/channels/{닉네임}` 응답에 followerCount·following·blocked가 있다.
+  - `/api/follows`는 로그인하지 않으면 401이다.
+- **확인하지 못함**: 실제 iPhone으로 알림을 받는 것. 서명한 빌드를 설치하고 팔로우한 채널이 방송을 시작해야 확인할 수 있다.
