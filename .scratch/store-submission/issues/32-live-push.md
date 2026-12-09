@@ -164,3 +164,13 @@ app/scripts/ios-release.sh
   - `/api/channels/{닉네임}` 응답에 followerCount·following·blocked가 있다.
   - `/api/follows`는 로그인하지 않으면 401이다.
 - **확인하지 못함**: 실제 iPhone으로 알림을 받는 것. 서명한 빌드를 설치하고 팔로우한 채널이 방송을 시작해야 확인할 수 있다.
+
+## 알림 제한 5분 (2026-12-09)
+
+- PR #30을 머지하고 `deploy/k3s/deploy.sh`로 배포했다.
+  - 새 server 파드 2개가 22:58~22:59 KST에 떴다.
+  - health는 UP이고, apns secret은 그대로 있다.
+- 기기 확인(TestFlight 0.1.6(2), 사용자 iPhone):
+  - 앱이 백그라운드에 있을 때 알림이 오고, 누르면 방송 화면이 열린다.
+  - **앱을 완전히 종료한 상태에서도** 알림이 온다.
+  - Firebase 없이 서버가 APNs로 직접 보낸다.
