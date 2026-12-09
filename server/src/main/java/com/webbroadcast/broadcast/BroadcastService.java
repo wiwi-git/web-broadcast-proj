@@ -13,6 +13,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import com.webbroadcast.moderation.Profanity;
 import com.webbroadcast.simulcast.SimulcastService;
 import com.webbroadcast.user.NotOwnerException;
 import com.webbroadcast.user.User;
@@ -208,6 +209,9 @@ public class BroadcastService {
 		}
 		if (title.length() > Broadcast.TITLE_MAX_LENGTH) {
 			throw new InvalidBroadcastException("방송 제목은 " + Broadcast.TITLE_MAX_LENGTH + "자 이하여야 합니다.");
+		}
+		if (Profanity.contains(title)) {
+			throw new InvalidBroadcastException(Profanity.MESSAGE);
 		}
 		return title;
 	}

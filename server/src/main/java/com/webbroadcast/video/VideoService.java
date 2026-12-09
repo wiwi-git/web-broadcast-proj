@@ -20,6 +20,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.webbroadcast.media.MediaInfo;
 import com.webbroadcast.media.MediaInspector;
+import com.webbroadcast.moderation.Profanity;
 import com.webbroadcast.storage.VideoStorage;
 import com.webbroadcast.user.NotOwnerException;
 import com.webbroadcast.user.User;
@@ -212,6 +213,9 @@ public class VideoService {
 		if (title.length() > Video.TITLE_MAX_LENGTH) {
 			throw new InvalidUploadException("제목은 " + Video.TITLE_MAX_LENGTH + "자 이하여야 합니다.");
 		}
+		if (Profanity.contains(title)) {
+			throw new InvalidUploadException(Profanity.MESSAGE);
+		}
 		return title;
 	}
 
@@ -219,6 +223,9 @@ public class VideoService {
 		String description = rawDescription == null || rawDescription.isBlank() ? null : rawDescription.strip();
 		if (description != null && description.length() > Video.DESCRIPTION_MAX_LENGTH) {
 			throw new InvalidUploadException("설명은 " + Video.DESCRIPTION_MAX_LENGTH + "자 이하여야 합니다.");
+		}
+		if (Profanity.contains(description)) {
+			throw new InvalidUploadException(Profanity.MESSAGE);
 		}
 		return description;
 	}
