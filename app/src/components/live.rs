@@ -20,8 +20,10 @@ pub struct BroadcastDonations {
     pub arrived: Signal<VecDeque<PublicDonation>>,
 }
 
-/// broadcast_id가 None이면(아직 방송 전) 아무것도 불러오지 않는다
+/// broadcast_id가 None이면(아직 방송 전) 아무것도 불러오지 않는다.
+/// 후원 알림을 숨기는 플랫폼(config::SHOW_DONATION_ALERTS, iOS)도 불러오지 않아 늘 비어 있다
 pub fn use_broadcast_donations(broadcast_id: Option<String>, active: bool) -> BroadcastDonations {
+    let broadcast_id = broadcast_id.filter(|_| crate::config::SHOW_DONATION_ALERTS);
     let mut donations = use_signal(Vec::<PublicDonation>::new);
     let mut arrived = use_signal(VecDeque::<PublicDonation>::new);
     // 처음 불러오기 전에는 None. 처음 받은 후원은 알림 없이 본 것으로 둔다
@@ -32,8 +34,10 @@ pub fn use_broadcast_donations(broadcast_id: Option<String>, active: bool) -> Br
         loop {
             // 후원 목록은 댓글보다 덜 중요하므로 실패해도 따로 알리지 않고 다음 주기에 다시 시도한다
             if let Ok(list) = api::fetch_broadcast_donations(&broadcast_id).await {
-                let mut known = seen().unwrap_or_default();
-                if seen.read().is_some() {
+                // peek: 읽기만 하고 구독하지 않는다. 구독하면 아래에서 seen을 쓸 때마다
+                // 이 use_resource가 다시 시작되어 요청이 쉬지 않고 나간다
+                let mut known = seen.peek().clone().unwrap_or_default();
+                if seen.peek().is_some() {
                     let fresh: Vec<_> = list.iter().filter(|d| !known.contains(&d.id)).cloned().collect();
                     arrived.write().extend(fresh);
                 }
