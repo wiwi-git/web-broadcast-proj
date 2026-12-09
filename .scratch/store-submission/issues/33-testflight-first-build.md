@@ -62,6 +62,7 @@ API_PRIVATE_KEYS_DIR=$HOME/.duse-secrets xcrun altool --upload-app -t ios \
 
 ## 남은 것
 
-- [ ] TestFlight 처리가 끝났는지 확인한다. 수출 규정은 `ITSAppUsesNonExemptEncryption = false`라서 따로 묻지 않아야 한다.
+- [x] TestFlight 처리가 끝났다. 업로드 2분 뒤 API의 `processingState`가 `VALID`가 되었다. 만료는 90일 뒤다. 수출 규정은 따로 묻지 않았다.
+  - 처리 상태는 App Store Connect API로 확인했다. 키로 ES256 JWT를 만들어 `GET /v1/builds?filter[app]=6845016458`를 보낸다.
 - [ ] 내부 테스터(본인)를 추가하고, iPhone의 TestFlight 앱으로 설치한다.
 - [ ] 기기에서 확인할 것: 30번(탭 바·공유·PiP·백그라운드 소리) 목록, 32번(알림 권한·토큰·알림 수신·알림을 눌러 방송 열기) 목록.
