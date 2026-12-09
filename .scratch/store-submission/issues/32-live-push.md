@@ -25,7 +25,7 @@ Status: 코드 끝. 실제 발송은 Apple Developer 가입 뒤 APNs 키를 넣�
 | 기기 토큰 테이블. 토큰 하나는 마지막 로그인 회원에게만 묶인다. 탈퇴하면 함께 지워진다 | `V17__create_device_token.sql`, `push/DeviceToken` |
 | 등록·해제 API (로그인 필요) | `web/push/PushController` |
 | 방송 시작 이벤트 | `broadcast/BroadcastWentLive`, `BroadcastSync` |
-| 팔로워에게 보내기. Channel마다 10분 안에는 한 번만 보낸다(송출이 끊겼다 다시 시작할 때 알림이 쏟아지지 않게). 방송 동기화를 붙잡지 않도록 가상 스레드에서 보낸다 | `push/PushService` |
+| 팔로워에게 보내기. Channel마다 5분 안에는 한 번만 보낸다(2026-12-09에 10분에서 줄임)(송출이 끊겼다 다시 시작할 때 알림이 쏟아지지 않게). 방송 동기화를 붙잡지 않도록 가상 스레드에서 보낸다 | `push/PushService` |
 | APNs 발송. 410 또는 BadDeviceToken·Unregistered 응답이 오면 토큰을 지운다. 알림은 1시간이 지나면 버려진다(apns-expiration) | `push/ApnsSender` |
 | 설정: `APNS_TEAM_ID`, `APNS_KEY_ID`, `APNS_PRIVATE_KEY`(.p8 내용), `APNS_TOPIC`(기본 dev.duse.live.app), `APNS_PRODUCTION`(기본 true). 키가 없으면 보내지 않는다 | `application.properties`, `ApnsProperties` |
 | 운영 비밀 값 `apns` (선택). VM의 `.env`에 `APNS_TEAM_ID`, `APNS_KEY_ID`, `APNS_P8_FILE`(.p8 경로)를 넣고 `deploy/k3s/secrets.sh` | `k8s/base/server.yaml`, `deploy/env.example` |
@@ -71,7 +71,7 @@ Status: 코드 끝. 실제 발송은 Apple Developer 가입 뒤 APNs 키를 넣�
   - `PushTest` 5개:
     - 로그인과 토큰 형식 확인.
     - 팔로워 기기에만 보내고, 내용이 맞다.
-    - 10분 안에는 다시 보내지 않는다.
+    - 5분 안에는 다시 보내지 않는다(처음엔 10분).
     - 죽은 토큰을 지운다.
     - 기기가 마지막 회원에게 옮겨 가고, 앞 회원의 로그아웃이 지금 주인의 토큰을 지우지 않는다.
     - 알림 JSON 내용.
@@ -88,7 +88,7 @@ Status: 코드 끝. 실제 발송은 Apple Developer 가입 뒤 APNs 키를 넣�
 - [ ] 앱을 보고 있을 때도 배너가 뜬다
 - [ ] 알림을 누르면 그 방송 화면이 열린다: 앱이 켜져 있을 때, 백그라운드일 때, 완전히 꺼져 있을 때
 - [ ] 로그아웃하면 토큰이 지워지고 알림이 오지 않는다
-- [ ] 송출을 껐다 10분 안에 다시 켜면 알림이 다시 오지 않는다
+- [x] 송출을 껐다 제한 시간 안에 다시 켜면 알림이 다시 오지 않는다 (2026-12-09 TestFlight, 10분 제한일 때 22:45~22:46 재시작 3번 모두 보내지 않음)
 
 ## Apple 계정 설정 (2026-12-09, Apple Developer 멤버십 갱신한 날)
 

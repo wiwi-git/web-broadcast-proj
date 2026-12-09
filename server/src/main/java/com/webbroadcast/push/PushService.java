@@ -32,7 +32,7 @@ public class PushService {
 	private static final Logger log = LoggerFactory.getLogger(PushService.class);
 	/** APNs 기기 토큰은 16진수다 (지금은 64자, Apple은 길이가 바뀔 수 있다고 한다) */
 	private static final Pattern TOKEN = Pattern.compile("[0-9a-fA-F]{32,200}");
-	static final Duration COOLDOWN = Duration.ofMinutes(10);
+	static final Duration COOLDOWN = Duration.ofMinutes(5);
 
 	private final DeviceTokenRepository repository;
 	private final FollowService followService;
