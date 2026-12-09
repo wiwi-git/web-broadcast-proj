@@ -31,10 +31,18 @@ impl Auth {
         }
     }
 
+    /// 로그아웃하면 서버가 CSRF 토큰 쿠키도 지운다. 새 토큰 없이 로그인하면 403("요청이 거부되었습니다")이 나므로
+    /// 웹(AuthProvider.logOut)처럼 바로 로그인 상태를 다시 읽어 새 토큰을 받는다
     pub async fn log_out(&mut self) -> api::ApiResult<()> {
-        api::log_out().await?;
+        let result = api::log_out().await;
         self.set(None);
-        Ok(())
+        self.renew_csrf_token().await;
+        result
+    }
+
+    /// 세션이 지워진 뒤(로그아웃, 탈퇴) 다음 요청에 쓸 CSRF 토큰 쿠키를 새로 받는다
+    pub async fn renew_csrf_token(&self) {
+        let _ = api::fetch_me().await;
     }
 }
 

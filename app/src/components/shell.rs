@@ -107,6 +107,7 @@ fn HeaderActions() -> Element {
 fn AccountMenu(nickname: String) -> Element {
     let mut auth = use_auth();
     let route = use_route::<Route>();
+    let navigator = use_navigator();
     // 연 화면을 기억한다. 다른 화면으로 가면(후원 내역, 뒤로 가기) 저절로 닫힌다
     let mut opened_at = use_signal(|| None::<Route>);
     let open = opened_at.read().as_ref() == Some(&route);
@@ -177,6 +178,8 @@ fn AccountMenu(nickname: String) -> Element {
                             onclick: move |_| async move {
                                 opened_at.set(None);
                                 let _ = auth.log_out().await;
+                                // 화면이 그대로면 로그아웃됐는지 알기 어렵다는 테스터 의견(2026-12-09)에 따라 로그인 화면으로 보낸다
+                                navigator.replace(Route::Login { next: String::new() });
                             },
                             LogoutIcon {}
                             "로그아웃"
