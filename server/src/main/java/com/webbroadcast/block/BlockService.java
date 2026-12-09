@@ -13,6 +13,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.webbroadcast.follow.FollowService;
 import com.webbroadcast.user.User;
 import com.webbroadcast.user.UserNotFoundException;
 import com.webbroadcast.user.UserService;
@@ -21,6 +22,7 @@ import com.webbroadcast.user.UserService;
  * 로그인한 User가 다른 User를 차단한다(App Store 가이드라인 1.2). 차단은 한 방향이다.
  * Blocker에게는 Blocked User의 Broadcast·Video·Comment가 보이지 않고(각 목록 쿼리가 user_block을 본다),
  * Blocked User는 Blocker의 Broadcast·Video에 Comment를 쓸 수 없다(CommentService).
+ * 차단하면 그 User의 Channel 팔로우도 끊긴다(방송 시작 알림도 오지 않는다).
  * 운영자는 User마다 차단당한 횟수를 본다.
  */
 @Service
@@ -28,11 +30,13 @@ public class BlockService {
 
 	private final UserBlockRepository repository;
 	private final UserService userService;
+	private final FollowService followService;
 	private final Clock clock;
 
-	BlockService(UserBlockRepository repository, UserService userService, Clock clock) {
+	BlockService(UserBlockRepository repository, UserService userService, FollowService followService, Clock clock) {
 		this.repository = repository;
 		this.userService = userService;
+		this.followService = followService;
 		this.clock = clock;
 	}
 
@@ -42,6 +46,7 @@ public class BlockService {
 			throw new InvalidBlockException("나를 차단할 수는 없습니다.");
 		}
 		User target = userService.find(targetId).orElseThrow(UserNotFoundException::new);
+		followService.unfollow(blockerId, targetId);
 		if (repository.existsByBlockerIdAndBlockedId(blockerId, targetId)) {
 			return;
 		}

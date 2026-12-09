@@ -16,6 +16,8 @@ const APP_DOWNLOAD_URL: &str = "https://live.duse.dev/download/";
 pub fn Shell() -> Element {
     #[cfg(not(target_arch = "wasm32"))]
     crate::app_link::use_app_links();
+    #[cfg(target_os = "ios")]
+    crate::push::use_push_registration();
 
     rsx! {
         header { class: "app-header",

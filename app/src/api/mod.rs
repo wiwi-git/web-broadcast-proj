@@ -51,9 +51,44 @@ pub struct Channel {
     pub created_at: String,
     pub live: Option<Broadcast>,
     pub videos: VideoPage,
+    pub follower_count: u64,
+    /// 보는 회원이 이 Channel을 팔로우했는지. 로그인하지 않았으면 false
+    pub following: bool,
     /// 내가 이 회원을 차단했는지. 차단했으면 live는 None, videos는 비어 있다
     #[serde(default)]
     pub blocked: bool,
+}
+
+/// 팔로우·팔로우 취소 뒤의 상태
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FollowState {
+    pub following: bool,
+    pub follower_count: u64,
+}
+
+#[derive(Serialize)]
+struct PushDevice<'a> {
+    token: &'a str,
+    platform: &'static str,
+}
+
+/// 이 기기로 방송 시작 알림을 받는다 (iOS 기기 토큰). 같은 기기의 앞 회원 등록은 서버가 옮긴다
+#[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+pub async fn register_push_device(token: &str) -> ApiResult<()> {
+    send_json_no_content(Method::PUT, "/api/push/devices", &PushDevice { token, platform: "IOS" }).await
+}
+
+/// 로그아웃할 때 이 기기의 알림 등록을 지운다
+#[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+pub async fn unregister_push_device(token: &str) -> ApiResult<()> {
+    send_json_no_content(Method::DELETE, "/api/push/devices", &PushDevice { token, platform: "IOS" }).await
+}
+
+/// 로그인한 회원이 남의 Channel을 팔로우하거나 취소한다. 팔로우한 Channel이 방송을 시작하면 앱으로 알림이 간다
+pub async fn set_following(nickname: &str, follow: bool) -> ApiResult<FollowState> {
+    let method = if follow { Method::PUT } else { Method::DELETE };
+    send_json(method, &format!("/api/channels/{}/follow", encode(nickname)), &serde_json::Value::Null).await
 }
 
 /// Channel 화면의 주소 조각 `@닉네임`. 닉네임은 바뀌지 않으므로 Channel 이름이 바뀌어도 주소는 그대로다

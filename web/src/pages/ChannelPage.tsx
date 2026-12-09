@@ -1,14 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useParams, useSearchParams } from 'react-router'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router'
 import {
   CHANNEL_NAME_MAX_LENGTH,
   fetchChannel,
   renameChannel,
+  setFollowing,
   unblockUser,
   type Channel,
+  type FollowState,
   type UserSummary,
 } from '../api.ts'
-import { useAuth } from '../auth/useAuth.ts'
+import { loginPath, useAuth } from '../auth/useAuth.ts'
 import BlockButton from '../components/BlockButton.tsx'
 import { BroadcastCard, VideoCard } from '../components/ContentCards.tsx'
 import { formatDay } from '../format.ts'
@@ -59,6 +61,7 @@ export default function ChannelPage() {
       <ChannelHeader
         channel={channel}
         onRenamed={(owner) => setChannel({ ...channel, owner })}
+        onFollowChanged={(state) => setChannel({ ...channel, ...state })}
         onBlockChanged={() => setReload((n) => n + 1)}
       />
 
@@ -119,16 +122,18 @@ function ChannelContent({ channel, page, goTo }: { channel: Channel; page: numbe
 }
 
 /**
- * Channel 이름, @닉네임, 가입일. Owner에게만 이름 바꾸기가 보인다. 서버도 로그인한 본인 것만 바꾼다.
- * 다른 사람에게는 차단(이미 차단했으면 차단 해제) 버튼이 보인다.
+ * Channel 이름, @닉네임, 가입일, 팔로워 수. Owner에게만 이름 바꾸기가 보인다. 서버도 로그인한 본인 것만 바꾼다.
+ * 다른 사람에게는 팔로우와 차단 버튼이, 이미 차단했으면 차단 해제 버튼만 보인다. 차단하면 팔로우도 끊긴다.
  */
 function ChannelHeader({
   channel,
   onRenamed,
+  onFollowChanged,
   onBlockChanged,
 }: {
   channel: Channel
   onRenamed(owner: UserSummary): void
+  onFollowChanged(state: FollowState): void
   onBlockChanged(): void
 }) {
   const { me } = useAuth()
@@ -207,19 +212,65 @@ function ChannelHeader({
                 차단 해제
               </button>
             ) : (
-              <BlockButton
-                userId={owner.id}
-                nickname={owner.nickname}
-                className="button small"
-                onBlocked={onBlockChanged}
-              />
+              <>
+                <FollowButton channel={channel} onChanged={onFollowChanged} />
+                <BlockButton
+                  userId={owner.id}
+                  nickname={owner.nickname}
+                  className="button small"
+                  onBlocked={onBlockChanged}
+                />
+              </>
             ))}
         </div>
       )}
       {error && <p className="hint error">{error}</p>}
       <p className="meta">
-        @{owner.nickname} · {formatDay(channel.createdAt)} 가입
+        @{owner.nickname} · 팔로워 {channel.followerCount.toLocaleString()}명 · {formatDay(channel.createdAt)} 가입
       </p>
     </header>
+  )
+}
+
+/** 팔로우·팔로잉 버튼. 로그인하지 않았으면 로그인 화면으로 보낸다 */
+function FollowButton({ channel, onChanged }: { channel: Channel; onChanged(state: FollowState): void }) {
+  const { me } = useAuth()
+  const location = useLocation()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  if (!me) {
+    return (
+      <Link className="button primary small" to={loginPath(location.pathname + location.search)}>
+        팔로우
+      </Link>
+    )
+  }
+
+  async function toggle() {
+    setBusy(true)
+    setError(null)
+    try {
+      onChanged(await setFollowing(channel.owner.nickname, !channel.following))
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className={channel.following ? 'button small' : 'button primary small'}
+        aria-pressed={channel.following}
+        disabled={busy}
+        onClick={toggle}
+      >
+        {channel.following ? '팔로잉' : '팔로우'}
+      </button>
+      {error && <span className="hint error">{error}</span>}
+    </>
   )
 }

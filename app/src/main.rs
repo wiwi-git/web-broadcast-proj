@@ -8,6 +8,8 @@ mod auth;
 mod components;
 mod config;
 mod pages;
+#[cfg(target_os = "ios")]
+mod push;
 mod route;
 mod storage;
 mod time;
