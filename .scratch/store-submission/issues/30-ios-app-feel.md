@@ -73,7 +73,19 @@ App Store 심사 기준 **4.2(최소 기능)**, 그중 4.2.2 "웹사이트를 �
 - [x] 동영상 재생 중 PiP 버튼이 보이고, PiP로 바꾼 뒤 홈으로 나가도 계속 재생된다 (2026-12-09 TestFlight 0.1.6(1), 사용자 iPhone)
 - [ ] **실패**: PiP 없이 재생하다 앱을 내리면(홈으로 가면) 재생이 멈춘다. 소리도 이어지지 않는다 (2026-12-09 TestFlight 0.1.6(1)).
   - `UIBackgroundModes = audio`와 AVAudioSession playback만으로는 부족했다.
-  - WKWebView가 백그라운드로 가면 `<video>`를 멈추는 것으로 보인다. 원인과 고칠 방법은 아직 조사하지 않았다.
+  - WKWebView가 백그라운드로 가면 `<video>`를 멈추는 것으로 보인다.
+  - 사용자 결정(2026-12-09): 영상 사이트이므로 소리만 나오는 백그라운드 재생은 하지 않는다. 재생 중일 때만 자동 PiP로 넘기고 싶다.
+  - 조사 결과(2026-12-09, Apple 개발자 포럼):
+    - 인라인 재생 중인 WKWebView `<video>`는 앱을 내려도 자동 PiP가 되지 않는다. `autopictureinpicture` 속성은 인라인에서 무시된다.
+    - 자동 PiP를 켜는 AVKit의 `canStartPictureInPictureAutomaticallyFromInline`은 WebKit 내부 컨트롤러에 있어서 앱이 설정할 수 없다.
+    - **전체 화면으로 재생하다 홈으로 가면** iOS가 자동으로 PiP로 넘긴다고 보고되어 있다. 우리 앱에서는 아직 확인하지 않았다.
+    - 인라인에서도 자동 PiP를 하려면 영상을 네이티브 AVPlayer로 재생해야 한다. 작업이 크다.
+  - `UIBackgroundModes = audio`는 그대로 둔다. 앱을 내린 뒤에도 PiP가 계속 재생되려면 이 설정이 필요하다.
+  - 출처:
+    - https://developer.apple.com/forums/thread/819235
+    - https://developer.apple.com/forums/thread/849984
+    - https://code.videolan.org/videolan/vlc/-/merge_requests/7183
+- [ ] 전체 화면으로 재생하다 홈으로 가면 자동으로 PiP가 되는지
 - [ ] 라이브(iOS는 WebRTC로 본다)도 PiP가 되는지
 - [ ] 라이브를 보다 앱을 내려도 소리가 이어진다
 - [ ] 방송하기(카메라·마이크)를 켰다 끈 뒤에도 시청 소리가 정상이다 (오디오 세션이 재생용으로 돌아오는지)
