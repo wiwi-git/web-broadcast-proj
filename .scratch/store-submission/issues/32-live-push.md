@@ -102,9 +102,40 @@ Status: 코드 끝. 실제 발송은 Apple Developer 가입 뒤 APNs 키를 넣�
 
 - [x] App ID 등록: `dev.duse.live.app`, 이름 Duse Live, Explicit, **Push Notifications 켬**. In-App Purchase는 기본으로 켜져 있다.
 
-남은 것 (하나씩 사용자 승인 뒤에):
+이어서 사용자가 "전부다"로 승인해서 같은 날 모두 만들었다:
 
-- [ ] APNs 키를 새로 만들고 .p8을 받는다. 운영 서버에 `apns` 비밀 값으로 넣는다(`deploy/k3s/secrets.sh`).
-- [ ] Apple Distribution 인증서: 이 맥에서 CSR을 만들고, 인증서를 받아 키체인에 넣는다.
-- [ ] App Store 프로비저닝 프로필(dev.duse.live.app, 배포 인증서)을 받는다. `ios-release.sh`의 `DIST_PROFILE`에 쓴다.
-- [ ] App Store Connect에 앱을 만든다. 이름 Duse Live, 기본 언어 한국어, SKU duse-live-ios.
+- [x] **Apple Distribution 인증서**: 만료 2027-12-09, 인증서 ID 449VH32THK.
+  - 이 맥에서 `openssl`로 RSA 2048 키와 CSR을 만들었다(`~/.duse-secrets/dist.key`, `dist.csr`).
+  - 받은 인증서는 `~/.duse-secrets/distribution.cer`. 공개키 모듈러스가 개인키와 같은지 확인했다.
+  - 키와 인증서를 로그인 키체인에 넣었다. 키는 `-T /usr/bin/codesign`으로 codesign에 접근을 허용했다.
+  - `security find-identity -v -p codesigning`에 `Apple Distribution: DAEYEON WI (Q77G9L4656)`가 나온다.
+- [x] **App Store 프로비저닝 프로필** "Duse Live App Store": UUID 37da2772-f358-4095-9330-02c7780abb54, 만료 2027-12-09.
+  - 권한: `aps-environment: production`, `application-identifier: Q77G9L4656.dev.duse.live.app`.
+  - 저장 위치:
+    - `~/.duse-secrets/DuseLive_AppStore.mobileprovision`
+    - `~/Library/MobileDevice/Provisioning Profiles/<UUID>.mobileprovision`
+  - 패널 브라우저의 다운로드가 디스크에 남지 않았다. 그래서 페이지에서 fetch로 받은 base64를 파일로 옮겼다. 원본과 SHA-256이 같은지 확인했다.
+- [x] **APNs 키** "Duse Live APNs": Key ID **26MZPPN7BD**, Sandbox & Production, Team Scoped.
+  - 키는 만들었지만 .p8은 **아직 받지 않았다**. .p8은 한 번만 받을 수 있는데, 패널 브라우저 다운로드는 디스크에 남지 않는다. 그래서 사용자가 자기 브라우저에서 받는다.
+  - 받는 곳: developer.apple.com → Keys → Duse Live APNs → Download.
+  - 받은 파일은 `~/.duse-secrets/AuthKey_26MZPPN7BD.p8`에 둔다(저장소 밖, 커밋 금지).
+  - 운영 서버 설정: `APNS_TEAM_ID=Q77G9L4656`, `APNS_KEY_ID=26MZPPN7BD`, `APNS_P8_FILE=~/.duse-secrets/AuthKey_26MZPPN7BD.p8`로 `deploy/k3s/secrets.sh`를 실행한다.
+- [x] **App Store Connect 앱**: Duse Live, iOS, 기본 언어 한국어, 번들 ID dev.duse.live.app, SKU duse-live-ios, 사용자 액세스 전체.
+  - Apple ID **6845016458**. 상태는 "iOS 1.0 제출 준비 중"이다.
+
+릴리스 빌드에서 서명하려면 (PR #26 `app/scripts/ios-release.sh`):
+
+```bash
+DIST_IDENTITY="Apple Distribution: DAEYEON WI (Q77G9L4656)" \
+DIST_PROFILE="$HOME/.duse-secrets/DuseLive_AppStore.mobileprovision" \
+app/scripts/ios-release.sh
+```
+
+- 스크립트는 프로필의 Entitlements로 서명하므로 `aps-environment`가 들어간다.
+- 처음 codesign하면 macOS가 키체인 접근을 묻는다. "항상 허용"을 눌러야 다음부터 묻지 않는다.
+
+남은 것:
+
+- [ ] .p8을 받아 운영 `apns` 비밀 값에 넣는다(사용자가 직접).
+- [ ] App Store Connect 앱 정보를 채운다: 설명, 키워드, 스크린샷, 개인정보 URL, 연령 등급, 심사용 계정.
+- [ ] #23 → #28 머지와 배포가 끝난 뒤, 서명한 .ipa를 올린다. 올리기는 Transporter 또는 `xcrun altool`로 한다.
