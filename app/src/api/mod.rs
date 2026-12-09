@@ -51,6 +51,23 @@ pub struct Channel {
     pub created_at: String,
     pub live: Option<Broadcast>,
     pub videos: VideoPage,
+    pub follower_count: u64,
+    /// 보는 회원이 이 Channel을 팔로우했는지. 로그인하지 않았으면 false
+    pub following: bool,
+}
+
+/// 팔로우·팔로우 취소 뒤의 상태
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FollowState {
+    pub following: bool,
+    pub follower_count: u64,
+}
+
+/// 로그인한 회원이 남의 Channel을 팔로우하거나 취소한다. 팔로우한 Channel이 방송을 시작하면 앱으로 알림이 간다
+pub async fn set_following(nickname: &str, follow: bool) -> ApiResult<FollowState> {
+    let method = if follow { Method::PUT } else { Method::DELETE };
+    send_json(method, &format!("/api/channels/{}/follow", encode(nickname)), &serde_json::Value::Null).await
 }
 
 /// Channel 화면의 주소 조각 `@닉네임`. 닉네임은 바뀌지 않으므로 Channel 이름이 바뀌어도 주소는 그대로다

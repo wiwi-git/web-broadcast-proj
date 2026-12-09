@@ -3,7 +3,7 @@
 
 use dioxus::prelude::*;
 
-use crate::api::{self, CHANNEL_NAME_MAX_LENGTH, UserSummary};
+use crate::api::{self, CHANNEL_NAME_MAX_LENGTH, FollowState, UserSummary};
 use crate::auth::use_auth;
 use crate::components::{BroadcastCard, LoadError, VideoCard};
 use crate::route::Route;
@@ -39,9 +39,16 @@ pub fn Channel(handle: String, page: u32) -> Element {
         ChannelHeader {
             owner: loaded.owner.clone(),
             created_at: loaded.created_at.clone(),
+            follow: FollowState { following: loaded.following, follower_count: loaded.follower_count },
             on_renamed: move |owner: UserSummary| {
                 if let Some(Some(Ok(current))) = channel.write().as_mut() {
                     current.owner = owner;
+                }
+            },
+            on_follow_changed: move |state: FollowState| {
+                if let Some(Some(Ok(current))) = channel.write().as_mut() {
+                    current.following = state.following;
+                    current.follower_count = state.follower_count;
                 }
             },
         }
@@ -87,9 +94,16 @@ pub fn Channel(handle: String, page: u32) -> Element {
     }
 }
 
-/// Channel 이름, @닉네임, 가입일. Owner에게만 이름 바꾸기가 보인다. 서버도 로그인한 본인 것만 바꾼다
+/// Channel 이름, @닉네임, 가입일, 팔로워 수. Owner에게만 이름 바꾸기가, 다른 회원에게는 팔로우가 보인다.
+/// 서버도 로그인한 본인 것만 바꾸고 내 Channel 팔로우는 거절한다
 #[component]
-fn ChannelHeader(owner: UserSummary, created_at: String, on_renamed: EventHandler<UserSummary>) -> Element {
+fn ChannelHeader(
+    owner: UserSummary,
+    created_at: String,
+    follow: FollowState,
+    on_renamed: EventHandler<UserSummary>,
+    on_follow_changed: EventHandler<FollowState>,
+) -> Element {
     let auth = use_auth();
     let mut editing = use_signal(|| false);
     let mut name = use_signal(String::new);
@@ -150,13 +164,56 @@ fn ChannelHeader(owner: UserSummary, created_at: String, on_renamed: EventHandle
                             },
                             "이름 바꾸기"
                         }
+                    } else {
+                        FollowButton { nickname: owner.nickname.clone(), following: follow.following, on_changed: on_follow_changed }
                     }
                 }
             }
             if let Some(message) = error() {
                 p { class: "hint error", "{message}" }
             }
-            p { class: "meta", "@{owner.nickname} · {joined} 가입" }
+            p { class: "meta", "@{owner.nickname} · 팔로워 {follow.follower_count}명 · {joined} 가입" }
+        }
+    }
+}
+
+/// 팔로우·팔로잉 버튼. 로그인하지 않았으면 로그인 화면으로 보낸다
+#[component]
+fn FollowButton(nickname: String, following: bool, on_changed: EventHandler<FollowState>) -> Element {
+    let auth = use_auth();
+    let route = use_route::<Route>();
+    let mut busy = use_signal(|| false);
+    let mut error = use_signal(|| None::<String>);
+
+    if auth.me().is_none() {
+        return rsx! {
+            Link { to: route.login_then(), class: "button primary small", "팔로우" }
+        };
+    }
+    let toggle = move |_| {
+        let nickname = nickname.clone();
+        async move {
+            busy.set(true);
+            error.set(None);
+            match api::set_following(&nickname, !following).await {
+                Ok(state) => on_changed.call(state),
+                Err(e) => error.set(Some(e.to_string())),
+            }
+            busy.set(false);
+        }
+    };
+
+    rsx! {
+        button {
+            r#type: "button",
+            class: if following { "button small" } else { "button primary small" },
+            "aria-pressed": "{following}",
+            disabled: busy(),
+            onclick: toggle,
+            if following { "팔로잉" } else { "팔로우" }
+        }
+        if let Some(message) = error() {
+            span { class: "hint error", "{message}" }
         }
     }
 }

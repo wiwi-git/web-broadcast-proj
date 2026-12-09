@@ -28,6 +28,7 @@ import com.webbroadcast.web.auth.AuthController;
 import com.webbroadcast.web.broadcast.MediaServerAuthController;
 import com.webbroadcast.web.donation.CheckoutController;
 import com.webbroadcast.web.donation.DonationController;
+import com.webbroadcast.web.follow.FollowController;
 import com.webbroadcast.web.simulcast.SimulcastController;
 import com.webbroadcast.web.simulcast.SimulcastRelayController;
 
@@ -75,6 +76,7 @@ class SecurityConfig {
 				.requestMatchers(ModerationController.PATH + "/**").hasRole("ADMIN")
 				// 후원 내역은 본인 것만 보므로 조회도 로그인이 필요하다
 				.requestMatchers(HttpMethod.GET, DonationController.DONATIONS_PATH).authenticated()
+				.requestMatchers(HttpMethod.GET, FollowController.PATH).authenticated()
 				// YouTube Key는 본인 것만 다룬다
 				.requestMatchers(SimulcastController.PATH, SimulcastController.PATH + "/**").authenticated()
 				// 중계 비밀 값이 인증 수단이다. 컨트롤러가 확인한다 (ADR-0007)

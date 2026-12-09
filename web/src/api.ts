@@ -232,6 +232,15 @@ export interface Channel {
   createdAt: string
   live: Broadcast | null
   videos: VideoPage
+  followerCount: number
+  /** 보는 회원이 이 Channel을 팔로우했는지. 로그인하지 않았으면 false */
+  following: boolean
+}
+
+/** 팔로우·팔로우 취소 뒤의 상태 */
+export interface FollowState {
+  following: boolean
+  followerCount: number
 }
 
 /** Channel 주소. 닉네임은 바뀌지 않으므로 Channel 이름이 바뀌어도 주소는 그대로다 */
@@ -241,6 +250,11 @@ export function channelPath(nickname: string): string {
 
 export function fetchChannel(nickname: string, page = 0): Promise<Channel> {
   return getJson(`/api/channels/${encodeURIComponent(nickname)}?page=${page}`)
+}
+
+/** 로그인한 회원이 남의 Channel을 팔로우하거나 취소한다. 팔로우한 Channel이 방송을 시작하면 앱으로 알림이 간다 */
+export function setFollowing(nickname: string, follow: boolean): Promise<FollowState> {
+  return sendJson(follow ? 'PUT' : 'DELETE', `/api/channels/${encodeURIComponent(nickname)}/follow`)
 }
 
 /** 로그인한 회원이 자기 Channel 이름을 바꾼다 */
