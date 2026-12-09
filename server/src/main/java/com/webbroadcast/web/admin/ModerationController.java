@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.webbroadcast.block.BlockService;
 import com.webbroadcast.moderation.ModerationService;
 import com.webbroadcast.report.Report;
 import com.webbroadcast.report.ReportReason;
@@ -53,12 +54,13 @@ public class ModerationController {
 			List<ReportItem> reports) {
 	}
 
-	/** 운영자에게만 이메일을 보여 준다 (운영자 지정 SQL에 쓴다) */
+	/** 운영자에게만 이메일을 보여 준다 (운영자 지정 SQL에 쓴다). blockedCount는 이 User를 차단한 사람 수다 */
 	record UserResponse(UUID id, String email, String nickname, boolean admin, boolean suspended,
-			Instant suspendedAt, Instant createdAt, boolean emailVerified) {
-		static UserResponse from(User user) {
+			Instant suspendedAt, Instant createdAt, boolean emailVerified, long blockedCount) {
+		static UserResponse from(User user, long blockedCount) {
 			return new UserResponse(user.getId(), user.getEmail(), user.getNickname(), user.isAdmin(),
-					user.isSuspended(), user.getSuspendedAt(), user.getCreatedAt(), user.isEmailVerified());
+					user.isSuspended(), user.getSuspendedAt(), user.getCreatedAt(), user.isEmailVerified(),
+					blockedCount);
 		}
 	}
 
@@ -79,10 +81,12 @@ public class ModerationController {
 
 	private final ModerationService moderationService;
 	private final UserService userService;
+	private final BlockService blockService;
 
-	ModerationController(ModerationService moderationService, UserService userService) {
+	ModerationController(ModerationService moderationService, UserService userService, BlockService blockService) {
 		this.moderationService = moderationService;
 		this.userService = userService;
+		this.blockService = blockService;
 	}
 
 	/** q는 이메일이나 닉네임 일부, suspended로 정지 여부를 거른다. 최근 가입한 순 20명씩 */
@@ -90,7 +94,10 @@ public class ModerationController {
 	UserPageResponse users(@RequestParam(required = false) String q, @RequestParam(required = false) Boolean suspended,
 			@RequestParam(defaultValue = "0") int page) {
 		Page<User> found = userService.search(q, suspended, page);
-		return new UserPageResponse(found.getContent().stream().map(UserResponse::from).toList(), found.getNumber(),
+		Map<UUID, Long> blockedCounts = blockService.blockedCounts(found.getContent().stream().map(User::getId).toList());
+		return new UserPageResponse(found.getContent().stream()
+			.map(u -> UserResponse.from(u, blockedCounts.getOrDefault(u.getId(), 0L)))
+			.toList(), found.getNumber(),
 				found.getTotalPages(), found.getTotalElements());
 	}
 

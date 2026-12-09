@@ -46,8 +46,8 @@ class VideoController {
 	}
 
 	@GetMapping
-	VideoPageResponse list(@RequestParam(defaultValue = "0") int page) {
-		return VideoPageResponse.from(videoService.listPublished(page));
+	VideoPageResponse list(@AuthenticationPrincipal CurrentUser user, @RequestParam(defaultValue = "0") int page) {
+		return VideoPageResponse.from(videoService.listPublished(page, CurrentUser.idOf(user)));
 	}
 
 	@GetMapping("/{id}")

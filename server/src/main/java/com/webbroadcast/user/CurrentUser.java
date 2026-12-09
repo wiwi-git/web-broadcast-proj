@@ -42,6 +42,11 @@ public final class CurrentUser implements UserDetails, CredentialsContainer {
 		return id;
 	}
 
+	/** 누구나 부를 수 있는 요청에서 로그인한 User의 ID. 로그인하지 않았으면 null */
+	public static UUID idOf(CurrentUser user) {
+		return user == null ? null : user.id;
+	}
+
 	public String nickname() {
 		return nickname;
 	}

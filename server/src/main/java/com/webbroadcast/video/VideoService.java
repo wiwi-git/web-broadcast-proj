@@ -192,10 +192,9 @@ public class VideoService {
 		return video;
 	}
 
-	/** 공개된 Video만, 최신순으로. */
-	public Page<Video> listPublished(int page) {
-		return repository.findByStatusAndHiddenAtIsNullOrderByCreatedAtDesc(VideoStatus.PUBLISHED,
-				PageRequest.of(Math.max(page, 0), PAGE_SIZE));
+	/** 공개된 Video만, 최신순으로. viewerId(없으면 null)가 차단한 User의 Video는 빠진다. */
+	public Page<Video> listPublished(int page, UUID viewerId) {
+		return repository.findVisible(VideoStatus.PUBLISHED, viewerId, PageRequest.of(Math.max(page, 0), PAGE_SIZE));
 	}
 
 	/** 그 User의 Channel에 보일 Video. 공개된 것만, 최신순으로 */

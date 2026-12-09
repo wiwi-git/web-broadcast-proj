@@ -8,6 +8,7 @@ import org.springframework.session.Session;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.webbroadcast.block.BlockService;
 import com.webbroadcast.broadcast.BroadcastService;
 import com.webbroadcast.comment.CommentService;
 import com.webbroadcast.donation.DonationService;
@@ -30,17 +31,19 @@ public class WithdrawalService {
 	private final ReportService reportService;
 	private final BroadcastService broadcastService;
 	private final VideoService videoService;
+	private final BlockService blockService;
 	private final ObjectProvider<FindByIndexNameSessionRepository<? extends Session>> sessions;
 
 	WithdrawalService(UserService userService, CommentService commentService, DonationService donationService,
 			ReportService reportService, BroadcastService broadcastService, VideoService videoService,
-			ObjectProvider<FindByIndexNameSessionRepository<? extends Session>> sessions) {
+			BlockService blockService, ObjectProvider<FindByIndexNameSessionRepository<? extends Session>> sessions) {
 		this.userService = userService;
 		this.commentService = commentService;
 		this.donationService = donationService;
 		this.reportService = reportService;
 		this.broadcastService = broadcastService;
 		this.videoService = videoService;
+		this.blockService = blockService;
 		this.sessions = sessions;
 	}
 
@@ -59,6 +62,7 @@ public class WithdrawalService {
 		commentService.deleteAllWrittenBy(userId);
 		donationService.deleteAllOf(userId);
 		reportService.forget(userId);
+		blockService.forget(userId);
 		broadcastService.deleteAllOwnedBy(userId);
 		videoService.deleteAllOwnedBy(userId);
 		userService.delete(userId);

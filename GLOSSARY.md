@@ -46,6 +46,13 @@ _Avoid_: 제보, 블라인드 요청
 Report를 보낸 User.
 _Avoid_: 제보자
 
+**Block (차단)**:
+User가 다른 User 한 명을 막는 일. 한 방향이다. Blocker에게는 Blocked User의 Broadcast, Video, Comment가 보이지 않고, Blocked User는 Blocker의 Broadcast, Video에 Comment를 쓸 수 없다. 다른 사람에게는 그대로 보인다. 자기 자신은 차단할 수 없고, 언제든 풀 수 있다. Admin은 User마다 차단당한 횟수를 본다.
+_Avoid_: Mute(숨기기만 하는 것으로 읽힌다)
+
+**Blocker (차단한 사람) / Blocked User (차단당한 사람)**:
+Block을 한 User와 당한 User.
+
 **Admin (운영자)**:
 Report를 처리하는 User. DB에서 역할을 ADMIN으로 지정한다. Content·Comment를 숨기거나 Report를 기각하고, User를 정지할 수 있다.
 _Avoid_: 관리자, 모더레이터, 매니저

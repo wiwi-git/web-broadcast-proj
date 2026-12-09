@@ -12,6 +12,8 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import com.webbroadcast.adminmail.InvalidAdminMailException;
+import com.webbroadcast.block.BlockedByOwnerException;
+import com.webbroadcast.block.InvalidBlockException;
 import com.webbroadcast.broadcast.BroadcastInProgressException;
 import com.webbroadcast.broadcast.BroadcastNotFoundException;
 import com.webbroadcast.broadcast.InvalidBroadcastException;
@@ -33,6 +35,7 @@ import com.webbroadcast.user.InvalidAccountRequestException;
 import com.webbroadcast.user.TooManyRequestsException;
 import com.webbroadcast.user.InvalidSignUpException;
 import com.webbroadcast.user.NotOwnerException;
+import com.webbroadcast.user.UserNotFoundException;
 import com.webbroadcast.video.InvalidUploadException;
 import com.webbroadcast.video.StorageFullException;
 import com.webbroadcast.video.UploadQuotaExceededException;
@@ -59,7 +62,8 @@ class ApiExceptionHandler {
 	@ExceptionHandler({ InvalidUploadException.class, UploadQuotaExceededException.class, InvalidBroadcastException.class,
 			InvalidCommentException.class, InvalidSignUpException.class, InvalidDonationException.class,
 			InvalidYouTubeKeyException.class, InvalidReportException.class, InvalidModerationException.class,
-			InvalidWithdrawalException.class, InvalidAccountRequestException.class, InvalidAdminMailException.class })
+			InvalidWithdrawalException.class, InvalidAccountRequestException.class, InvalidAdminMailException.class,
+			InvalidBlockException.class })
 	ProblemDetail badRequest(RuntimeException e) {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
 	}
@@ -83,6 +87,16 @@ class ApiExceptionHandler {
 	@ExceptionHandler(NotOwnerException.class)
 	ProblemDetail forbidden(NotOwnerException e) {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
+	}
+
+	@ExceptionHandler(BlockedByOwnerException.class)
+	ProblemDetail blockedByOwner(BlockedByOwnerException e) {
+		return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
+	}
+
+	@ExceptionHandler(UserNotFoundException.class)
+	ProblemDetail userNotFound(UserNotFoundException e) {
+		return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
 	}
 
 	@ExceptionHandler(EmailNotVerifiedException.class)

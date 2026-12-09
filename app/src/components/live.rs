@@ -148,6 +148,11 @@ pub fn LiveComments(broadcast_id: String, active: bool, donations: Vec<PublicDon
                                         list.retain(|c| c.id != id);
                                     }
                                 },
+                                on_author_blocked: move |author_id: String| {
+                                    if let Some(list) = items.write().as_mut() {
+                                        list.retain(|c| c.author.id != author_id);
+                                    }
+                                },
                             }
                         },
                     }
