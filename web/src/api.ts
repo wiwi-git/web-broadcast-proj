@@ -232,6 +232,8 @@ export interface Channel {
   createdAt: string
   live: Broadcast | null
   videos: VideoPage
+  /** 내가 이 회원을 차단했는지. 차단했으면 live는 null, videos는 비어 있다 */
+  blocked: boolean
 }
 
 /** Channel 주소. 닉네임은 바뀌지 않으므로 Channel 이름이 바뀌어도 주소는 그대로다 */
@@ -399,6 +401,32 @@ export const REPORT_REASONS: { value: ReportReason; label: string }[] = [
 
 // 서버(Report)와 같은 제약
 export const REPORT_DETAIL_MAX_LENGTH = 200
+
+// 차단 (App Store 가이드라인 1.2)
+
+/** 내가 차단한 회원 */
+export interface BlockedUser {
+  user: UserSummary
+  blockedAt: string
+}
+
+/** 최근에 차단한 순 */
+export function fetchBlocks(): Promise<BlockedUser[]> {
+  return getJson('/api/blocks')
+}
+
+/**
+ * 차단하면 그 회원의 방송·동영상·댓글이 내게 보이지 않고, 그 회원은 내 방송·동영상에 댓글을 쓸 수 없다.
+ * 이미 차단했어도 성공한다
+ */
+export function blockUser(userId: string): Promise<void> {
+  return request(`/api/blocks/${encodeURIComponent(userId)}`, { method: 'PUT' })
+}
+
+/** 차단하지 않았어도 성공한다 */
+export function unblockUser(userId: string): Promise<void> {
+  return request(`/api/blocks/${encodeURIComponent(userId)}`, { method: 'DELETE' })
+}
 
 /** 같은 대상을 다시 신고하면 409로 거절된다 */
 export function fileReport(input: {
@@ -590,6 +618,8 @@ export interface AdminUser {
   createdAt: string
   /** 이메일 인증을 마쳤는지. 운영자 메일은 인증한 회원에게만 간다 */
   emailVerified: boolean
+  /** 이 회원을 차단한 사람 수 */
+  blockedCount: number
 }
 
 export interface AdminUserPage {

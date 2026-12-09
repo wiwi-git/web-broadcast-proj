@@ -12,12 +12,18 @@ import org.springframework.data.repository.query.Param;
 
 public interface VideoRepository extends JpaRepository<Video, UUID> {
 
+	String NOT_BLOCKED = " and not exists (select 1 from UserBlock b where b.blockerId = :viewerId and b.blocked.id = v.owner.id)";
+
 	/** 운영자 화면용. 정렬은 pageable로 준다 */
 	@EntityGraph(attributePaths = "owner")
 	Page<Video> findByHiddenAtIsNotNull(Pageable pageable);
 
+	/** viewerId(없으면 null)가 차단한 User의 Video는 빠진다 (BlockService) */
 	@EntityGraph(attributePaths = "owner")
-	Page<Video> findByStatusAndHiddenAtIsNullOrderByCreatedAtDesc(VideoStatus status, Pageable pageable);
+	@Query(value = "select v from Video v where v.status = :status and v.hiddenAt is null" + NOT_BLOCKED
+			+ " order by v.createdAt desc",
+			countQuery = "select count(v) from Video v where v.status = :status and v.hiddenAt is null" + NOT_BLOCKED)
+	Page<Video> findVisible(VideoStatus status, UUID viewerId, Pageable pageable);
 
 	/** Channel의 동영상 목록 */
 	@EntityGraph(attributePaths = "owner")

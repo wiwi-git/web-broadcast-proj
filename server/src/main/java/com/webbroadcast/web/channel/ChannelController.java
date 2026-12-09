@@ -1,5 +1,7 @@
 package com.webbroadcast.web.channel;
 
+import java.util.List;
+
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -9,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.webbroadcast.block.BlockService;
 import com.webbroadcast.broadcast.BroadcastService;
 import com.webbroadcast.user.CurrentUser;
 import com.webbroadcast.user.User;
@@ -34,21 +37,31 @@ class ChannelController {
 	private final UserService userService;
 	private final BroadcastService broadcastService;
 	private final VideoService videoService;
+	private final BlockService blockService;
 
-	ChannelController(UserService userService, BroadcastService broadcastService, VideoService videoService) {
+	ChannelController(UserService userService, BroadcastService broadcastService, VideoService videoService,
+			BlockService blockService) {
 		this.userService = userService;
 		this.broadcastService = broadcastService;
 		this.videoService = videoService;
+		this.blockService = blockService;
 	}
 
 	@GetMapping("/{nickname}")
-	ChannelResponse get(@PathVariable String nickname, @RequestParam(defaultValue = "0") int page) {
+	ChannelResponse get(@AuthenticationPrincipal CurrentUser user, @PathVariable String nickname,
+			@RequestParam(defaultValue = "0") int page) {
 		User owner = userService.findByNickname(nickname).orElseThrow(() -> new ChannelNotFoundException(nickname));
+		if (blockService.isBlocked(CurrentUser.idOf(user), owner.getId())) {
+			// 차단 해제 버튼을 보여 줄 수 있게 Channel 정보만 준다
+			return new ChannelResponse(UserSummary.from(owner), owner.getCreatedAt(), null,
+					new VideoPageResponse(List.of(), 0, 0, 0), true);
+		}
 		return new ChannelResponse(
 				UserSummary.from(owner),
 				owner.getCreatedAt(),
 				broadcastService.findLiveOf(owner.getId()).map(BroadcastResponse::from).orElse(null),
-				VideoPageResponse.from(videoService.listPublishedBy(owner.getId(), page)));
+				VideoPageResponse.from(videoService.listPublishedBy(owner.getId(), page)),
+				false);
 	}
 
 	/** 로그인한 User가 자기 Channel 이름을 바꾼다 */

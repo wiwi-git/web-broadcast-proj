@@ -6,6 +6,7 @@ import ConfirmButton from '../components/ConfirmButton.tsx'
 import DonationAlert from '../components/DonationAlert.tsx'
 import HlsPlayer from '../components/HlsPlayer.tsx'
 import LiveComments from '../components/LiveComments.tsx'
+import BlockButton from '../components/BlockButton.tsx'
 import ReportButton from '../components/ReportButton.tsx'
 import { ChannelLink } from '../components/ContentCards.tsx'
 import { formatDate } from '../format.ts'
@@ -16,6 +17,7 @@ import { useElapsed } from '../live/useElapsed.ts'
 export default function LiveWatchPage() {
   const { id = '' } = useParams()
   const { me } = useAuth()
+  const navigate = useNavigate()
   const { broadcast: polled, error } = useBroadcast(id)
   // Owner가 방금 바꾼 제목을 다음 조회 전까지 보여 준다
   const [renamed, setRenamed] = useState<Broadcast | null>(null)
@@ -72,6 +74,11 @@ export default function LiveWatchPage() {
         </p>
         <div className="report-row">
           <ReportButton targetType="BROADCAST" targetId={broadcast.id} ownerId={broadcast.owner.id} />
+          <BlockButton
+            userId={broadcast.owner.id}
+            nickname={broadcast.owner.nickname}
+            onBlocked={() => navigate('/', { replace: true })}
+          />
         </div>
 
         {me?.id === broadcast.owner.id && <OwnerControls broadcast={broadcast} onRenamed={setRenamed} />}

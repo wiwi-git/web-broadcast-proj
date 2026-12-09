@@ -12,23 +12,31 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
-/** 목록은 모두 최신순(작성 시각, 같으면 ID 역순)이고, 운영자가 숨긴 Comment는 빠진다. */
+/**
+ * 목록은 모두 최신순(작성 시각, 같으면 ID 역순)이고, 운영자가 숨긴 Comment는 빠진다.
+ * viewerId가 차단한 User의 Comment도 빠진다. viewerId가 null(로그인하지 않음)이면 차단 조건은 아무것도 빼지 않는다.
+ */
 interface CommentRepository extends JpaRepository<Comment, UUID> {
 
+	/** viewerId가 Author를 차단하지 않았다 (BlockService) */
+	String NOT_BLOCKED = " and not exists (select 1 from UserBlock b where b.blockerId = :viewerId and b.blocked.id = c.author.id)";
+
 	@EntityGraph(attributePaths = "author")
-	@Query("select c from Comment c where c.videoId = :videoId and c.hiddenAt is null order by c.createdAt desc, c.id desc")
-	List<Comment> findLatestOnVideo(UUID videoId, Limit limit);
+	@Query("select c from Comment c where c.videoId = :videoId and c.hiddenAt is null" + NOT_BLOCKED
+			+ " order by c.createdAt desc, c.id desc")
+	List<Comment> findLatestOnVideo(UUID videoId, UUID viewerId, Limit limit);
 
 	/** cursor로 주어진 Comment보다 오래된 것들 */
 	@EntityGraph(attributePaths = "author")
 	@Query("""
 			select c from Comment c
 			where c.videoId = :videoId and c.hiddenAt is null
-			  and (c.createdAt < :createdAt or (c.createdAt = :createdAt and c.id < :id))
-			order by c.createdAt desc, c.id desc""")
-	List<Comment> findOnVideoOlderThan(UUID videoId, Instant createdAt, UUID id, Limit limit);
+			  and (c.createdAt < :createdAt or (c.createdAt = :createdAt and c.id < :id))""" + NOT_BLOCKED
+			+ " order by c.createdAt desc, c.id desc")
+	List<Comment> findOnVideoOlderThan(UUID videoId, UUID viewerId, Instant createdAt, UUID id, Limit limit);
 
-	long countByVideoIdAndHiddenAtIsNull(UUID videoId);
+	@Query("select count(c) from Comment c where c.videoId = :videoId and c.hiddenAt is null" + NOT_BLOCKED)
+	long countVisibleOnVideo(UUID videoId, UUID viewerId);
 
 	/** 운영자 화면용. 정렬은 pageable로 준다 */
 	@EntityGraph(attributePaths = "author")
@@ -44,6 +52,7 @@ interface CommentRepository extends JpaRepository<Comment, UUID> {
 	List<UUID> findHiddenIdsOnVideo(UUID videoId);
 
 	@EntityGraph(attributePaths = "author")
-	@Query("select c from Comment c where c.broadcastId = :broadcastId and c.hiddenAt is null order by c.createdAt desc, c.id desc")
-	List<Comment> findLatestOnBroadcast(UUID broadcastId, Limit limit);
+	@Query("select c from Comment c where c.broadcastId = :broadcastId and c.hiddenAt is null" + NOT_BLOCKED
+			+ " order by c.createdAt desc, c.id desc")
+	List<Comment> findLatestOnBroadcast(UUID broadcastId, UUID viewerId, Limit limit);
 }

@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use dioxus::prelude::*;
 
-use super::{ConfirmButton, ReportButton};
+use super::{BlockButton, ConfirmButton, ReportButton};
 use crate::api::{self, COMMENT_MAX_LENGTH, Comment, CommentTarget, ReportTargetType};
 use crate::auth::use_auth;
 use crate::route::Route;
@@ -120,6 +120,15 @@ pub fn VideoComments(video_id: String) -> Element {
                                     }
                                     total -= 1;
                                 },
+                                on_author_blocked: move |author_id: String| {
+                                    let mut removed = 0;
+                                    if let Some(list) = items.write().as_mut() {
+                                        let before = list.len();
+                                        list.retain(|c| c.author.id != author_id);
+                                        removed = before - list.len();
+                                    }
+                                    total.set(total().saturating_sub(removed as u64));
+                                },
                             }
                         }
                     }
@@ -229,7 +238,13 @@ pub fn CommentForm(target: CommentTarget, on_written: EventHandler<Comment>, #[p
 
 /// Author에게만 수정·삭제 버튼이 보인다. 서버도 Author인지 다시 확인한다.
 #[component]
-pub fn CommentItem(comment: Comment, on_edited: EventHandler<Comment>, on_deleted: EventHandler<String>) -> Element {
+pub fn CommentItem(
+    comment: Comment,
+    on_edited: EventHandler<Comment>,
+    on_deleted: EventHandler<String>,
+    /// Author를 차단했다. 목록에서 그 회원의 댓글을 모두 뺀다
+    on_author_blocked: EventHandler<String>,
+) -> Element {
     let auth = use_auth();
     let mut editing = use_signal(|| false);
     let mut draft = use_signal(String::new);
@@ -308,6 +323,11 @@ pub fn CommentItem(comment: Comment, on_edited: EventHandler<Comment>, on_delete
                             target_type: ReportTargetType::Comment,
                             target_id: comment.id.clone(),
                             owner_id: comment.author.id.clone(),
+                        }
+                        BlockButton {
+                            user_id: comment.author.id.clone(),
+                            nickname: comment.author.nickname.clone(),
+                            on_blocked: move |id: String| on_author_blocked.call(id),
                         }
                     }
                 }
