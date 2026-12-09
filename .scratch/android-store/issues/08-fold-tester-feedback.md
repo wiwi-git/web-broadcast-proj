@@ -50,3 +50,19 @@ Blocked by: 없음 (07의 0.1.7 재검증 뒤에 해도 된다)
 - `auth.rs` `Auth::log_out`: 로그아웃 요청이 실패해도 로그인 상태를 지우고, 바로 `fetch_me`로 새 CSRF 토큰을 받는다(`renew_csrf_token`). 탈퇴(`pages/account.rs`) 뒤에도 같은 처리.
 - `components/shell.rs`: 로그아웃하면 로그인 화면(`Route::Login`, 돌아갈 곳 없음 → 로그인 뒤 라이브 목록)으로 보낸다.
 - 버전 0.1.8 (versionCode 107 → 108).
+
+## 0.1.8이 듣지 않음 → 0.1.9 (2026-12-10)
+
+- 테스터가 0.1.8을 지우고 다시 깔았는데 증상이 그대로였다.
+- 원인: 로그아웃 버튼의 작업은 계정 메뉴(`AccountMenu`) 컴포넌트에 묶여 있다. `auth.set(None)`으로 로그인 상태를 지우면 머리글이 계정 메뉴를 빼고 다시 그려지고, Dioxus는 사라진 컴포넌트의 작업을 취소한다. 그래서 그 뒤에 둔 "새 CSRF 토큰 받기"와 "로그인 화면으로 이동"이 실행되지 않았다.
+- 고침: 로그아웃 작업을 `dioxus::core::spawn_forever`로 앱 전체(root)에 건다. `Auth::log_out`은 새 토큰을 먼저 받고 로그인 상태를 맨 마지막에 지운다. 탈퇴도 같은 순서.
+- 확인(에뮬레이터, 로컬 서버 `127.0.0.1:8180` + `adb reverse`, 로컬 시험 계정): 로그인 → 로그아웃 → 바로 로그인 화면(머리글은 로그인 버튼) → 다시 로그인 → 한 번에 성공(머리글 계정 버튼).
+
+## 세 번째 의견: 방송 중 내 목소리가 내 폰에서 들림 (0.1.9에서 고침)
+
+- 원인: 방송하기 미리보기 `<video>`에 rsx로 `muted: true`를 줬지만, 요소를 만든 뒤 붙는 HTML 속성이라 실제 음소거(`video.muted` 프로퍼티)가 되지 않았다. 에뮬레이터에서 `muted` 속성은 있는데 `video.muted=false`인 것을 확인했다.
+- 고침: `assets/broadcaster.js`의 `show()`에서 `video.muted = true`를 직접 넣는다. 고친 빌드에서 `video.muted=true`, 송출용 오디오 트랙 1개 그대로.
+
+## 0.1.9 릴리스
+
+- versionCode 109, `app/dist/DuseLive-0.1.9.apk` SHA-256 `ea452628a520337ae33ad05eefb4702a5c2e788e52a420007aa62fda10a766b6`, 서명 `CN=Duse Live`.

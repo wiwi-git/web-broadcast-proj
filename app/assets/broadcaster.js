@@ -31,7 +31,11 @@
     stopTracks()
     stream = opened
     const video = document.getElementById(videoId)
-    if (video) video.srcObject = opened
+    if (!video) return
+    // 방송자 폰에서 자기 목소리가 들리지 않게 한다(폴드 테스터 의견 2026-12-09).
+    // rsx의 muted 속성은 요소를 만든 뒤 붙는 HTML 속성이라 실제 음소거(muted 프로퍼티)가 되지 않는다
+    video.muted = true
+    video.srcObject = opened
   }
 
   function stopTracks() {

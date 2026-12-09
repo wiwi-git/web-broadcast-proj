@@ -285,8 +285,8 @@ pub fn Account() -> Element {
             Ok(()) => {
                 // 먼저 완료 화면으로 바꿔 두어야 로그아웃된 순간 로그인 화면으로 넘어가지 않는다
                 done.set(true);
-                auth.set(None);
                 auth.renew_csrf_token().await;
+                auth.set(None);
             }
             Err(e) => {
                 error.set(Some(e.to_string()));
