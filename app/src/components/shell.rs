@@ -163,6 +163,7 @@ fn TabBar() -> Element {
 fn AccountMenu(nickname: String, #[props(default)] tab: bool) -> Element {
     let mut auth = use_auth();
     let route = use_route::<Route>();
+    let navigator = use_navigator();
     // 연 화면을 기억한다. 다른 화면으로 가면(후원 내역, 뒤로 가기) 저절로 닫힌다
     let mut opened_at = use_signal(|| None::<Route>);
     let open = opened_at.read().as_ref() == Some(&route);
@@ -234,9 +235,15 @@ fn AccountMenu(nickname: String, #[props(default)] tab: bool) -> Element {
                         button {
                             r#type: "button",
                             class: "drawer-item",
-                            onclick: move |_| async move {
+                            onclick: move |_| {
                                 opened_at.set(None);
-                                let _ = auth.log_out().await;
+                                // 로그아웃하면 이 계정 메뉴가 사라지고 여기서 시작한 작업도 취소된다.
+                                // 그래서 앱 전체(root)에 작업을 걸어 로그아웃 뒤 화면 이동까지 끝까지 하게 한다
+                                dioxus::core::spawn_forever(async move {
+                                    let _ = auth.log_out().await;
+                                    // 화면이 그대로면 로그아웃됐는지 알기 어렵다는 테스터 의견(2026-12-09)에 따라 로그인 화면으로 보낸다
+                                    navigator.replace(Route::Login { next: String::new() });
+                                });
                             },
                             LogoutIcon {}
                             "로그아웃"
