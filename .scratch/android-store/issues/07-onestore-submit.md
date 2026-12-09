@@ -102,3 +102,9 @@ Blocked by: 04, 05, 06
 버전 올림 (2026-12-09, 사용자 결정): 버그 수정이라 패치 버전을 올려 **0.1.7 (versionCode 107)**로 다시 빌드했다. `app/dist/DuseLive-0.1.7.apk` SHA-256 `4288d65ba0752554c7970621991d5dd2cb73dd7205f2c21690216cda2038862c`, 서명 `CN=Duse Live`, 에뮬레이터 getUserMedia `OK`. Cargo.toml 버전은 Windows·macOS와 같이 쓰므로 그쪽 다음 빌드도 0.1.7이 된다. Firebase에는 아직 0.1.6(수정판)만 있다.
 
 다음: ONEconsole에서 바이너리를 `DuseLive-0.1.7.apk`로 바꾸고 다시 검증 요청(마지막 클릭은 사용자). 검증 메모에 "마이크 권한 처리 오류 수정"을 적는다.
+
+## 재검증 준비 (2026-12-09 밤)
+
+- 23:29 KST: 심사용 반복 송출을 다시 켰다. admin 계정 PENDING 방송 `e0f66424-fa3e-4505-8a26-d1a7134c456e`(Stream Key는 새로 만들어 해시만 저장) → MediaMTX 파드에서 `ffmpeg -nostats -loglevel warning -re -stream_loop -1 -i /tmp/demo-live-loop.mp4 -c copy -f rtsp …`. LIVE, HLS 200.
+- 처음에 제목을 "Demo Live - 9"로 넣었다가 사용자가 지적해서 **"Duse Live 24시간 소개 방송"**으로 바꿨다(DB title 수정). iOS 심사 준비(`.scratch/ios-store/app-store-requirements.md`)에서 "데모"가 들어간 제목을 쓰지 않기로 정했다. 운영자 닉네임 `admin`은 그대로다.
+- 사용자가 재검증을 잠시 멈추고, 새 테스터 의견(로그아웃·다시 로그인)을 먼저 고쳐 **0.1.8 (108)**로 올리기로 했다(issues/08). 원스토어에는 `app/dist/DuseLive-0.1.8.apk`를 올린다. SHA-256 `bcc15fe74030d8335427479f0f71534d7bffc579b4675c185f756af04c01dc76`. Firebase 릴리스 `1jadk0m47efa8`, 사용자 본인에게 배포.
