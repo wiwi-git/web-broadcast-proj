@@ -1207,6 +1207,14 @@ button.danger:hover:not(:disabled) {
   margin: 4px 0 0;
 }
 
+/* 방송·동영상 공유 (components/share.rs) */
+.share-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 16px;
+}
+
 .comment-actions:has(.report-form) {
   flex-basis: 100%;
 }

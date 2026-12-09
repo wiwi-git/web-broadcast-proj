@@ -7,6 +7,8 @@ mod app_link;
 mod auth;
 mod components;
 mod config;
+#[cfg(target_os = "ios")]
+mod ios;
 mod pages;
 mod route;
 mod storage;
@@ -17,6 +19,9 @@ use dioxus::prelude::*;
 use route::Route;
 
 const MAIN_CSS: Asset = asset!("/assets/main.css");
+/// iOS·안드로이드 앱 전용 스타일: 하단 탭 바, 길게 누르기·글자 선택 막기 등 웹 화면 티를 지운다
+#[cfg(any(target_os = "ios", target_os = "android"))]
+const MOBILE_CSS: Asset = asset!("/assets/mobile.css");
 
 fn main() {
     #[cfg(target_arch = "wasm32")]
@@ -28,9 +33,20 @@ fn main() {
 #[component]
 fn App() -> Element {
     auth::use_auth_provider();
+    #[cfg(target_os = "ios")]
+    ios::use_playback_audio_session();
     rsx! {
         document::Meta { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" }
         document::Stylesheet { href: MAIN_CSS }
+        MobileStylesheet {}
         Router::<Route> {}
     }
+}
+
+#[component]
+fn MobileStylesheet() -> Element {
+    #[cfg(any(target_os = "ios", target_os = "android"))]
+    return rsx! { document::Stylesheet { href: MOBILE_CSS } };
+    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    return rsx! {};
 }
