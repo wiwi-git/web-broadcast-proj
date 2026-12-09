@@ -136,6 +136,10 @@ app/scripts/ios-release.sh
 
 남은 것:
 
-- [ ] .p8을 받아 운영 `apns` 비밀 값에 넣는다(사용자가 직접).
+- [x] .p8을 받아 운영 `apns` 비밀 값에 넣었다(2026-12-09, 사용자가 직접).
+  - 사용자가 자기 브라우저에서 .p8을 받아 `~/.duse-secrets/`에 두었다.
+  - VM의 `/opt/web-broadcast/AuthKey_26MZPPN7BD.p8`로 scp하고 권한을 600으로 했다.
+  - 맥의 `secrets.sh`를 `ssh … bash -s`로 실행했다. 결과는 `secret/apns created`(DATA 3)이고, 나머지 Secret은 unchanged였다.
+  - 알림을 보내는 코드는 #28을 배포해야 운영에 들어간다.
 - [ ] App Store Connect 앱 정보를 채운다: 설명, 키워드, 스크린샷, 개인정보 URL, 연령 등급, 심사용 계정.
 - [ ] #23 → #28 머지와 배포가 끝난 뒤, 서명한 .ipa를 올린다. 올리기는 Transporter 또는 `xcrun altool`로 한다.
