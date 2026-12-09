@@ -6,6 +6,7 @@ use crate::api::{
 };
 use crate::auth::{RequireLogin, use_auth};
 use crate::components::LoadError;
+use crate::config;
 use crate::route::{Route, query_param};
 use crate::time::{format_date, format_number, format_won};
 
@@ -39,6 +40,9 @@ fn amount_error(amount: Option<u64>) -> Option<&'static str> {
 ///    앱은 결제 토큰을 받아 기본 브라우저로 웹의 결제 화면을 연다 (`pay_in_browser`, ADR-0005)
 #[component]
 pub fn Donate(id: String) -> Element {
+    if !config::SHOW_DONATIONS {
+        return rsx! { DonationsHidden {} };
+    }
     rsx! {
         RequireLogin { DonateLoader { id } }
     }
@@ -340,6 +344,9 @@ enum Outcome {
 /// web/src/pages/DonationResultPage.tsx와 같다. 서버는 같은 승인을 다시 받으면 이미 정해진 결과를 돌려준다.
 #[component]
 pub fn DonationSuccess(query: String) -> Element {
+    if !config::SHOW_DONATIONS {
+        return rsx! { DonationsHidden {} };
+    }
     rsx! {
         RequireLogin { SuccessView { query } }
     }
@@ -398,6 +405,9 @@ fn SuccessView(query: String) -> Element {
 /// 결제창을 닫았거나 결제 인증에 실패했을 때 결제 서비스가 돌려보내는 곳(failUrl)
 #[component]
 pub fn DonationFail(query: String) -> Element {
+    if !config::SHOW_DONATIONS {
+        return rsx! { DonationsHidden {} };
+    }
     rsx! {
         RequireLogin { FailView { query } }
     }
@@ -482,6 +492,9 @@ fn status_class(status: DonationStatus) -> &'static str {
 /// web/src/pages/DonationsPage.tsx와 같다. 탭은 주소의 ?tab=received로 둔다.
 #[component]
 pub fn Donations(tab: String) -> Element {
+    if !config::SHOW_DONATIONS {
+        return rsx! { DonationsHidden {} };
+    }
     let navigator = use_navigator();
     let received = tab == "received";
 
@@ -604,4 +617,15 @@ fn BroadcastLink(broadcast: BroadcastRef) -> Element {
             span { class: "meta donation-broadcast", "삭제된 방송 · {broadcast.title}" }
         },
     }
+}
+
+/// 앱에서 후원을 숨겼을 때(config::SHOW_DONATIONS) 후원 화면 주소로 오면 첫 화면으로 보낸다.
+/// 버튼은 이미 숨겼지만 딥링크·로그인 뒤 돌아가기·직접 입력으로 올 수 있다 (App Store 3.1.1)
+#[component]
+fn DonationsHidden() -> Element {
+    let navigator = use_navigator();
+    use_effect(move || {
+        navigator.replace(Route::LiveList {});
+    });
+    rsx! {}
 }

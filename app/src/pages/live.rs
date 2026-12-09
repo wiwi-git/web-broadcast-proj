@@ -347,7 +347,12 @@ fn OwnerControls(broadcast: BroadcastInfo, on_renamed: EventHandler<BroadcastInf
                     ConfirmButton {
                         class: "button small danger",
                         disabled: busy(),
-                        message: "방송을 삭제할까요? 댓글도 함께 삭제되며 되돌릴 수 없습니다. 받은 후원 기록은 남습니다.",
+                        // iOS는 후원을 보이지 않으므로 후원 기록도 말하지 않는다 (config::SHOW_DONATION_ALERTS)
+                        message: if config::SHOW_DONATION_ALERTS {
+                            "방송을 삭제할까요? 댓글도 함께 삭제되며 되돌릴 수 없습니다. 받은 후원 기록은 남습니다."
+                        } else {
+                            "방송을 삭제할까요? 댓글도 함께 삭제되며 되돌릴 수 없습니다."
+                        },
                         confirm_label: "삭제",
                         on_confirm: delete,
                         "삭제"
