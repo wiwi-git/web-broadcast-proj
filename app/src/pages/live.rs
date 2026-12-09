@@ -9,7 +9,7 @@ use crate::api::{
 };
 use crate::auth::{RequireLogin, VerifiedOnly, use_auth};
 use crate::components::{
-    BlockButton, BroadcastCard, BroadcastDonations, ChannelLink, ConfirmButton, DonationAlert, HlsPlayer, LiveComments, LoadError, LoadFailure, PermissionNotice, ReportButton,
+    BlockButton, BroadcastCard, BroadcastDonations, ChannelLink, ConfirmButton, DonationAlert, HlsPlayer, LiveComments, LoadError, LoadFailure, PermissionNotice, ReportButton, ShareButton,
     SimulcastPicker, SimulcastStatusLine, use_broadcast_donations,
 };
 use crate::config;
@@ -213,6 +213,7 @@ pub fn LiveWatch(id: String) -> Element {
                     }
                 }
                 div { class: "report-row",
+                    ShareButton { path: format!("/live/{}", broadcast.id) }
                     ReportButton {
                         target_type: ReportTargetType::Broadcast,
                         target_id: broadcast.id.clone(),

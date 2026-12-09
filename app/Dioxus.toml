@@ -15,6 +15,8 @@ icon = ["icons/macos.icns", "icons/icon.ico"]
 [ios.plist]
 CFBundleIcons = { CFBundlePrimaryIcon = { CFBundleIconFiles = ["AppIcon60x60"] } }
 "CFBundleIcons~ipad" = { CFBundlePrimaryIcon = { CFBundleIconFiles = ["AppIcon60x60", "AppIcon76x76", "AppIcon83.5x83.5"] } }
+# 앱을 내려도 방송 소리를 이어 듣고, 영상을 PiP(작은 화면)로 본다. 오디오 세션은 src/ios.rs가 재생용으로 둔다
+UIBackgroundModes = ["audio"]
 
 [web.app]
 title = "Duse Live"

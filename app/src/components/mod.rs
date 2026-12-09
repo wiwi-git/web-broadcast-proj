@@ -14,6 +14,7 @@ mod load_error;
 mod permission_notice;
 mod report;
 mod shell;
+mod share;
 mod simulcast;
 #[cfg(any(target_os = "ios", target_os = "android"))]
 mod webview_file;
@@ -30,6 +31,7 @@ pub use live::{BroadcastDonations, DonationAlert, LiveComments, use_broadcast_do
 pub use load_error::{LoadError, LoadFailure};
 pub use permission_notice::PermissionNotice;
 pub use report::ReportButton;
+pub use share::ShareButton;
 pub use shell::Shell;
 pub use simulcast::{SimulcastPicker, SimulcastStatusLine};
 #[cfg(any(target_os = "ios", target_os = "android"))]
