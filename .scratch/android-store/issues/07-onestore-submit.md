@@ -99,4 +99,6 @@ Blocked by: 04, 05, 06
 - 새 릴리스 `app/dist/DuseLive-0.1.6.apk`: SHA-256 `52da5c8c8704e5e3343f7434d381b3b38613d0673b9af547fb34e719a08a8a02`. 권한은 INTERNET, CAMERA, RECORD_AUDIO, MODIFY_AUDIO_SETTINGS. versionCode는 106 그대로다(반려된 요청의 바이너리 교체라 버전을 올리지 않았다. 원스토어가 더 큰 값을 요구하면 Cargo.toml 버전을 올린다).
 - 로그인한 상태로 방송하기 화면의 카메라 미리보기와 실제 송출은 아직 확인하지 않았다(비밀번호는 사용자 몫).
 
-다음: ONEconsole에서 바이너리를 새 APK로 바꾸고 다시 검증 요청(마지막 클릭은 사용자). 검증 메모에 "마이크 권한 처리 오류 수정"을 적는다.
+버전 올림 (2026-12-09, 사용자 결정): 버그 수정이라 패치 버전을 올려 **0.1.7 (versionCode 107)**로 다시 빌드했다. `app/dist/DuseLive-0.1.7.apk` SHA-256 `4288d65ba0752554c7970621991d5dd2cb73dd7205f2c21690216cda2038862c`, 서명 `CN=Duse Live`, 에뮬레이터 getUserMedia `OK`. Cargo.toml 버전은 Windows·macOS와 같이 쓰므로 그쪽 다음 빌드도 0.1.7이 된다. Firebase에는 아직 0.1.6(수정판)만 있다.
+
+다음: ONEconsole에서 바이너리를 `DuseLive-0.1.7.apk`로 바꾸고 다시 검증 요청(마지막 클릭은 사용자). 검증 메모에 "마이크 권한 처리 오류 수정"을 적는다.
