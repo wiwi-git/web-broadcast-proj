@@ -89,3 +89,22 @@ Status: 코드 끝. 실제 발송은 Apple Developer 가입 뒤 APNs 키를 넣�
 - [ ] 알림을 누르면 그 방송 화면이 열린다: 앱이 켜져 있을 때, 백그라운드일 때, 완전히 꺼져 있을 때
 - [ ] 로그아웃하면 토큰이 지워지고 알림이 오지 않는다
 - [ ] 송출을 껐다 10분 안에 다시 켜면 알림이 다시 오지 않는다
+
+## Apple 계정 설정 (2026-12-09, Apple Developer 멤버십 갱신한 날)
+
+계정(Team ID Q77G9L4656)을 살펴본 상태:
+
+- App Store Connect에 앱이 하나도 없었다.
+- 인증서는 Apple Development 하나뿐이었다(2027-08-24 만료). Apple Distribution은 없다.
+- APNs 키 `FCMTutorial`(7H7CN44R6Q)이 있다. 팀 전체용이고 Sandbox와 Production을 모두 쓸 수 있다. 하지만 .p8 파일은 다시 받을 수 없다.
+
+사용자가 승인한 것만 했다:
+
+- [x] App ID 등록: `dev.duse.live.app`, 이름 Duse Live, Explicit, **Push Notifications 켬**. In-App Purchase는 기본으로 켜져 있다.
+
+남은 것 (하나씩 사용자 승인 뒤에):
+
+- [ ] APNs 키를 새로 만들고 .p8을 받는다. 운영 서버에 `apns` 비밀 값으로 넣는다(`deploy/k3s/secrets.sh`).
+- [ ] Apple Distribution 인증서: 이 맥에서 CSR을 만들고, 인증서를 받아 키체인에 넣는다.
+- [ ] App Store 프로비저닝 프로필(dev.duse.live.app, 배포 인증서)을 받는다. `ios-release.sh`의 `DIST_PROFILE`에 쓴다.
+- [ ] App Store Connect에 앱을 만든다. 이름 Duse Live, 기본 언어 한국어, SKU duse-live-ios.
