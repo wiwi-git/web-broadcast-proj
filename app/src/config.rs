@@ -71,8 +71,13 @@ pub fn privacy_url() -> String {
 }
 
 /// 앱에서 후원(테스트 결제)을 보여 줄지. 지금은 웹에서만 후원하고 앱은 후원하기 버튼과 후원 내역을 숨긴다.
-/// 웹에서 보낸 후원이 방송 화면에 알림으로 뜨는 것은 그대로 보인다
+/// 후원 화면 주소(딥링크 포함)도 첫 화면으로 보낸다(route::safe_next).
 pub const SHOW_DONATIONS: bool = false;
+
+/// 웹에서 보낸 후원을 방송 화면(알림, 댓글 사이의 후원 항목)에 보여 줄지.
+/// iOS는 숨긴다. App Store는 크리에이터 후원(팁)을 인앱결제로만 받게 하므로(3.1.1),
+/// 앱에서 후원할 수 없는데 후원 알림만 보이면 심사자가 결제 경로를 묻는다. 다른 플랫폼은 그대로 보인다
+pub const SHOW_DONATION_ALERTS: bool = SHOW_DONATIONS || !cfg!(target_os = "ios");
 
 /// 비밀번호 찾기는 웹 화면을 기본 브라우저로 연다 (재설정 링크도 웹으로 온다)
 pub fn forgot_password_url() -> String {
