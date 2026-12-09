@@ -1,0 +1,91 @@
+# 32. 방송 시작 알림 (iOS 푸시) (2026-12-09)
+
+Status: 코드 끝. 실제 발송은 Apple Developer 가입 뒤 APNs 키를 넣어야 시험할 수 있다
+
+## 한 줄 요약
+
+팔로우한 Channel(31번)이 방송을 시작하면 iOS 앱에 **"{채널 이름} 방송 시작"** 알림이 간다. 알림을 누르면 그 방송 화면이 열린다. App Store 4.2(최소 기능)에 대한 가장 흔한 답이 "웹에는 없는 푸시 알림"이라서 만들었다(30번 참고).
+
+## 흐름
+
+```text
+앱: 처음 팔로우 → iOS 알림 권한 묻기 → 허용하면 기기 토큰 받기
+앱: 로그인한 회원으로 PUT /api/push/devices {token, platform: IOS}
+서버: BroadcastSync가 Broadcast를 PENDING → LIVE로 저장
+      → BroadcastWentLive 이벤트
+      → PushService: 팔로워들의 기기 토큰 → ApnsSender (HTTP/2, JWT ES256)
+앱: 알림을 누름 → webbroadcast://live/{id} 와 같은 길(app_link)로 방송 화면
+앱: 로그아웃 → DELETE /api/push/devices (이 기기로 앞 회원 알림이 오지 않게)
+```
+
+## 서버
+
+| 무엇 | 어디 |
+|---|---|
+| 기기 토큰 테이블. 토큰 하나는 마지막 로그인 회원에게만 묶인다. 탈퇴하면 함께 지워진다 | `V17__create_device_token.sql`, `push/DeviceToken` |
+| 등록·해제 API (로그인 필요) | `web/push/PushController` |
+| 방송 시작 이벤트 | `broadcast/BroadcastWentLive`, `BroadcastSync` |
+| 팔로워에게 보내기. Channel마다 10분 안에는 한 번만 보낸다(송출이 끊겼다 다시 시작할 때 알림이 쏟아지지 않게). 방송 동기화를 붙잡지 않도록 가상 스레드에서 보낸다 | `push/PushService` |
+| APNs 발송. 410 또는 BadDeviceToken·Unregistered 응답이 오면 토큰을 지운다. 알림은 1시간이 지나면 버려진다(apns-expiration) | `push/ApnsSender` |
+| 설정: `APNS_TEAM_ID`, `APNS_KEY_ID`, `APNS_PRIVATE_KEY`(.p8 내용), `APNS_TOPIC`(기본 dev.duse.live.app), `APNS_PRODUCTION`(기본 true). 키가 없으면 보내지 않는다 | `application.properties`, `ApnsProperties` |
+| 운영 비밀 값 `apns` (선택). VM의 `.env`에 `APNS_TEAM_ID`, `APNS_KEY_ID`, `APNS_P8_FILE`(.p8 경로)를 넣고 `deploy/k3s/secrets.sh` | `k8s/base/server.yaml`, `deploy/env.example` |
+
+알림 내용: 제목 `{채널 이름} 방송 시작`, 본문 `{방송 제목}`, 소리 기본. 데이터 `broadcastId`.
+
+## 앱 (iOS만)
+
+| 무엇 | 어디 |
+|---|---|
+| tao가 만든 `AppDelegate` 클래스에 알림 콜백 4개를 런타임으로 붙인다: 토큰 받음, 토큰 실패, 앱을 보고 있을 때 알림 띄우기, 알림 누름 | `app/src/push.rs` `install` (`app_link.rs`의 창 이벤트 처리기에서 처음 한 번) |
+| 이미 알림을 허용한 기기는 앱을 켤 때마다 토큰을 다시 받는다 | `install` → getNotificationSettings |
+| 권한 묻기: 처음 팔로우할 때 | `pages/channel.rs` `FollowButton` → `request_permission` |
+| 로그인한 회원으로 토큰 등록. 회원이나 토큰이 바뀌면 다시 등록한다 | `use_push_registration` (Shell) |
+| 로그아웃 전에 등록 해제 | `auth.rs` `log_out` |
+
+안드로이드(FCM)와 데스크톱은 아직 알림이 없다. 팔로우는 모든 플랫폼에서 된다.
+
+## 개인정보
+
+- `web/src/pages/PrivacyPage.tsx`에 넣은 것:
+  - 1항: "팔로우·방송 시작 알림"(팔로우 기록, 알림용 기기 토큰).
+  - 5항: Apple 푸시 알림 서비스(미국)와 국외 이전 문단.
+- 시행일은 #24가 바꾼 날짜를 따른다. 따로 바꾸지 않았다.
+- App Store Connect의 앱 개인정보 응답에 할 일은 없다. 기기 토큰은 Apple이 말하는 "기기 ID"(광고 식별자 등)가 아니다. 팔로우 기록은 이미 응답에 넣은 "기타 사용자 콘텐츠"에 들어간다고 본다.
+
+## 머지 순서와 주의
+
+- 이 브랜치는 `follow`(31번) 위에서 만들었다. 팔로우 PR을 먼저 머지한다.
+- 마이그레이션은 V15(차단, #23) → V16(팔로우) → V17(이 PR) 순서로 운영에 들어가야 한다.
+- 앱 `Cargo.toml`의 iOS 의존성 줄은 `ios-app-feel`(30번)과 똑같이 넣어서, 그 부분은 충돌 없이 합쳐진다.
+  - `Cargo.lock`은 충돌할 수 있다. 그러면 `cargo update -w`로 다시 만든다.
+- 서명:
+  - App ID(dev.duse.live.app)에 **Push Notifications** 기능을 켜고 프로비저닝 프로필을 다시 받아야 한다.
+  - 그래야 프로필 권한에 `aps-environment`가 들어간다. `ios-release.sh`(#26)는 프로필의 권한으로 서명한다.
+- 서버의 `APNS_PRODUCTION`:
+  - 스토어·TestFlight 빌드는 true.
+  - Xcode로 직접 설치한 개발 빌드의 토큰은 sandbox용이라 false여야 한다.
+
+## 확인한 것
+
+- 서버 테스트:
+  - `PushTest` 5개:
+    - 로그인과 토큰 형식 확인.
+    - 팔로워 기기에만 보내고, 내용이 맞다.
+    - 10분 안에는 다시 보내지 않는다.
+    - 죽은 토큰을 지운다.
+    - 기기가 마지막 회원에게 옮겨 가고, 앞 회원의 로그아웃이 지금 주인의 토큰을 지우지 않는다.
+    - 알림 JSON 내용.
+  - `ApnsSenderTest` 2개: 만든 EC 키(.p8과 같은 PKCS#8 PEM)로 JWT를 만들고 공개키로 검증한다. 키가 없으면 보내지 않는다.
+  - 전체 테스트 `BUILD SUCCESSFUL`.
+- 앱: `cargo check` iOS 기기·시뮬레이터, 웹, 데스크톱, 안드로이드 통과. 테스트 10개 통과.
+- **확인하지 못한 것**: 실제 APNs 발송, 권한 창, 토큰 수신, 알림을 눌러 방송 화면이 열리는지. Apple Developer 가입과 기기가 필요하다.
+
+## 기기에서 확인할 것
+
+- [ ] 처음 팔로우하면 알림 권한 창이 뜬다. 두 번째부터는 뜨지 않는다
+- [ ] 허용 뒤 서버 `device_token`에 토큰이 생긴다 (로그인한 회원으로)
+- [ ] 다른 기기·웹에서 그 채널로 방송을 시작하면 2~4초 안에 알림이 온다 (BroadcastSync 주기 2초)
+- [ ] 앱을 보고 있을 때도 배너가 뜬다
+- [ ] 알림을 누르면 그 방송 화면이 열린다: 앱이 켜져 있을 때, 백그라운드일 때, 완전히 꺼져 있을 때
+- [ ] 로그아웃하면 토큰이 지워지고 알림이 오지 않는다
+- [ ] 송출을 껐다 10분 안에 다시 켜면 알림이 다시 오지 않는다

@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Component;
 /**
  * 미디어 서버의 실제 송출 상황에 맞춰 Broadcast 상태를 주기적으로 맞춘다 (ADR-0002).
  * 이벤트를 놓쳐도 다음 주기에 저절로 맞춰진다.
+ * 방송 중으로 바뀌면 BroadcastWentLive를 알린다 (팔로워 알림).
  */
 @Component
 class BroadcastSync {
@@ -25,11 +27,14 @@ class BroadcastSync {
 	private final BroadcastRepository repository;
 	private final MediaServer mediaServer;
 	private final Clock clock;
+	private final ApplicationEventPublisher events;
 
-	BroadcastSync(BroadcastRepository repository, MediaServer mediaServer, Clock clock) {
+	BroadcastSync(BroadcastRepository repository, MediaServer mediaServer, Clock clock,
+			ApplicationEventPublisher events) {
 		this.repository = repository;
 		this.mediaServer = mediaServer;
 		this.clock = clock;
+		this.events = events;
 	}
 
 	@Scheduled(fixedDelay = 2000)
@@ -51,6 +56,10 @@ class BroadcastSync {
 				try {
 					repository.save(broadcast);
 					log.info("Broadcast {}: {} → {}", broadcast.getId(), before, broadcast.getStatus());
+					if (broadcast.getStatus() == BroadcastStatus.LIVE && !broadcast.isHidden()) {
+						events.publishEvent(new BroadcastWentLive(broadcast.getId(), broadcast.getOwner().getId(),
+								broadcast.getOwner().getChannelName(), broadcast.getTitle()));
+					}
 				}
 				catch (OptimisticLockingFailureException e) {
 					// 그 사이 Owner가 종료하거나 삭제했다. 다음 주기에 다시 맞춘다

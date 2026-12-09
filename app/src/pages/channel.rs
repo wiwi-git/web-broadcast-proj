@@ -196,7 +196,14 @@ fn FollowButton(nickname: String, following: bool, on_changed: EventHandler<Foll
             busy.set(true);
             error.set(None);
             match api::set_following(&nickname, !following).await {
-                Ok(state) => on_changed.call(state),
+                Ok(state) => {
+                    // 처음 팔로우할 때 방송 시작 알림 권한을 묻는다. 이미 답했으면 iOS가 다시 묻지 않는다
+                    #[cfg(target_os = "ios")]
+                    if state.following {
+                        crate::push::request_permission();
+                    }
+                    on_changed.call(state);
+                }
                 Err(e) => error.set(Some(e.to_string())),
             }
             busy.set(false);

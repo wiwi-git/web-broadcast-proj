@@ -26,11 +26,20 @@ webbrowser = "1"
 [target.'cfg(any(target_os = "ios", target_os = "android"))'.dependencies]
 base64 = "0.22"
 
+# iOS 네이티브 기능(공유 시트, 오디오 세션)을 Objective-C 메시지로 부른다 (src/ios.rs). tao·wry가 이미 쓰는 판이다
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSString", "NSURL"] }
+
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 reqwest = { version = "0.12", features = ["json"] }
 web-sys = { version = "0.3", features = ["HtmlDocument", "File", "FormData", "ProgressEvent", "Storage", "Window", "XmlHttpRequest", "XmlHttpRequestUpload"] }
 wasm-bindgen = "0.2"
 gloo-timers = { version = "0.3", features = ["futures"] }
+
+# iOS 방송 시작 알림: 알림 권한·처리 콜백에 Objective-C 블록을 넘긴다 (src/push.rs)
+[target.'cfg(target_os = "ios")'.dependencies.block2]
+version = "0.6"
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt"] }

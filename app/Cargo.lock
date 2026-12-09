@@ -5858,10 +5858,13 @@ name = "web-broadcast-app"
 version = "0.1.6"
 dependencies = [
  "base64 0.22.1",
+ "block2",
  "chrono",
  "dioxus",
  "futures-util",
  "gloo-timers",
+ "objc2",
+ "objc2-foundation",
  "reqwest",
  "serde",
  "serde_json",

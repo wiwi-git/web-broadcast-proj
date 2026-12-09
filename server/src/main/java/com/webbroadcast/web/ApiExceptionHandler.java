@@ -24,6 +24,7 @@ import com.webbroadcast.donation.InvalidDonationException;
 import com.webbroadcast.donation.PaymentUnavailableException;
 import com.webbroadcast.follow.InvalidFollowException;
 import com.webbroadcast.moderation.InvalidModerationException;
+import com.webbroadcast.push.InvalidDeviceTokenException;
 import com.webbroadcast.report.AlreadyReportedException;
 import com.webbroadcast.report.InvalidReportException;
 import com.webbroadcast.simulcast.InvalidYouTubeKeyException;
@@ -61,7 +62,7 @@ class ApiExceptionHandler {
 			InvalidCommentException.class, InvalidSignUpException.class, InvalidDonationException.class,
 			InvalidYouTubeKeyException.class, InvalidReportException.class, InvalidModerationException.class,
 			InvalidFollowException.class, InvalidWithdrawalException.class, InvalidAccountRequestException.class,
-			InvalidAdminMailException.class })
+			InvalidAdminMailException.class, InvalidDeviceTokenException.class })
 	ProblemDetail badRequest(RuntimeException e) {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
 	}

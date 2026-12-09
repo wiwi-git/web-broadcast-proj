@@ -48,4 +48,12 @@ if [[ -n "${MAIL_HOST:-}" ]]; then
     --from-literal=MAIL_FROM="${MAIL_FROM:-Duse Live <no-reply@duse.dev>}"
 fi
 
+# APNS_P8_FILE: Apple Developer → Keys에서 받은 AuthKey_XXXX.p8 파일 경로
+if [[ -n "${APNS_TEAM_ID:-}" && -n "${APNS_KEY_ID:-}" && -n "${APNS_P8_FILE:-}" ]]; then
+  apply_secret apns \
+    --from-literal=APNS_TEAM_ID="$APNS_TEAM_ID" \
+    --from-literal=APNS_KEY_ID="$APNS_KEY_ID" \
+    --from-file=APNS_PRIVATE_KEY="$APNS_P8_FILE"
+fi
+
 kubectl -n "$NAMESPACE" get secrets
