@@ -109,6 +109,16 @@ grep -q 'android:launchMode=' "$manifest" ||
 grep -q "android:configChanges=\"$config_changes\"" "$manifest" && grep -q 'android:launchMode="singleTask"' "$manifest" ||
   { echo "매니페스트의 액티비티 설정을 바꾸지 못했습니다" >&2; exit 1; }
 
+# 마이크: wry(RustWebChromeClient.onPermissionRequest)는 웹뷰가 마이크를 열 때 RECORD_AUDIO와 함께
+# MODIFY_AUDIO_SETTINGS도 요청하고, 하나라도 거부되면 웹뷰 요청 전체를 거부한다.
+# 매니페스트에 없는 권한은 늘 거부로 돌아오므로, 카메라·마이크를 허용해도 getUserMedia가 NotAllowedError로 끝났다
+# (원스토어 반려 2026-12-09, .scratch/android-store/issues/07). 이 권한은 설치 때 자동으로 주어지는 일반 권한이다
+grep -q 'android.permission.MODIFY_AUDIO_SETTINGS' "$manifest" ||
+  sed -i '' 's|^\( *\)<uses-permission android:name="android.permission.RECORD_AUDIO" />|&\
+\1<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />|' "$manifest"
+grep -q 'android.permission.MODIFY_AUDIO_SETTINGS' "$manifest" ||
+  { echo "매니페스트에 MODIFY_AUDIO_SETTINGS를 넣지 못했습니다" >&2; exit 1; }
+
 cd "$project"
 # dx가 먼저 돌린 Gradle의 증분 리소스 병합 상태가 지운 아이콘 파일을 기억해 링크가 실패하므로 처음부터 다시 만든다
 ./gradlew --quiet clean

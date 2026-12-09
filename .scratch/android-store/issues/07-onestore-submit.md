@@ -1,6 +1,6 @@
 # 07. 원스토어 검증 요청과 결과
 
-Status: in-review (2026-12-08 검증 요청)
+Status: rejected → 고쳐서 다시 검증 요청 준비 (2026-12-09 반려)
 Blocked by: 04, 05, 06
 
 ## 할 일
@@ -70,3 +70,33 @@ Blocked by: 04, 05, 06
 - README "웹 빌드 올리기" 절차: `(cd web && npm run build)` → `rsync -az --delete … web/dist/ ubuntu@161.33.218.209:/var/www/live.duse.dev/`. 빌드 파일 `index-ByYyPhVE.js`.
 - 서버 이미지 배포(`deploy/k3s/deploy.sh`)와 MediaMTX 재시작은 하지 않았다. 그래서 심사용 데모 방송 "Demo Live - 8"은 끊기지 않았다.
 - 확인: 운영 시청 화면(Demo Live - 8)의 댓글 칸 맨 위에 채팅 안내 문구가 나오고 방송이 재생된다.
+
+## 반려 (2026-12-09 15:09 KST)
+
+검증 결과서 내용:
+
+- 상품명 Duse Live, AID `OA01014651`, Mobile APK Only, 결과 **반려**.
+- 현상(앱 동작 오류): 권한을 허용했는데도 "카메라와 마이크 권한을 허용해 주세요." 메시지가 나오고 방송을 못 한다.
+- 경로: 앱 실행 > 방송하기. 조치: 오류를 고친 뒤 다시 검증 요청.
+- 스크린샷 2장(원스토어 콘솔에 로그인해야 열린다): 방송하기 화면 미리보기에 빨간 글씨로 그 문구, 카메라 화면은 회색.
+
+원인:
+
+- 이 문구는 `app/assets/broadcaster.js`의 `cameraErrorMessage()`가 `getUserMedia`의 `NotAllowedError`에 보여 주는 것이다. 웹뷰가 카메라·마이크 요청을 거부한 것이다.
+- dx(wry)가 만드는 `RustWebChromeClient.onPermissionRequest`는 웹뷰가 마이크를 열면 `RECORD_AUDIO`와 함께 `MODIFY_AUDIO_SETTINGS`도 Android에 요청한다. 결과 중 하나라도 false면 `request.deny()`로 웹뷰 요청 전체를 거부한다.
+- 우리 매니페스트에는 Dioxus.toml `[permissions]`에서 나온 `CAMERA`, `RECORD_AUDIO`만 있고 `MODIFY_AUDIO_SETTINGS`가 없다. 매니페스트에 없는 권한은 요청하면 늘 거부로 돌아온다. 그래서 카메라·마이크를 허용해도 방송하기에서 항상 거부됐다.
+- 실기기 테스트를 건너뛴 탓에(issues/05) 제출 전에 못 잡았다.
+
+고친 것:
+
+- `app/scripts/android.sh`가 dx build 뒤 매니페스트에 `<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />`를 넣는다. 설치 때 자동으로 주어지는 일반 권한이라 사용자에게 묻는 창은 늘지 않는다.
+
+확인 (에뮬레이터 Duse_API_36, 2026-12-09):
+
+- 로그인하지 않고도 같은 경로를 확인하려고, WebView DevTools(adb forward)로 앱 웹뷰에서 `getUserMedia({video:true, audio:true})`를 직접 불렀다. `pm grant`로 카메라·마이크를 먼저 허용했다(심사 때와 같은 상태).
+- 제출했던 APK(SHA-256 `c905d20d…`): `NotAllowedError Permission denied` → 반려를 재현했다.
+- 고친 디버그 빌드, 다시 서명한 릴리스 APK 둘 다: `OK tracks=audio:live,video:live`.
+- 새 릴리스 `app/dist/DuseLive-0.1.6.apk`: SHA-256 `52da5c8c8704e5e3343f7434d381b3b38613d0673b9af547fb34e719a08a8a02`. 권한은 INTERNET, CAMERA, RECORD_AUDIO, MODIFY_AUDIO_SETTINGS. versionCode는 106 그대로다(반려된 요청의 바이너리 교체라 버전을 올리지 않았다. 원스토어가 더 큰 값을 요구하면 Cargo.toml 버전을 올린다).
+- 로그인한 상태로 방송하기 화면의 카메라 미리보기와 실제 송출은 아직 확인하지 않았다(비밀번호는 사용자 몫).
+
+다음: ONEconsole에서 바이너리를 새 APK로 바꾸고 다시 검증 요청(마지막 클릭은 사용자). 검증 메모에 "마이크 권한 처리 오류 수정"을 적는다.
