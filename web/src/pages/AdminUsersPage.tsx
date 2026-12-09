@@ -161,6 +161,7 @@ function UserRow({ user, isMe, onChanged }: RowProps) {
         {isMe && <span className="badge inline">나</span>}
         {user.suspended && <span className="badge danger inline">정지됨</span>}
         {!user.emailVerified && <span className="badge inline">인증 전</span>}
+        {user.blockedCount > 0 && <span className="badge danger inline">{user.blockedCount}명이 차단</span>}
         <p className="meta admin-user-dates">
           {formatDate(user.createdAt)} 가입
           {user.suspendedAt && ` · ${formatDate(user.suspendedAt)} 정지`}

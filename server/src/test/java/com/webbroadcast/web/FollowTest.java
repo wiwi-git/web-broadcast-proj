@@ -141,6 +141,22 @@ class FollowTest {
 		mvc.perform(get("/api/channels/followee2")).andExpect(jsonPath("$.followerCount").value(0));
 	}
 
+	@Test
+	void blockingAChannelUnfollowsIt() throws Exception {
+		signUp("followee3");
+		Cookie fan = signUp("fan5");
+		mvc.perform(put("/api/channels/followee3/follow").with(csrf()).cookie(fan)).andExpect(status().isOk());
+		String followeeId = jdbc.queryForObject("select id::text from app_user where nickname = 'followee3'", String.class);
+
+		mvc.perform(put("/api/blocks/" + followeeId).with(csrf()).cookie(fan)).andExpect(status().is2xxSuccessful());
+
+		mvc.perform(get("/api/channels/followee3").cookie(fan))
+			.andExpect(jsonPath("$.blocked").value(true))
+			.andExpect(jsonPath("$.following").value(false))
+			.andExpect(jsonPath("$.followerCount").value(0));
+		mvc.perform(get("/api/follows").cookie(fan)).andExpect(jsonPath("$.length()").value(0));
+	}
+
 	private Cookie signUp(String nickname) throws Exception {
 		String username = "follow" + users.incrementAndGet() + "@example.com";
 		MvcResult result = mvc.perform(json(post("/api/auth/signup"),

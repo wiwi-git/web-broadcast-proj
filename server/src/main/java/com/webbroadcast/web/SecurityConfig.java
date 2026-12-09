@@ -79,6 +79,8 @@ class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, FollowController.PATH).authenticated()
 				// YouTube Key는 본인 것만 다룬다
 				.requestMatchers(SimulcastController.PATH, SimulcastController.PATH + "/**").authenticated()
+				// 차단 목록도 본인 것만 본다 (BlockController)
+				.requestMatchers("/api/blocks", "/api/blocks/**").authenticated()
 				// 중계 비밀 값이 인증 수단이다. 컨트롤러가 확인한다 (ADR-0007)
 				.requestMatchers(SimulcastRelayController.PATH + "/**").permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/**", "/media/**").permitAll()

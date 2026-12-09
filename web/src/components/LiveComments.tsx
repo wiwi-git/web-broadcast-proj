@@ -83,6 +83,9 @@ export default function LiveComments({ broadcastId, active, donations }: Props) 
               comment={entry.comment}
               onEdited={(edited) => setItems((current) => current!.map((c) => (c.id === edited.id ? edited : c)))}
               onDeleted={(id) => setItems((current) => current!.filter((c) => c.id !== id))}
+              onAuthorBlocked={(authorId) =>
+                setItems((current) => current!.filter((c) => c.author.id !== authorId))
+              }
             />
           ),
         )}

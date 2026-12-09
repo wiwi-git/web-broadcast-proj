@@ -1,11 +1,12 @@
 //! 한 회원의 Channel. web/src/pages/ChannelPage.tsx와 같은 화면이고 주소도 같은 `/@닉네임`이다.
 //! 방송 중인 Broadcast를 맨 위에, 그 아래에 공개된 Video를 최신순으로 보인다.
+//! 내가 차단한 회원이면 콘텐츠 대신 차단 해제 버튼을 보인다.
 
 use dioxus::prelude::*;
 
 use crate::api::{self, CHANNEL_NAME_MAX_LENGTH, FollowState, UserSummary};
 use crate::auth::use_auth;
-use crate::components::{BroadcastCard, LoadError, VideoCard};
+use crate::components::{BlockButton, BroadcastCard, LoadError, VideoCard};
 use crate::route::Route;
 use crate::time::format_day;
 
@@ -40,6 +41,7 @@ pub fn Channel(handle: String, page: u32) -> Element {
             owner: loaded.owner.clone(),
             created_at: loaded.created_at.clone(),
             follow: FollowState { following: loaded.following, follower_count: loaded.follower_count },
+            blocked: loaded.blocked,
             on_renamed: move |owner: UserSummary| {
                 if let Some(Some(Ok(current))) = channel.write().as_mut() {
                     current.owner = owner;
@@ -51,18 +53,23 @@ pub fn Channel(handle: String, page: u32) -> Element {
                     current.follower_count = state.follower_count;
                 }
             },
+            on_block_changed: move |_| channel.restart(),
         }
-        if let Some(live) = loaded.live {
+        if loaded.blocked {
+            p { class: "notice compact", "차단한 회원입니다. 이 회원의 방송과 동영상은 보이지 않습니다." }
+        } else if let Some(live) = loaded.live {
             div { class: "channel-live",
                 BroadcastCard { broadcast: live, show_owner: false }
             }
         } else {
             p { class: "notice compact channel-offline", "지금은 방송 중이 아닙니다." }
         }
-        h2 { class: "section-title", "동영상" }
-        if videos.total_items == 0 {
+        if loaded.blocked {
+        } else if videos.total_items == 0 {
+            h2 { class: "section-title", "동영상" }
             p { class: "meta", "아직 공개된 동영상이 없습니다." }
         } else {
+            h2 { class: "section-title", "동영상" }
             ul { class: "video-grid",
                 for video in videos.items {
                     li { key: "{video.id}",
@@ -94,15 +101,17 @@ pub fn Channel(handle: String, page: u32) -> Element {
     }
 }
 
-/// Channel 이름, @닉네임, 가입일, 팔로워 수. Owner에게만 이름 바꾸기가, 다른 회원에게는 팔로우가 보인다.
-/// 서버도 로그인한 본인 것만 바꾸고 내 Channel 팔로우는 거절한다
+/// Channel 이름, @닉네임, 가입일, 팔로워 수. Owner에게만 이름 바꾸기가 보인다. 서버도 로그인한 본인 것만 바꾼다.
+/// 다른 사람에게는 팔로우와 차단 버튼이, 이미 차단했으면 차단 해제 버튼만 보인다. 차단하면 팔로우도 끊긴다.
 #[component]
 fn ChannelHeader(
     owner: UserSummary,
     created_at: String,
     follow: FollowState,
+    blocked: bool,
     on_renamed: EventHandler<UserSummary>,
     on_follow_changed: EventHandler<FollowState>,
+    on_block_changed: EventHandler<()>,
 ) -> Element {
     let auth = use_auth();
     let mut editing = use_signal(|| false);
@@ -111,6 +120,20 @@ fn ChannelHeader(
     let mut error = use_signal(|| None::<String>);
     let is_owner = auth.me().is_some_and(|me| me.id == owner.id);
     let joined = format_day(&created_at);
+
+    let unblock_id = owner.id.clone();
+    let unblock = move |_| {
+        let id = unblock_id.clone();
+        async move {
+            busy.set(true);
+            error.set(None);
+            match api::unblock_user(&id).await {
+                Ok(()) => on_block_changed.call(()),
+                Err(e) => error.set(Some(e.to_string())),
+            }
+            busy.set(false);
+        }
+    };
 
     let rename = move |event: FormEvent| async move {
         event.prevent_default();
@@ -164,8 +187,16 @@ fn ChannelHeader(
                             },
                             "이름 바꾸기"
                         }
+                    } else if blocked {
+                        button { r#type: "button", class: "button small", disabled: busy(), onclick: unblock, "차단 해제" }
                     } else {
                         FollowButton { nickname: owner.nickname.clone(), following: follow.following, on_changed: on_follow_changed }
+                        BlockButton {
+                            user_id: owner.id.clone(),
+                            nickname: owner.nickname.clone(),
+                            class: "button small",
+                            on_blocked: move |_| on_block_changed.call(()),
+                        }
                     }
                 }
             }

@@ -54,6 +54,9 @@ pub struct Channel {
     pub follower_count: u64,
     /// 보는 회원이 이 Channel을 팔로우했는지. 로그인하지 않았으면 false
     pub following: bool,
+    /// 내가 이 회원을 차단했는지. 차단했으면 live는 None, videos는 비어 있다
+    #[serde(default)]
+    pub blocked: bool,
 }
 
 /// 팔로우·팔로우 취소 뒤의 상태
@@ -401,6 +404,32 @@ pub async fn file_report(
 ) -> ApiResult<()> {
     let input = ReportInput { target_type, target_id, reason, detail };
     send_json::<Filed>(Method::POST, "/api/reports", &input).await.map(|_| ())
+}
+
+// 차단 (App Store 가이드라인 1.2)
+
+/// 내가 차단한 회원
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BlockedUser {
+    pub user: UserSummary,
+    pub blocked_at: String,
+}
+
+/// 최근에 차단한 순
+pub async fn fetch_blocks() -> ApiResult<Vec<BlockedUser>> {
+    get_json("/api/blocks").await
+}
+
+/// 차단하면 그 회원의 방송·동영상·댓글이 내게 보이지 않고, 그 회원은 내 방송·동영상에 댓글을 쓸 수 없다.
+/// 이미 차단했어도 성공한다
+pub async fn block_user(user_id: &str) -> ApiResult<()> {
+    send_empty(Method::PUT, &format!("/api/blocks/{}", encode(user_id))).await
+}
+
+/// 차단하지 않았어도 성공한다
+pub async fn unblock_user(user_id: &str) -> ApiResult<()> {
+    send_empty(Method::DELETE, &format!("/api/blocks/{}", encode(user_id))).await
 }
 
 // 라이브

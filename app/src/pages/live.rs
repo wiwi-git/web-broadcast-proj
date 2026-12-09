@@ -9,7 +9,7 @@ use crate::api::{
 };
 use crate::auth::{RequireLogin, VerifiedOnly, use_auth};
 use crate::components::{
-    BroadcastCard, BroadcastDonations, ChannelLink, ConfirmButton, DonationAlert, HlsPlayer, LiveComments, LoadError, LoadFailure, PermissionNotice, ReportButton,
+    BlockButton, BroadcastCard, BroadcastDonations, ChannelLink, ConfirmButton, DonationAlert, HlsPlayer, LiveComments, LoadError, LoadFailure, PermissionNotice, ReportButton,
     SimulcastPicker, SimulcastStatusLine, use_broadcast_donations,
 };
 use crate::config;
@@ -139,6 +139,7 @@ fn use_elapsed(since: Option<String>) -> String {
 #[component]
 pub fn LiveWatch(id: String) -> Element {
     let auth = use_auth();
+    let navigator = use_navigator();
     let (polled, error, retry) = use_broadcast(Some(id.clone()));
     // Owner가 방금 바꾼 제목을 다음 조회 전까지 보여 준다
     let mut renamed = use_signal(|| None::<BroadcastInfo>);
@@ -216,6 +217,13 @@ pub fn LiveWatch(id: String) -> Element {
                         target_type: ReportTargetType::Broadcast,
                         target_id: broadcast.id.clone(),
                         owner_id: broadcast.owner.id.clone(),
+                    }
+                    BlockButton {
+                        user_id: broadcast.owner.id.clone(),
+                        nickname: broadcast.owner.nickname.clone(),
+                        on_blocked: move |_| {
+                            navigator.replace(Route::LiveList {});
+                        },
                     }
                 }
 
