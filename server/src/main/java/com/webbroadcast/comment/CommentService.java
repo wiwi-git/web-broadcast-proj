@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import com.webbroadcast.block.BlockService;
 import com.webbroadcast.block.BlockedByOwnerException;
 import com.webbroadcast.broadcast.BroadcastService;
+import com.webbroadcast.moderation.Profanity;
 import com.webbroadcast.user.NotOwnerException;
 import com.webbroadcast.user.UserService;
 import com.webbroadcast.video.VideoService;
@@ -151,6 +152,9 @@ public class CommentService {
 		}
 		if (body.length() > Comment.BODY_MAX_LENGTH) {
 			throw new InvalidCommentException("댓글은 " + Comment.BODY_MAX_LENGTH + "자 이하여야 합니다.");
+		}
+		if (Profanity.contains(body)) {
+			throw new InvalidCommentException(Profanity.MESSAGE);
 		}
 		return body;
 	}
