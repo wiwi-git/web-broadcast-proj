@@ -315,6 +315,7 @@ pub fn Account() -> Element {
             }
             ChangePasswordForm {}
             BlockedUsers {}
+            PushSettings {}
             section { class: "withdraw-box",
                 h2 { "회원 탈퇴" }
                 if me.admin {
@@ -555,4 +556,14 @@ fn BlockedUsers() -> Element {
             }
         }
     }
+}
+
+#[cfg(target_os = "ios")]
+use crate::push::PushSettings;
+
+/// 방송 시작 알림은 iOS 앱에만 있다
+#[cfg(not(target_os = "ios"))]
+#[component]
+fn PushSettings() -> Element {
+    rsx! {}
 }
