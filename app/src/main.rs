@@ -37,6 +37,8 @@ fn App() -> Element {
     auth::use_auth_provider();
     #[cfg(target_os = "ios")]
     ios::use_playback_audio_session();
+    #[cfg(target_os = "ios")]
+    ios::use_full_screen_web_view();
     rsx! {
         document::Meta { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" }
         document::Stylesheet { href: MAIN_CSS }
