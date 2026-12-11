@@ -1,6 +1,6 @@
 # 07. 원스토어 검증 요청과 결과
 
-Status: in-review (2026-12-10 00:09 재검증 요청, 0.1.9)
+Status: approved (2026-12-11 등록 완료, 0.1.9)
 Blocked by: 04, 05, 06
 
 ## 할 일
@@ -117,3 +117,9 @@ Blocked by: 04, 05, 06
 - 소개 방송 "Duse Live 24시간 소개 방송" LIVE, HLS 200. 운영 서버 켜 둠.
 - 확인 창은 내가 "예"로 답하게만 풀어 두고 사용자가 "검증요청"을 눌렀다. 검증 히스토리에 요청일 2026-12-10 00:09:02 생김(이전: 12-08 요청 → 12-09 반려).
 - 기다리는 동안: 운영과 소개 방송을 켜 둔다. 승인 → 배포관리에서 적용 → 다운로드 페이지 Android 카드 → 소개 방송 끄기. 반려 → 결과서를 여기에 적는다.
+
+## 승인·등록 완료 (2026-12-11)
+
+- 사용자가 심사가 끝나고 등록 완료됐다고 알려 줬다. 0.1.9 (109).
+- 2026-12-11 11:35 KST: 사용자 요청으로 소개 방송을 껐다. 이번 반복 송출 파일 이름은 `shorts-live-loop.mp4`였다. 그래서 `pkill -f demo-live-loop`로는 안 잡혔고, `ssh duse "kubectl -n webbroadcast exec deploy/mediamtx -- pkill -f shorts-live-loop"`로 껐다. 방송 `097c6d14-c243-4e90-809d-b8b69138f05a`는 ENDED(02:35:06 UTC), live 목록 0개.
+- 남은 일: 다운로드 페이지 Android 카드, live-off 여부(사용자에게 묻기), issues/08 할 일, android-mic-permission 브랜치 PR 머지.
