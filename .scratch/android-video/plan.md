@@ -105,14 +105,24 @@
 | `36-oneconsole-reject-report.jpg` | 3 | 앱 검증 결과서: 검증 완료일 12-09 15:09, Mobile APK Only, 반려. 현상·경로·스크린샷·조치방안. 판매자 정보 없음 |
 | `37-reviewer-screenshots.jpg` | 3 | 결과서 속 심사 폰 스크린샷 2장 원본(각 384×~898): 방송하기 화면의 빨간 "카메라와 마이크 권한을 허용해 주세요." / 설정 > 앱 권한 "허용됨: 마이크, 카메라" |
 
-더 필요한 것:
+2026-12-11에 더 찍은 것 (에뮬레이터 Duse_API_36 Android 16, 옛 커밋을 임시 worktree에서 debug로 빌드):
 
-- [ ] DevTools `getUserMedia` 전/후 터미널 화면
-- [ ] 로그아웃 흐름 0.1.7 vs 0.1.9 녹화 (에뮬레이터, 테스트 계정)
-- [ ] Firebase 릴리스 목록 (0.1.6~0.1.9)
-- [ ] spec.md "다시 찍어야 하는 것"의 크래시 전/후 녹화(2막)
+| 파일 | 막 | 내용 | 빌드 |
+|---|---|---|---|
+| `38-firebase-release-0.1.9.jpg` | 4 | Firebase App Distribution. 0.1.6~0.1.8은 지워서 0.1.9 하나만 남음(지운 릴리스 기록은 콘솔에 없다). **연락처 이메일·테스터 이름을 가린다** | — |
+| `39-gum-before.txt` / `39-gum-after.txt` | 3 | 권한 둘 다 허용 상태에서 `getUserMedia` → 전 `NotAllowedError Permission denied`(매니페스트에 MODIFY_AUDIO_SETTINGS 없음) / 후 `OK tracks=audio:live,video:live` | 전 `bc7c984`(1차 제출 코드), 후 main |
+| `40-back-crash-before.mp4` + `-frames.png`, `-logcat.txt` | 2 | 동영상 → 뒤로 가기 → 앱이 사라지고 홈 화면. 로그 `FORTIFY: pthread_mutex_lock called on a destroyed mutex`, `has died` | `c646437`에서 MainActivity 덮어쓰기만 뺀 빌드(= dx 기본) |
+| `41-landscape-before.png` | 2 | 가로 화면에서 상태 표시줄 시계가 "Duse Live" 머리글과 겹침 (후: `12-api36-landscape.png`) | 위와 같음 |
+| `42-font-crash-before.mp4` + `-frames.png`, `-logcat.txt` | 2 | 앱을 켠 채 글자 크기 1.3 → 앱이 꺼지고 홈 화면, 같은 `destroyed mutex` | `0fa7b48`(재생성 수정 전) |
+| `43-logout-0.1.7.mp4` + 스틸 2장 | 4 | 로그아웃 → 화면 그대로·아이콘만 바뀜 → 로그인 화면 → 첫 로그인 "요청이 거부되었습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요." → 두 번째 성공 | `299bf39`(0.1.7) |
+| `44-logout-0.1.9.mp4` + 스틸 2장 | 4 | 로그아웃 → 바로 로그인 화면 → 한 번에 로그인 | `f23e4a6`(0.1.9) |
+| `45-back-after.mp4` + `-frames.png` | 2 | 방송 화면 → 뒤로 가기 → 목록으로, 크래시 없음 | `f23e4a6` |
+| `46-font-after.mp4` | 2 | 글자 크기 1.3으로 바꿔도 앱 유지(크래시 로그 0) | `f23e4a6` |
+
+- 로그아웃·뒤로 가기(43~45)는 로컬 서버와 로컬 테스트 계정 `video-test@duse.test`로 찍었다. 화면의 방송·댓글("저녁 산책 라이브", "악플러")은 로컬 테스트 데이터다. 운영 계정·데이터는 쓰지 않았다.
+- 40~42는 운영 서버(live.duse.dev)를 읽기만 했다.
+- 0.1.9 녹화의 웹 화면은 iOS 하단 탭 바가 들어가기 전 코드다(실제 원스토어 0.1.9와 같은 커밋).
 
 ## 영상 만들기 전에 할 일
 
 1. `android-mic-permission` 브랜치를 PR로 main에 머지해 자료(issues/07·08, spec.md, plan.md)를 main에 둔다.
-2. 위 "더 필요한 것" 캡처.
