@@ -125,3 +125,13 @@ pub fn CloseIcon() -> Element {
         }
     }
 }
+
+/// 공유: 상자에서 위로 나가는 화살표 (iOS 공유 아이콘 모양)
+#[component]
+pub fn ShareIcon() -> Element {
+    rsx! {
+        Icon {
+            path { d: "M12 3v12M8 7l4-4 4 4M5 11v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8" }
+        }
+    }
+}

@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.webbroadcast.comment.CommentService;
 import com.webbroadcast.user.CurrentUser;
 
-/** 읽기는 누구나, 쓰기는 로그인한 User, 수정·삭제는 Author만 (SecurityConfig, CommentService). */
+/** 읽기는 누구나(로그인했으면 차단한 User의 Comment는 빠진다), 쓰기는 로그인한 User, 수정·삭제는 Author만 (SecurityConfig, CommentService). */
 @RestController
 class CommentController {
 
@@ -37,8 +37,9 @@ class CommentController {
 	}
 
 	@GetMapping("/api/videos/{videoId}/comments")
-	VideoCommentsResponse listOnVideo(@PathVariable UUID videoId, @RequestParam(required = false) UUID before) {
-		CommentService.VideoComments page = commentService.listOnVideo(videoId, before);
+	VideoCommentsResponse listOnVideo(@AuthenticationPrincipal CurrentUser user, @PathVariable UUID videoId,
+			@RequestParam(required = false) UUID before) {
+		CommentService.VideoComments page = commentService.listOnVideo(videoId, before, CurrentUser.idOf(user));
 		return new VideoCommentsResponse(page.items().stream().map(CommentResponse::from).toList(),
 				page.nextCursor(), page.totalCount());
 	}
@@ -58,8 +59,8 @@ class CommentController {
 
 	/** 최근 Comment들을 오래된 순으로 */
 	@GetMapping("/api/broadcasts/{broadcastId}/comments")
-	List<CommentResponse> listOnBroadcast(@PathVariable UUID broadcastId) {
-		return commentService.listOnBroadcast(broadcastId).stream().map(CommentResponse::from).toList();
+	List<CommentResponse> listOnBroadcast(@AuthenticationPrincipal CurrentUser user, @PathVariable UUID broadcastId) {
+		return commentService.listOnBroadcast(broadcastId, CurrentUser.idOf(user)).stream().map(CommentResponse::from).toList();
 	}
 
 	@PostMapping("/api/broadcasts/{broadcastId}/comments")

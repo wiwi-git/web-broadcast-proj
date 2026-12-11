@@ -16,6 +16,8 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import com.webbroadcast.moderation.Profanity;
+
 @Service
 public class UserService implements UserDetailsService {
 
@@ -32,7 +34,7 @@ public class UserService implements UserDetailsService {
 	 * 지금 이용약관·개인정보처리방침의 버전(시행일). 문서를 바꾸면 웹·앱의 문서 날짜와 함께 바꾼다.
 	 * 가입할 때 이 값이 동의 기록으로 남는다.
 	 */
-	public static final String TERMS_VERSION = "2026-11-30";
+	public static final String TERMS_VERSION = "2026-12-09";
 
 	/** 운영자 회원 목록 한 쪽 */
 	public static final int ADMIN_PAGE_SIZE = 20;
@@ -59,6 +61,9 @@ public class UserService implements UserDetailsService {
 		if (nicknameLength < NICKNAME_MIN_LENGTH || nicknameLength > NICKNAME_MAX_LENGTH) {
 			throw new InvalidSignUpException(
 					"닉네임은 " + NICKNAME_MIN_LENGTH + "~" + NICKNAME_MAX_LENGTH + "자여야 합니다.");
+		}
+		if (Profanity.contains(nickname)) {
+			throw new InvalidSignUpException("닉네임에 " + Profanity.MESSAGE);
 		}
 		if (!agreedToTerms) {
 			throw new InvalidSignUpException("만 14세 이상이며 이용약관과 개인정보처리방침에 동의해야 가입할 수 있습니다.");
@@ -107,6 +112,9 @@ public class UserService implements UserDetailsService {
 		int length = name.codePointCount(0, name.length());
 		if (length < 1 || length > CHANNEL_NAME_MAX_LENGTH) {
 			throw new InvalidAccountRequestException("채널 이름은 1~" + CHANNEL_NAME_MAX_LENGTH + "자여야 합니다.");
+		}
+		if (Profanity.contains(name)) {
+			throw new InvalidAccountRequestException("채널 이름에 " + Profanity.MESSAGE);
 		}
 		User user = get(id);
 		user.renameChannel(name);

@@ -1,4 +1,5 @@
 import ConfirmButton from '../components/ConfirmButton.tsx'
+import BlockButton from '../components/BlockButton.tsx'
 import ReportButton from '../components/ReportButton.tsx'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router'
@@ -126,6 +127,11 @@ export default function VideoDetailPage() {
           </p>
           <div className="report-row">
             <ReportButton targetType="VIDEO" targetId={video.id} ownerId={video.owner.id} />
+            <BlockButton
+              userId={video.owner.id}
+              nickname={video.owner.nickname}
+              onBlocked={() => navigate('/videos', { replace: true })}
+            />
           </div>
           {video.description && <p className="description">{video.description}</p>}
         </>

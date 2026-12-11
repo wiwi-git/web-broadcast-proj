@@ -28,6 +28,9 @@ pub fn config() -> platform::Config {
 
     let config = Config::new().with_window(WindowBuilder::new().with_title("Duse Live")).with_custom_event_handler(
         |event, _| {
+            // 앱이 켜지자마자 알림 콜백을 붙인다. 알림을 눌러 앱이 켜진 경우도 받기 위해서다 (push.rs)
+            #[cfg(target_os = "ios")]
+            crate::push::install();
             if let Event::Opened { urls } = event {
                 if let Ok(mut opened) = OPENED.lock() {
                     opened.extend(urls.iter().map(|url| url.to_string()));
@@ -56,6 +59,14 @@ fn windows(config: platform::Config) -> platform::Config {
 #[cfg(not(all(feature = "desktop", target_os = "windows")))]
 fn windows(config: platform::Config) -> platform::Config {
     config
+}
+
+/// 딥링크처럼 이 주소의 화면을 연다 (iOS 방송 시작 알림을 눌렀을 때)
+#[cfg(target_os = "ios")]
+pub fn open(url: &str) {
+    if let Ok(mut opened) = OPENED.lock() {
+        opened.push(url.to_owned());
+    }
 }
 
 /// 쌓인 딥링크가 있으면 그 화면으로 이동한다. 라우터 안(Shell)에서 부른다.

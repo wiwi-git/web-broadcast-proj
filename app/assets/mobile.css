@@ -1,0 +1,124 @@
+/* iOS·안드로이드 앱 전용 (main.rs의 MobileStylesheet). 웹사이트를 띄운 것처럼 보이는 동작을 지운다.
+   - 머리글 메뉴 대신 하단 탭 바 (shell.rs의 TabBar)
+   - 화면을 길게 누르면 뜨는 글자 선택·링크 미리보기(주소가 dioxus://로 보인다)와 누를 때 회색 상자를 막는다.
+     글을 쓰는 칸과 읽을 글(댓글·설명)은 그대로 선택할 수 있다 */
+
+:root {
+  --tab-bar-height: 56px;
+}
+
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+input,
+textarea,
+[contenteditable],
+.comment-body,
+.description {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+img,
+video {
+  -webkit-touch-callout: none;
+}
+
+/* 머리글: 앱 이름만 가운데에 (iOS 내비게이션 막대처럼). 메뉴는 하단 탭 바로 옮겼다 */
+.app-header {
+  justify-content: center;
+}
+
+.app-header .nav-link,
+.app-header .header-actions {
+  display: none;
+}
+
+.app-header .logo {
+  display: inline;
+  font-size: 1.0625rem;
+}
+
+/* 탭 바에 가리지 않게 본문 아래를 비운다 */
+.app-main,
+.site-footer {
+  padding-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom) + 16px);
+}
+
+.app-main:has(+ .site-footer) {
+  padding-bottom: 16px;
+}
+
+.tab-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  height: calc(var(--tab-bar-height) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  /* backdrop-filter(흐림)는 쓰지 않는다: 탭 바 안에서 여는 내 정보 패널(position: fixed)이 화면이 아니라 탭 바 기준으로 그려진다 */
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: none;
+  border: none;
+}
+
+.tab .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.tab.active {
+  color: var(--accent);
+}
+
+.tab:active {
+  opacity: 0.6;
+}
+
+/* 버튼을 누르는 동안 눌린 티를 낸다 (회색 강조 상자를 지웠으므로) */
+.button:active,
+.drawer-item:active,
+.link-button:active {
+  opacity: 0.7;
+}
+
+/* 내 정보 패널 아래 문서·문의 */
+.drawer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: auto;
+  padding: 16px 20px;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+}
+
+.drawer-legal .footer-strong {
+  font-weight: 700;
+  color: var(--text);
+}

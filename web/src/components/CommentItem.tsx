@@ -1,3 +1,4 @@
+import BlockButton from './BlockButton.tsx'
 import ConfirmButton from './ConfirmButton.tsx'
 import ReportButton from './ReportButton.tsx'
 import { useState, type FormEvent } from 'react'
@@ -9,10 +10,12 @@ interface Props {
   comment: Comment
   onEdited(comment: Comment): void
   onDeleted(id: string): void
+  /** Author를 차단했다. 목록에서 그 회원의 댓글을 모두 뺀다 */
+  onAuthorBlocked(authorId: string): void
 }
 
-/** Author에게만 수정·삭제 버튼이 보인다. 서버도 Author인지 다시 확인한다. */
-export default function CommentItem({ comment, onEdited, onDeleted }: Props) {
+/** Author에게만 수정·삭제 버튼이 보인다. 서버도 Author인지 다시 확인한다. 남의 댓글에는 신고·차단이 보인다. */
+export default function CommentItem({ comment, onEdited, onDeleted, onAuthorBlocked }: Props) {
   const { me } = useAuth()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(comment.body)
@@ -81,6 +84,7 @@ export default function CommentItem({ comment, onEdited, onDeleted }: Props) {
         {!mine && (
           <span className="comment-actions">
             <ReportButton targetType="COMMENT" targetId={comment.id} ownerId={comment.author.id} />
+            <BlockButton userId={comment.author.id} nickname={comment.author.nickname} onBlocked={onAuthorBlocked} />
           </span>
         )}
       </div>

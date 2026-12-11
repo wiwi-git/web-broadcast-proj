@@ -10,7 +10,7 @@ use crate::api::{
 };
 use crate::auth::{RequireLogin, VerifiedOnly, use_auth};
 use crate::components::{
-    ChannelLink, ConfirmButton, HlsPlayer, LoadError, LoadFailure, ReportButton, VideoCard, VideoComments,
+    BlockButton, ChannelLink, ConfirmButton, HlsPlayer, LoadError, LoadFailure, ReportButton, ShareButton, VideoCard, VideoComments,
 };
 use crate::route::Route;
 use crate::time::{format_bytes, format_date, format_duration, sleep};
@@ -190,10 +190,18 @@ pub fn VideoDetail(id: String) -> Element {
                     " · {meta_date}{meta_duration}"
                 }
                 div { class: "report-row",
+                    ShareButton { path: format!("/videos/{}", video.id) }
                     ReportButton {
                         target_type: ReportTargetType::Video,
                         target_id: video.id.clone(),
                         owner_id: video.owner.id.clone(),
+                    }
+                    BlockButton {
+                        user_id: video.owner.id.clone(),
+                        nickname: video.owner.nickname.clone(),
+                        on_blocked: move |_| {
+                            navigator.replace(Route::VideoList { page: 0 });
+                        },
                     }
                 }
                 if let Some(description) = video.description.as_ref().filter(|d| !d.is_empty()) {

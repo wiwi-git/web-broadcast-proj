@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import com.webbroadcast.broadcast.Broadcast;
 import com.webbroadcast.broadcast.BroadcastService;
 import com.webbroadcast.broadcast.BroadcastStatus;
+import com.webbroadcast.moderation.Profanity;
 import com.webbroadcast.user.NotOwnerException;
 import com.webbroadcast.user.UserService;
 
@@ -283,6 +284,9 @@ public class DonationService {
 		String message = rawMessage == null ? "" : rawMessage.strip();
 		if (message.length() > Donation.MESSAGE_MAX_LENGTH) {
 			throw new InvalidDonationException("후원 메시지는 " + Donation.MESSAGE_MAX_LENGTH + "자 이하여야 합니다.");
+		}
+		if (Profanity.contains(message)) {
+			throw new InvalidDonationException(Profanity.MESSAGE);
 		}
 		return message.isEmpty() ? null : message;
 	}

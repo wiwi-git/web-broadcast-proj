@@ -34,8 +34,11 @@ impl Auth {
     /// 로그아웃하면 서버가 CSRF 토큰 쿠키도 지운다. 새 토큰 없이 로그인하면 403("요청이 거부되었습니다")이 나므로
     /// 웹(AuthProvider.logOut)처럼 바로 로그인 상태를 다시 읽어 새 토큰을 받는다
     /// 로그인 상태는 맨 마지막에 지운다. 지우는 순간 로그인한 회원에게만 보이는 화면(머리글 계정 메뉴 등)이
-    /// 사라지고, 그 화면에서 시작한 작업도 함께 취소되기 때문이다(0.1.8에서 이 때문에 새 토큰을 못 받았다)
+    /// 사라지고, 그 화면에서 시작한 작업도 함께 취소되기 때문이다(Android 0.1.8에서 이 때문에 새 토큰을 못 받았다)
     pub async fn log_out(&mut self) -> api::ApiResult<()> {
+        // 이 기기로 앞 회원의 방송 시작 알림이 오지 않게 한다
+        #[cfg(target_os = "ios")]
+        crate::push::unregister().await;
         let result = api::log_out().await;
         self.renew_csrf_token().await;
         self.set(None);

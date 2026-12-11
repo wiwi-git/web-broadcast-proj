@@ -12,10 +12,15 @@ use crate::route::Route;
 /// 데스크톱 앱 다운로드 페이지. 운영 서버의 Caddy가 내준다 (deploy/download/)
 const APP_DOWNLOAD_URL: &str = "https://live.duse.dev/download/";
 
+/// iOS·안드로이드 앱. 머리글 메뉴 대신 하단 탭 바를 쓰고(assets/mobile.css), 모든 화면 아래의 웹사이트식 바닥글을 뺀다
+const MOBILE: bool = cfg!(any(target_os = "ios", target_os = "android"));
+
 #[component]
 pub fn Shell() -> Element {
     #[cfg(not(target_arch = "wasm32"))]
     crate::app_link::use_app_links();
+    #[cfg(target_os = "ios")]
+    crate::push::use_push_registration();
 
     rsx! {
         header { class: "app-header",
@@ -35,15 +40,23 @@ pub fn Shell() -> Element {
         VerifyBanner {}
         main { class: "app-main", Outlet::<Route> {} }
         SiteFooter {}
+        if MOBILE {
+            TabBar {}
+        }
         super::ContentNotice {}
         AndroidBackButton {}
     }
 }
 
 /// 모든 화면 아래쪽. 이용약관·개인정보처리방침·문의 연락처 (web/src/components/SiteFooter.tsx와 같다).
-/// 문서는 웹 화면을 기본 브라우저로 연다
+/// 문서는 웹 화면을 기본 브라우저로 연다.
+/// 모바일 앱에서는 로그인·회원가입·내 계정 화면에만 둔다. 로그인한 뒤에는 내 정보 패널에서도 열 수 있다
 #[component]
 fn SiteFooter() -> Element {
+    let route = use_route::<Route>();
+    if MOBILE && !matches!(route, Route::Login { .. } | Route::SignUp { .. } | Route::Account {}) {
+        return rsx! {};
+    }
     rsx! {
         footer { class: "site-footer",
             span { "© Duse Live" }
@@ -102,9 +115,52 @@ fn HeaderActions() -> Element {
     }
 }
 
-/// 닉네임 버튼. 누르면 화면 오른쪽에서 방송하기·업로드·내 계정·로그아웃이 있는 패널이 열린다 (후원 내역은 config::SHOW_DONATIONS일 때만)
+/// 모바일 앱의 하단 탭 바: 라이브, 동영상, 방송하기, 내 정보(로그인하지 않았으면 로그인)
 #[component]
-fn AccountMenu(nickname: String) -> Element {
+fn TabBar() -> Element {
+    let auth = use_auth();
+    let route = use_route::<Route>();
+    let me = auth.me();
+    let broadcast = if me.is_some() { Route::Broadcast {} } else { Route::Broadcast {}.login_then() };
+
+    rsx! {
+        nav { class: "tab-bar", "aria-label": "주 메뉴",
+            Link { to: Route::LiveList {}, class: "tab", active_class: "active",
+                LiveIcon {}
+                span { "라이브" }
+            }
+            Link { to: Route::VideoList { page: 0 }, class: "tab", active_class: "active",
+                VideoIcon {}
+                span { "동영상" }
+            }
+            Link { to: broadcast, class: "tab", active_class: "active",
+                CameraIcon {}
+                span { "방송하기" }
+            }
+            if let Some(me) = me {
+                AccountMenu { nickname: me.nickname, tab: true }
+            } else if auth.ready() {
+                Link {
+                    to: match route {
+                        Route::Login { next } | Route::SignUp { next } => Route::Login { next },
+                        other => other.login_then(),
+                    },
+                    class: "tab",
+                    active_class: "active",
+                    LoginIcon {}
+                    span { "로그인" }
+                }
+            } else {
+                span { class: "tab" }
+            }
+        }
+    }
+}
+
+/// 닉네임 버튼. 누르면 화면 오른쪽에서 방송하기·업로드·내 계정·로그아웃이 있는 패널이 열린다 (후원 내역은 config::SHOW_DONATIONS일 때만).
+/// `tab`이면 하단 탭 바의 "내 정보" 탭으로 그린다
+#[component]
+fn AccountMenu(nickname: String, #[props(default)] tab: bool) -> Element {
     let mut auth = use_auth();
     let route = use_route::<Route>();
     let navigator = use_navigator();
@@ -115,7 +171,7 @@ fn AccountMenu(nickname: String) -> Element {
     rsx! {
         button {
             r#type: "button",
-            class: "button account-button",
+            class: if tab { if open { "tab active" } else { "tab" } } else { "button account-button" },
             title: "{nickname}",
             "aria-haspopup": "dialog",
             "aria-expanded": "{open}",
@@ -124,7 +180,11 @@ fn AccountMenu(nickname: String) -> Element {
                 move |_| opened_at.set(Some(route.clone()))
             },
             UserIcon {}
-            span { class: "nav-label", "{nickname}" }
+            if tab {
+                span { "내 정보" }
+            } else {
+                span { class: "nav-label", "{nickname}" }
+            }
         }
         if open {
             div { class: "drawer-backdrop", onclick: move |_| opened_at.set(None),
@@ -187,6 +247,14 @@ fn AccountMenu(nickname: String) -> Element {
                             },
                             LogoutIcon {}
                             "로그아웃"
+                        }
+                    }
+                    // 모바일 앱은 바닥글을 빼므로 문서와 문의를 여기 둔다
+                    if MOBILE {
+                        div { class: "drawer-legal",
+                            a { href: config::terms_url(), target: "_blank", "이용약관" }
+                            a { href: config::privacy_url(), target: "_blank", class: "footer-strong", "개인정보처리방침" }
+                            a { href: "mailto:{config::CONTACT_EMAIL}", "문의" }
                         }
                     }
                 }
