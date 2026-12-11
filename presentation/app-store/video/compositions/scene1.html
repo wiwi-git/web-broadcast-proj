@@ -394,16 +394,16 @@ code, pre { font-family: var(--mono); }
 </style>
 </head>
 <body>
-<div id="scene1-root" data-composition-id="scene1" data-width="1920" data-height="1080" data-duration="52.008">
+<div id="scene1-root" data-composition-id="scene1" data-width="1920" data-height="1080" data-duration="52.007">
   <section class="scene">
       <div class="head"><div class="rv part" data-at="39.09" style="" ><b style='background:var(--danger)'></b>요구 조건</div><h2 class="rv title" data-at="39.19" style="" ><span>01</span>App Store에 내려면</h2></div>
-      <div class="rv vs gold" data-at="43.55" style="left:100px;top:200px;width:540px;height:330px;" ><h3>① 계정</h3><ul><li>Apple Developer Program</li><li><span class="rv " data-at="45.41" style="" >연회비 <b>129,000원</b></span></li><li><span class="rv " data-at="50.51" style="" ><span class='muted'>Microsoft Store: 개인 무료</span></span></li></ul></div><div class="rv vs blue" data-at="55.66" style="left:690px;top:200px;width:540px;height:330px;" ><h3>② 빌드</h3><ul><li>배포 인증서 + 프로비저닝 프로필</li><li><span class="rv " data-at="57.53" style="" >아이콘 에셋 카탈로그</span></li><li><span class="rv " data-at="59.03" style="" >개인정보 매니페스트</span></li></ul></div><div class="rv vs bad" data-at="67.33" style="left:1280px;top:200px;width:540px;height:330px;" ><h3>③ 심사 기준</h3><ul><li><span class="rv " data-at="72.70" style="" ><b>1.2</b> 사용자 콘텐츠</span></li><li><span class="rv " data-at="73.90" style="" ><b>2.1 · 2.2</b> 완성도, 데모 금지</span></li><li><span class="rv " data-at="75.30" style="" ><b>3.1.1</b> 앱 안 결제</span></li><li><span class="rv " data-at="76.30" style="" ><b>4.2</b> 웹사이트 포장 금지</span></li><li><span class="rv " data-at="77.70" style="" ><b>5.1</b> 개인정보</span></li></ul></div>
-      <table class="rv tbl" data-at="85.65" style="left:100px;top:600px;width:1720px;font-size:23px" ><thead><tr><th>체크표</th><th>⚠️ 고쳐야 함</th><th>🔶 판단 필요</th><th>✅ 갖춤</th><th>⏳ 할 일</th></tr></thead><tbody><tr><td class="k">가이드라인 원문 ↔ 앱 코드 · 운영 서버</td><td class="">데모 콘텐츠 …</td><td class="">웹 포장 앱으로 보일까 …</td><td class="">신고 · 탈퇴 · 연락처 …</td><td class="">가입 · 서명 · 업로드 …</td></tr></tbody></table>
+      <div class="rv vs gold" data-at="43.55" style="left:100px;top:200px;width:540px;height:330px;" ><h3>① 계정</h3><ul><li>Apple Developer Program</li><li><span class="rv " data-at="45.41" style="" >연회비 <b>129,000원</b></span></li><li><span class="rv " data-at="50.50" style="" ><span class='muted'>Microsoft Store: 개인 무료</span></span></li></ul></div><div class="rv vs blue" data-at="55.66" style="left:690px;top:200px;width:540px;height:330px;" ><h3>② 빌드</h3><ul><li>배포 인증서 + 프로비저닝 프로필</li><li><span class="rv " data-at="57.52" style="" >아이콘 에셋 카탈로그</span></li><li><span class="rv " data-at="59.02" style="" >개인정보 매니페스트</span></li></ul></div><div class="rv vs bad" data-at="67.33" style="left:1280px;top:200px;width:540px;height:330px;" ><h3>③ 심사 기준</h3><ul><li><span class="rv " data-at="72.70" style="" ><b>1.2</b> 사용자 콘텐츠</span></li><li><span class="rv " data-at="73.90" style="" ><b>2.1 · 2.2</b> 완성도, 데모 금지</span></li><li><span class="rv " data-at="75.30" style="" ><b>3.1.1</b> 앱 안 결제</span></li><li><span class="rv " data-at="76.30" style="" ><b>4.2</b> 웹사이트 포장 금지</span></li><li><span class="rv " data-at="77.70" style="" ><b>5.1</b> 개인정보</span></li></ul></div>
+      <table class="rv tbl" data-at="85.64" style="left:100px;top:600px;width:1720px;font-size:23px" ><thead><tr><th>체크표</th><th>⚠️ 고쳐야 함</th><th>🔶 판단 필요</th><th>✅ 갖춤</th><th>⏳ 할 일</th></tr></thead><tbody><tr><td class="k">가이드라인 원문 ↔ 앱 코드 · 운영 서버</td><td class="">데모 콘텐츠 …</td><td class="">웹 포장 앱으로 보일까 …</td><td class="">신고 · 탈퇴 · 연락처 …</td><td class="">가입 · 서명 · 업로드 …</td></tr></tbody></table>
     </section>
   
 <script>
 (() => {
-  const id = "scene1", OFFSET = 39.091, D = 52.008;
+  const id = "scene1", OFFSET = 39.091, D = 52.007;
   const root = document.querySelector('[data-composition-id="' + id + '"]');
   const tl = gsap.timeline({ paused: true });
   if (OFFSET > 0) tl.fromTo(root.querySelector('.scene'), { opacity: 0 }, { opacity: 1, duration: 0.45, ease: 'power1.out' }, 0);

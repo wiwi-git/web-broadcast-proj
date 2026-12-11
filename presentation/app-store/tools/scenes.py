@@ -181,7 +181,7 @@ def s5():
 def s6():
     S = Cues(6)
     rows = [["방송 제목", ("Demo Live - 4", "bad"), ("Duse Live 24시간 소개 방송", "good")],
-            ["동영상", ("demo vod 1", "bad"), ("cs: cookie의 httpOnly옵션", "good")],
+            ["동영상", ("demo vod 1 · 2", "bad"), ("지우고 직접 올린 쇼츠 3개", "good")],
             ["카드의 채널", ("@admin", "bad"), ("DuseLive 공식 (@duselive)", "good")],
             ["심사 계정 닉네임", ("demo", "bad"), ("duse_viewer", "good")]]
     return f"""
@@ -226,12 +226,14 @@ def s8():
              + "<div class='hero-row' style='position:absolute;left:100px;top:530px;width:860px'>"
              + chips(S[4], ["이메일", "사진 · 동영상", "소리", "그 밖의 사용자 콘텐츠", "회원 ID"], step=0.6) + "</div>"
              + tag(S[5], "앱 기능에만 · 추적 없음", "accent", "left:100px;top:680px"))
-    notes = code_card(S[6], 1000, 200, 820, "App Review Notes (영어)", """Background audio (2.5.4): for PiP
-Native features (4.2): camera, push, share …
-User-generated content (1.2): filter, report,
-  block, contact
-Always-on stream (2.1): not a demo build
-Tips (3.1.1): hidden on iOS""", lang="plain", size=21, marks=[(0, 5, S[8], None)])
+    notes = code_card(S[6], 1000, 200, 820, "App Review Notes (발췌)", """Background audio: it is used only for
+  Picture in Picture.
+Native features (Guideline 4.2): … camera and
+  microphone, push notifications, PiP, share sheet
+User-generated content (Guideline 1.2): word filter,
+  report, block, reviews reports within 24 hours
+24-hour intro broadcast: not a demo version
+Payments: donations are hidden in the iOS app.""", lang="plain", size=20, marks=[(0, 8, S[8], None)])
     return f"""
       {header("빌드", 8, "제품 페이지와 심사 메모", S.st)}
       {page}{label}{notes}
@@ -256,7 +258,7 @@ def s10():
     S = Cues(10)
     a_end = S[5]
     a = (vs(S[0], 100, 200, 820, "① 다시 생긴 시험 방송", ["\"qqqq\" · \"바바바\" · \"방방방\"", "\"소리가 잘들리나요?\"",
-                                                     rv(S[2], "", "DB 백업 → 방송 5개 · 댓글 15개 삭제", tag="span")], cls="bad", out=a_end, h=360)
+                                                     rv(S[2], "", "DB 백업 → 시험 방송 4 · 옛 소개 방송 1 · 댓글 15 삭제", tag="span")], cls="bad", out=a_end, h=360)
          + vs(S[3], 1000, 200, 820, "② 영상 설명", ["<span class='strike'>유x브에 업로드한 쇼츠 영상입니다.</span>",
                                                 rv(S[4], "", "→ 쿠키의 HttpOnly 옵션이 무엇이고 왜 쓰는지 2분 안에 정리한 영상입니다.", tag="span")],
               cls="gold", out=a_end, h=360))
@@ -271,7 +273,7 @@ def s10():
                  style="position:absolute;left:520px;top:610px", out=b_end))
     why = (box(520, 680, 640, S[11], "여백이 두 번", "CSS <code>env(safe-area-inset-*)</code><br>+ iOS 웹뷰 자동 여백 (contentInsetAdjustment)", "red", out=b_end)
            + box(1200, 680, 620, S[12], "홈 버튼 아이폰", "안전 영역 = 0 → 차이가 없다", "", out=b_end))
-    fix = code_card(S[13], 520, 200, 820, "app/src/ios.rs", """scroll_view.setContentInsetAdjustmentBehavior(Never)
+    fix = code_card(S[13], 520, 200, 820, "app/src/ios.rs (요약)", """scroll_view.setContentInsetAdjustmentBehavior(Never)
 // 이미 계산된 높이는 그대로 → 다시 계산시키기
 let frame = web_view.frame();
 web_view.setFrame(frame - 1pt);

@@ -394,9 +394,9 @@ code, pre { font-family: var(--mono); }
 </style>
 </head>
 <body>
-<div id="scene4-root" data-composition-id="scene4" data-width="1920" data-height="1080" data-duration="67.027">
+<div id="scene4-root" data-composition-id="scene4" data-width="1920" data-height="1080" data-duration="67.030">
   <section class="scene">
-      <div class="head"><div class="rv part" data-at="187.72" style="" ><b style='background:var(--accent)'></b>없던 것</div><h2 class="rv title" data-at="187.81" style="" ><span>04</span>앱 안의 후원 (3.1.1)</h2></div>
+      <div class="head"><div class="rv part" data-at="187.71" style="" ><b style='background:var(--accent)'></b>없던 것</div><h2 class="rv title" data-at="187.81" style="" ><span>04</span>앱 안의 후원 (3.1.1)</h2></div>
       <div class="rv tag " data-at="188.16" data-out="189.97" style="left:100px;top:200px" >다음은 결제</div>
       <div class="rv card " data-at="189.97" data-out="224.64" style="position:absolute;left:100px;top:200px;width:1720px" ><div class="card-h">가이드라인 3.1.1</div><b class="big">제작자에게 주는 후원도 앱 안에선 인앱결제로만</b><ul><li>Duse Live의 후원 = 웹의 테스트 결제 → iPhone 앱에서는 숨긴다</li></ul></div><div class="rv box red" data-at="209.20" data-out="224.64" style="left:100px;top:470px;width:550px;" ><b>① 딥링크</b><small><code>webbroadcast://donations</code><br>후원 화면이 열렸다</small></div><div class="rv box red" data-at="210.80" data-out="224.64" style="left:690px;top:470px;width:550px;" ><b>② 후원 알림</b><small>웹에서 보낸 후원이<br>앱 방송 화면에 떴다</small></div><div class="rv box red" data-at="212.40" data-out="224.64" style="left:1280px;top:470px;width:550px;" ><b>③ 약관 문구</b><small>"테스트 결제"만 있고<br>앱에 결제가 없다는 말이 없었다</small></div><div class="rv tag accent" data-at="218.81" data-out="224.64" style="left:100px;top:720px" >세 곳 모두 막음 · iPhone 앱은 후원 목록을 부르지 않는다</div><div class="rv term" data-at="227.44" style="left:100px;top:200px;width:820px" ><div class="bar"><i></i><i></i><i></i></div><div class="body"><div class="out bad">GET /api/broadcasts/…/donations   +0.00s
 GET /api/broadcasts/…/donations   +0.01s
@@ -409,7 +409,7 @@ GET /api/broadcasts/…/donations   +0.06s</div></div></div><div class="rv big-n
   
 <script>
 (() => {
-  const id = "scene4", OFFSET = 187.715, D = 67.027;
+  const id = "scene4", OFFSET = 187.713, D = 67.030;
   const root = document.querySelector('[data-composition-id="' + id + '"]');
   const tl = gsap.timeline({ paused: true });
   if (OFFSET > 0) tl.fromTo(root.querySelector('.scene'), { opacity: 0 }, { opacity: 1, duration: 0.45, ease: 'power1.out' }, 0);
