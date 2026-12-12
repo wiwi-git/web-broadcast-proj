@@ -13,6 +13,14 @@ use crate::storage;
 
 const NOTICE_KEY: &str = "permission-notice-v1";
 
+/// 권한을 나중에 바꾸는 곳. 운영체제마다 설정 메뉴가 다르다
+#[cfg(target_os = "windows")]
+const SETTINGS_HINT: &str = "허용한 뒤에도 Windows 설정 > 개인 정보 및 보안 > 카메라·마이크에서 언제든 바꿀 수 있습니다.";
+#[cfg(target_os = "macos")]
+const SETTINGS_HINT: &str = "허용한 뒤에도 시스템 설정 > 개인정보 보호 및 보안 > 카메라·마이크에서 언제든 바꿀 수 있습니다.";
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+const SETTINGS_HINT: &str = "허용한 뒤에도 기기의 설정 > 애플리케이션 > Duse Live > 권한에서 언제든 바꿀 수 있습니다.";
+
 /// 확인하기 전에는 안내만 보여 주고, 확인한 뒤에는 children(방송 화면)을 그린다
 #[component]
 pub fn PermissionNotice(children: Element) -> Element {
@@ -39,7 +47,7 @@ pub fn PermissionNotice(children: Element) -> Element {
                 strong { "방송하기에만" }
                 " 씁니다. 허용하지 않아도 방송·동영상 보기, 댓글 등 다른 기능은 그대로 쓸 수 있습니다."
             }
-            p { class: "hint", "허용한 뒤에도 기기의 설정 > 애플리케이션 > Duse Live > 권한에서 언제든 바꿀 수 있습니다." }
+            p { class: "hint", "{SETTINGS_HINT}" }
             div { class: "first-run-actions",
                 Link { to: Route::LiveList {}, class: "button", "취소" }
                 button {
