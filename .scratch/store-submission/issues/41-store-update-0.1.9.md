@@ -54,7 +54,7 @@ Status: in progress (브랜치 `store-update-0.1.9`)
 
 | 단계 | 할 일 |
 |---|---|
-| 패키지 | 0.1.6 패키지를 지우고 `package/DuseLive-windows-x64.msix`(0.1.9.0)를 올린다 |
+| 패키지 | 0.1.6 패키지를 지우고 `.scratch/store-submission/package/DuseLive-windows-x64.msix`(0.1.9.0)를 올린다 |
 | Store 등록 정보 (한국어) → 이 버전의 새로운 기능 | 아래 붙여 넣기 |
 | 제출 옵션 → 심사 참고 사항 | 아래 "심사 참고 사항(0.1.9)"으로 바꾼다. `<password>`는 직접 채운다 |
 | 스크린샷, 가격, 속성, 연령 등급 | 바꿀 것 없음 |
@@ -117,3 +117,6 @@ Contact: contact@duse.dev
 ## 진행 기록
 
 - 2026-12-12: main(`cc498a5`, 버전 0.1.9)에서 `store-update-0.1.9` 브랜치를 만들고 권한 안내의 설정 위치 문구를 운영체제별로 나눴다. `cargo check --features desktop` 통과(macOS에서. Windows 문구는 Actions 빌드로 확인).
+- 2026-12-12: 브랜치에서 desktop 워크플로를 수동 실행했다(run 48936830853, 태그·릴리스 없음). Windows·macOS 모두 성공.
+- 결과물 `DuseLive-windows-x64.msix`(약 3.8MB)를 `.scratch/store-submission/package/`에 받았다(git 제외). 이전 0.1.6 파일은 `DuseLive-windows-x64-0.1.6.msix`로 이름을 바꿔 남겼다.
+- 확인: 매니페스트 `Version="0.1.9.0"`. exe 안에 "Windows 설정 > 개인 정보 및 보안", "차단한 회원", "주소를 복사했습니다", 채팅 안내 문구, "방송하려면 접근권한이 필요합니다", "팔로잉" 문자열이 들어 있다. Windows에서 실제로 실행해 보지는 않았다.
