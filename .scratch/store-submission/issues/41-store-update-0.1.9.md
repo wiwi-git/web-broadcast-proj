@@ -1,6 +1,6 @@
 # 41. Microsoft Store 업데이트 제출: 0.1.9 (2026-12-12)
 
-Status: in progress (브랜치 `store-update-0.1.9`)
+Status: resolved (2026-12-14 심사 통과)
 
 ## 한 줄 요약
 
@@ -111,8 +111,8 @@ Contact: contact@duse.dev
 
 - [ ] Windows에서 0.1.9 MSIX의 압축을 풀어 exe 실행(19번의 방법 5): 차단·공유·팔로우 버튼, 방송하기 접근권한 안내(Windows 설정 문구), 로그아웃 → 재로그인
 - [ ] 데모 계정 `demo@duse.dev`가 인증 상태이고, 소개 방송 채널을 차단하지 않았는지
-- [ ] 운영 서버 `live-on`, 심사용 반복 방송 "Duse Live 24시간 소개 방송" 켜 두기(22). 심사 기간 내내 유지
-- [ ] PR 머지 뒤 main에 `desktop-v0.1.9` 태그(릴리스·macOS .dmg)
+- [x] 운영 서버 `live-on`, 심사용 반복 방송 "Duse Live 24시간 소개 방송" 켜 두기(22). 심사 기간 내내 유지
+- [x] PR 머지 뒤 main에 `desktop-v0.1.9` 태그(릴리스·macOS .dmg)
 
 ## 진행 기록
 
@@ -120,3 +120,7 @@ Contact: contact@duse.dev
 - 2026-12-12: 브랜치에서 desktop 워크플로를 수동 실행했다(run 48936830853, 태그·릴리스 없음). Windows·macOS 모두 성공.
 - 결과물 `DuseLive-windows-x64.msix`(약 3.8MB)를 `.scratch/store-submission/package/`에 받았다(git 제외). 이전 0.1.6 파일은 `DuseLive-windows-x64-0.1.6.msix`로 이름을 바꿔 남겼다.
 - 확인: 매니페스트 `Version="0.1.9.0"`. exe 안에 "Windows 설정 > 개인 정보 및 보안", "차단한 회원", "주소를 복사했습니다", 채팅 안내 문구, "방송하려면 접근권한이 필요합니다", "팔로잉" 문자열이 들어 있다. Windows에서 실제로 실행해 보지는 않았다.
+- 2026-12-12: PR #36 머지(`4b17bbc`) 뒤 `desktop-v0.1.9` 태그를 올렸다. 릴리스 빌드(run 48938261687) 성공, 릴리스에 .msi·.dmg가 붙고 Latest가 됐다.
+- 2026-12-14: 사용자가 0.1.9 MSIX를 Partner Center에 올렸다. 운영은 이미 켜져 있었다(server 2, 나머지 1). 예전 소개 방송 `097c6d14-…`은 12-11에 ENDED였고 파드의 ffmpeg는 좀비만 남아 있었다. admin 계정으로 PENDING 방송 `e3ceb725-5c65-46d4-8148-9f15a635ad13` "Duse Live 24시간 소개 방송"을 넣고(Stream Key는 새로 만들어 해시만 저장) `/tmp/shorts-live-loop.mp4`를 `-nostats -loglevel warning`으로 반복 송출했다. 00:14 UTC에 LIVE가 됐다. `/api/broadcasts` live 목록에 있고 HLS 재생 목록은 200이다.
+- 끄기: `ssh duse "kubectl -n webbroadcast exec deploy/mediamtx -- pkill -f shorts-live-loop"`
+- 2026-12-14: 사용자가 심사를 통과했다고 알려 와 `pkill -f shorts-live-loop`로 송출을 껐다. 방송 `e3ceb725-…`은 00:39 UTC에 ENDED가 됐고, 남은 PENDING·LIVE 방송은 없다.
