@@ -1,4 +1,4 @@
-# API 서버. Pod 수는 HPA(autoscaling.yaml)가 2~4개 사이에서 정한다. 그래서 replicas를 적지 않는다.
+# API 서버. Pod 수는 HPA(autoscaling.yaml)가 정한다(로컬 2~4개, OCI 2~3개). 그래서 replicas를 적지 않는다.
 # Pod는 상태를 갖지 않는다: 세션·데이터는 PostgreSQL, 파일은 media-data 볼륨에 있다.
 apiVersion: apps/v1
 kind: Deployment
