@@ -38,17 +38,27 @@ function json(body, token, extra = {}) {
   };
 }
 
-/** 회원 하나를 만들고 방송과 댓글을 남긴다. 이 세션으로 상태가 유지되는지 확인한다. */
+/**
+ * 회원 하나로 방송과 댓글을 남긴다. 이 세션으로 상태가 유지되는지 확인한다.
+ * EMAIL이 있으면 이미 인증된 그 회원으로 로그인한다(OCI 운영: load-test/oci.sh가 DB에 만든다).
+ * 없으면 가입한다(로컬: 메일 설정이 없으면 인증 메일 대신 서버 로그에 링크만 남는다).
+ */
 export function setup() {
   const jar = http.cookieJar();
   const suffix = Date.now().toString(36).slice(-6);
-  const email = `load${suffix}@example.com`;
-  const nickname = `부하${suffix}`;
+  const email = __ENV.EMAIL || `load${suffix}@example.com`;
+  const nickname = __ENV.NICKNAME || `부하${suffix}`;
 
   http.get(`${BASE}/api/auth/me`);
-  const signup = http.post(`${BASE}/api/auth/signup`,
-    JSON.stringify({ email, password: PASSWORD, nickname, agreeTerms: true }), json(null, xsrf(jar)));
-  check(signup, { 'signup 201': (r) => r.status === 201 });
+  if (__ENV.EMAIL) {
+    const login = http.post(`${BASE}/api/auth/login`, JSON.stringify({ email, password: PASSWORD }),
+      json(null, xsrf(jar)));
+    check(login, { 'login 200': (r) => r.status === 200 });
+  } else {
+    const signup = http.post(`${BASE}/api/auth/signup`,
+      JSON.stringify({ email, password: PASSWORD, nickname, agreeTerms: true }), json(null, xsrf(jar)));
+    check(signup, { 'signup 201': (r) => r.status === 201 });
+  }
 
   const token = xsrf(jar);
   const broadcast = http.post(`${BASE}/api/broadcasts`, JSON.stringify({ title: `부하 테스트 방송 ${suffix}` }),

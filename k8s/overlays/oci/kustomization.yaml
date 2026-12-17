@@ -2,9 +2,11 @@
 # deploy/k3s/deploy.sh가 이미지 import와 MediaMTX ConfigMap 생성 뒤에 적용한다.
 #
 # base와 다른 점:
-# - server HPA는 base 그대로(2~4개, CPU 60%) 쓰고 behavior를 주지 않아 축소 안정화가 기본값 5분이다.
+# - server HPA는 최대값만 4 → 3으로 낮추고(2~3개, CPU 60%) behavior를 주지 않아 축소 안정화가 기본값 5분이다.
+#   모니터링(k8s/monitoring, CPU 요청량 90m)이 들어온 뒤로 4번째 Pod는 자리가 없어 Pending이 됐고,
+#   CPU 2개를 나눠 쓰는 VM이라 4개일 때(2026-11-21)보다 3개일 때(2026-12-17) 처리량이 낮지 않았다.
 # - 변환 워커는 HPA 없이 1개로 고정한다. 워커가 2개가 되면 CPU 요청량(500m)이 더 필요해서
-#   server를 4개까지 띄울 수 없다(README "OCI 운영 (K3s)"의 최대 Pod 수 산정).
+#   server를 3개까지 띄울 수 없다(README "OCI 운영 (K3s)"의 최대 Pod 수 산정).
 # - postgres, mediamtx에 CPU 요청량을 줘서 스케줄러가 실제 사용분을 계산하게 한다.
 # - MediaMTX의 WebRTC(8189 TCP·UDP)는 Pod의 hostPort로 VM에 직접 열고, 공인 IP를 ICE 후보로 알린다.
 # - DB 계정(db-credentials)과 선택 비밀 값(toss-keys, simulcast)은 VM에서 deploy/k3s/secrets.sh로 만든다.
@@ -19,6 +21,14 @@ patches:
   - path: worker-fixed.yaml
   - path: postgres-resources.yaml
   - path: mediamtx-public.yaml
+  # server HPA 최대 3개 (위 설명)
+  - target:
+      kind: HorizontalPodAutoscaler
+      name: server
+    patch: |-
+      - op: replace
+        path: /spec/maxReplicas
+        value: 3
   # hostPort와 Service의 8189가 같은 포트를 두고 다투지 않게 Service에서 뺀다 (인덱스 3: TCP, 2: UDP)
   - target:
       kind: Service

@@ -408,12 +408,12 @@ Cloudflare 대시보드 → `duse.dev` → **DNS → Records**에 두 줄을 넣
 
 ## OCI 운영 (K3s)
 
-https://live.duse.dev 는 OCI VM **한 대**의 단일 노드 K3s에서 돈다. [로컬 오토스케일](#로컬-오토스케일-쿠버네티스)과 같은 매니페스트([k8s/base](k8s/base))에 OCI용 설정([k8s/overlays/oci](k8s/overlays/oci/kustomization.yaml))을 얹었다. API 서버 Pod 수는 HPA가 CPU 사용률에 따라 2~4개로 조절하고, 공개 도메인과 Windows·macOS 앱은 같은 주소를 계속 쓴다.
+https://live.duse.dev 는 OCI VM **한 대**의 단일 노드 K3s에서 돈다. [로컬 오토스케일](#로컬-오토스케일-쿠버네티스)과 같은 매니페스트([k8s/base](k8s/base))에 OCI용 설정([k8s/overlays/oci](k8s/overlays/oci/kustomization.yaml))을 얹었다. API 서버 Pod 수는 HPA가 CPU 사용률에 따라 2~3개로 조절하고, 공개 도메인과 Windows·macOS 앱은 같은 주소를 계속 쓴다.
 
 ```
 https://live.duse.dev ─ Caddy(호스트) ─┬─ /                → React 빌드 (/var/www/live.duse.dev)
                                       ├─ /api, /media     → 127.0.0.1:8180 → Service server(LoadBalancer, K3s ServiceLB)
-                                      │                                      → 준비된 server Pod 2~4개 (HPA)
+                                      │                                      → 준비된 server Pod 2~3개 (HPA)
                                       ├─ /hls             → 127.0.0.1:8888 → Service mediamtx (접두사 떼고, Location에 다시 붙임)
                                       ├─ /whip            → 127.0.0.1:8889 → Service mediamtx (접두사 떼고)
                                       └─ /api/internal    → 404
@@ -421,7 +421,7 @@ UDP/TCP 8189 (WebRTC 미디어)          → MediaMTX Pod의 hostPort
 
 VM (2 OCPU·12GB, arm64)
 ├─ Caddy, duse-status 타이머 (호스트 프로그램)
-└─ K3s ─ webbroadcast 네임스페이스: server ×2~4 (HPA) · worker ×1 · postgres ×1 · mediamtx ×1
+└─ K3s ─ webbroadcast 네임스페이스: server ×2~3 (HPA) · worker ×1 · postgres ×1 · mediamtx ×1
          short-url 네임스페이스: short-url ×1 (다른 서비스, hostNetwork 127.0.0.1:8190)
          kube-system: coredns · metrics-server · local-path-provisioner · svclb
 ```
@@ -436,13 +436,13 @@ VM (2 OCPU·12GB, arm64)
 | Deployment·Service | [server](k8s/base/server.yaml): CPU 요청량 `250m`, `readinessProbe`(`/actuator/health/readiness`). Service `server`(LoadBalancer 8180)가 준비된 Pod에만 요청을 나눈다. 워커·DB·MediaMTX도 각각 Deployment |
 | 공개 도메인 HTTPS | 기존 [Caddyfile](deploy/Caddyfile)의 `live.duse.dev` 블록을 바꾸지 않았다. Caddy가 넘기던 `127.0.0.1:8180/8888/8889`를 이제 K3s ServiceLB가 받는다. ServiceLB는 VM의 모든 주소에 열리지만 OCI 보안 목록과 iptables가 22·80·443·8189만 허용해서 밖에서는 닿지 않는다 |
 | 지표 수집 | K3s에 들어 있는 Metrics Server를 쓴다 (로컬과 달리 따로 설치하지 않는다) |
-| HPA | [autoscaling/v2 HPA](k8s/base/autoscaling.yaml): 대상 `Deployment/server`, **최소 2 · 최대 4**, CPU 평균 사용률 **60%**. OCI는 behavior를 주지 않아 축소 안정화가 기본값 **5분**이다 |
+| HPA | [autoscaling/v2 HPA](k8s/base/autoscaling.yaml): 대상 `Deployment/server`, **최소 2 · 최대 3**(base는 4, [OCI 오버레이](k8s/overlays/oci/kustomization.yaml)가 3으로 낮춘다), CPU 평균 사용률 **60%**. OCI는 behavior를 주지 않아 축소 안정화가 기본값 **5분**이다 |
 | 파드 교체 시 상태 유지 | 아래 "파드가 바뀌어도 남는 것" |
 | 부하 | [load-test/load.js](load-test/load.js) (k6, Docker로 실행). `BASE_URL=https://live.duse.dev VUS=20 HOLD=3m load-test/run.sh` |
 
 OCI 오버레이가 base와 다른 점:
 
-- 변환 워커는 HPA 없이 **1개로 고정**한다. 2개가 되면 CPU 요청량 500m이 더 필요해서 server를 4개까지 띄울 수 없다(아래 산정).
+- 변환 워커는 HPA 없이 **1개로 고정**한다. 2개가 되면 CPU 요청량 500m이 더 필요해서 server를 3개까지 띄울 수 없다(아래 산정).
 - postgres(100m)와 mediamtx(100m)에도 CPU 요청량을 줘서 스케줄러가 남은 CPU를 바르게 계산하게 했다.
 - MediaMTX는 WebRTC 8189 TCP·UDP를 Pod의 `hostPort`로 VM에 직접 열고, 공인 IP를 ICE 후보로 알린다(`MTX_WEBRTCADDITIONALHOSTS`). hostPort는 노드 하나에 한 Pod만 쓸 수 있어서 업데이트 방식은 `Recreate`다.
 - DB 계정과 선택 비밀 값은 저장소에 없다. VM의 `/opt/web-broadcast/.env`에서 [deploy/k3s/secrets.sh](deploy/k3s/secrets.sh)가 Secret으로 만든다.
@@ -464,7 +464,7 @@ OCI 오버레이가 base와 다른 점:
 
 - CPU: server 5개(1250m)는 1050m을 넘으므로 **최대 4개**. 4개일 때 요청량 합은 1950m(97.5%)이다. 부하 측정(아래 결과)은 short-url이 아직 K3s 밖에 있을 때 했고, 그때 server 4개의 Allocated resources는 `cpu 1900m (95%)`, `memory 3596Mi (30%)`였다. short-url이 K3s로 들어온 뒤 server 2개일 때는 `cpu 1450m (72%)`이다.
 - 남는 CPU 요청량이 50m뿐이다. 같은 VM에 서비스를 더 올리거나 요청량을 늘리면 server의 4번째 Pod가 Pending이 되므로, 그때는 maxReplicas를 함께 줄인다.
-- 2026-12-17 모니터링(90m)을 올린 뒤로 server 2개일 때 `cpu 1540m (77%)`이다. HPA 최대값 4는 그대로 두었다. 4번째 Pod는 자리가 없어 Pending이 되고, 실제로는 server 3개까지만 뜬다.
+- 2026-12-17 모니터링(90m)을 올린 뒤로 server 2개일 때 `cpu 1540m (77%)`이다. 부하 측정에서 4번째 Pod가 Pending인 것을 확인하고(아래 "두 번째 측정") 같은 날 **HPA 최대값을 3으로 낮췄다**. 3개일 때 요청량 합은 1790m(89.5%)이다.
 - 메모리: 모든 Pod가 한도까지 써도 server 3Gi + worker 2Gi + DB·MediaMTX·K3s 약 1.5GB ≈ 6.5GB로 12GB 안이다. short-url, Caddy, OS를 더해도 여유가 있다. 그래서 CPU가 상한을 정한다.
 - 최소 2개: Pod 하나가 교체되거나 죽는 동안에도 다른 Pod가 요청을 받게 한다.
 
@@ -473,7 +473,7 @@ OCI 오버레이가 base와 다른 점:
 - HPA는 **같은 VM 안에서만** Pod를 늘린다. Pod 하나가 죽으면 Service가 남은 Pod로 보내고 Deployment가 새로 띄우지만, VM 자체가 멈추면 server·worker·DB·MediaMTX·Caddy(그리고 같은 VM의 short-url)가 **모두 함께 멈춘다**. 노드가 1대라서 다른 곳으로 옮겨 갈 수 없다.
 - VM이 재부팅되면 K3s(systemd)가 시작되고 Deployment들이 다시 뜬다. 데이터는 VM 디스크(local-path PVC)에 있어서 남는다. 다시 뜨는 몇 분 동안은 서비스가 끊기고, 진행 중이던 라이브 방송과 WebRTC 연결은 끊긴다.
 - 부트 볼륨이 손상되거나 VM을 지우면 DB와 영상 파일이 함께 사라진다. 지금은 자동 백업이 없다.
-- 스케일 아웃의 한계도 VM 하나다. CPU 2개를 다 쓰면 HPA가 최대 4개까지 늘려도 처리량은 더 늘지 않는다. 더 늘리려면 VM Shape를 키우거나 노드를 추가해야 하고(둘 다 무료 한도 2 OCPU·12GB를 넘어 요금이 나온다), 노드가 늘면 `ReadWriteOnce` 볼륨 대신 공유 스토리지가 필요하다.
+- 스케일 아웃의 한계도 VM 하나다. CPU 2개를 다 쓰면 HPA가 Pod를 늘려도 처리량은 더 늘지 않는다(4개였던 11-21과 3개였던 12-17의 처리량이 비슷했다). 더 늘리려면 VM Shape를 키우거나 노드를 추가해야 하고(둘 다 무료 한도 2 OCPU·12GB를 넘어 요금이 나온다), 노드가 늘면 `ReadWriteOnce` 볼륨 대신 공유 스토리지가 필요하다.
 
 ### 파드가 바뀌어도 남는 것
 
@@ -600,6 +600,41 @@ ssh -i ~/.ssh/oci_duse ubuntu@161.33.218.209 \
 - 새 server Pod가 준비되기까지 약 66초 걸렸다. CPU 2개를 부하가 이미 다 쓰는 중에 JVM이 시작돼서다. 그동안은 기존 2개가 요청을 받았고 실패한 요청은 없었다.
 - 사용률이 4개로 늘어난 뒤에도 150~220%였다. 노드의 CPU가 2개뿐이라 Pod를 늘려도 전체 처리량에는 한계가 있다(위 "단일 VM 장애의 영향"). 그래도 최대값 4에서 멈춰서 다른 구성요소(DB, MediaMTX, 워커)가 쓸 CPU 요청량은 지켜졌다.
 - 줄어들 때 종료된 Pod 2개의 상태가 `Error`로 표시됐다. Java가 종료 신호(SIGTERM)를 받고 끝나면 종료 코드가 143이라서 쿠버네티스가 `Error`로 보여 준다. 부하가 끝난 뒤라 이때 처리 중인 요청은 없었다.
+
+### 두 번째 측정 (2026-12-17, Prometheus로 함께 기록)
+
+**바뀐 점**: 이메일 인증이 생긴 뒤로 가입하면 실제 인증 메일이 나가고, 인증 전에는 방송·댓글을 만들 수 없다. 그래서 OCI 측정은 [load-test/oci.sh](load-test/oci.sh)로 한다. 인증이 끝난 테스트 회원을 DB에 직접 만들고, k6가 그 회원으로 로그인해 같은 부하([load.js](load-test/load.js), 20명·3분)를 건 뒤, 끝나면 [cleanup.sql](load-test/cleanup.sql)로 지운다. 그사이 모니터링(CPU 요청량 90m)과 short-url이 같은 노드에 들어와 있었다.
+
+원본: [oci-k6-20261217.txt](load-test/results/oci-k6-20261217.txt), [oci-hpa-watch-20261217.txt](load-test/results/oci-hpa-watch-20261217.txt)
+
+| | 2026-11-21 | 2026-12-17 |
+| --- | --- | --- |
+| 실행된 server Pod | 4개 | **3개** (4번째는 CPU 요청량이 모자라 Pending) |
+| 처리량 (k6 평균) | 58.4 req/s | 69.5 req/s |
+| 응답 시간 중앙값 / p95 (k6) | 101ms / 1.09s | 83ms / 978ms |
+| 실패 요청 | 0 / 13,528 | 0 / 16,111 |
+| 상태 확인 (로그인·방송·댓글 유지) | 100% | 100% |
+
+같은 시간의 Prometheus 값 (k6 시작부터 끝난 뒤 1분까지, 15초 간격):
+
+```
+TPS                 최대 89.2   평균 51.1 (올리고 내리는 구간 포함)
+응답 시간 p50/p95    최대 69ms / 1.31s
+VM CPU              최대 100%   평균 70.9%
+VM 메모리           최대 29.7%
+server JVM 힙       Pod당 최대 약 99MiB (한도 768MiB 중)
+DB 커넥션 사용 중    최대 5
+송출                최대 0.84Mbit/s (29Mbit/s 제한과 무관)
+
+API별 p95: POST /api/auth/login 1.45s, GET /api/broadcasts 129ms,
+           GET .../comments 118ms, GET /api/videos 101ms, GET /api/auth/me 68ms
+```
+
+관찰한 것:
+
+- **병목은 VM CPU다.** 부하 중 VM CPU가 100%까지 찼고, 메모리(30%), DB 커넥션(5개), 송출(1Mbit/s 미만)은 여유가 있었다.
+- 느린 요청은 거의 로그인(bcrypt)이다. 로그인을 빼면 API의 p95는 130ms 안이다.
+- 모니터링이 들어온 뒤로 HPA가 4개를 요구해도 3개만 뜬다([최대 Pod 수 산정](#최대-pod-수-산정)). 그래도 처리량과 응답 시간은 11-21(4개)보다 나빠지지 않았다. CPU 2개를 Pod 여럿이 나눠 쓰는 구조라, Pod 수보다 VM CPU가 상한을 정한다.
 
 ### 모니터링 (Prometheus · Grafana)
 

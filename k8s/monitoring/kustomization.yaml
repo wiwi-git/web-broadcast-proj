@@ -7,9 +7,9 @@
 #   Grafana       127.0.0.1:3000  - 호스트의 Caddy가 grafana.duse.dev로 넘긴다
 # 그래서 OCI 보안 목록이나 iptables에 새 포트를 열지 않는다.
 #
-# CPU 요청량은 셋을 합쳐 90m으로 작게 잡았다. 노드 요청량이 이미 1450m / 2000m이고
-# server HPA가 4개까지 늘면 1950m이 된다. 모니터링이 들어간 뒤로는 4번째 server Pod가
-# 자리가 없어 Pending일 수 있다 (실제 사용량이 아니라 요청량 기준이라서).
+# CPU 요청량은 셋을 합쳐 90m으로 작게 잡았다. 노드 요청량이 이미 1450m / 2000m이었고
+# server 4개면 1950m이라 4번째 server Pod가 Pending이 됐다(2026-12-17 부하 측정).
+# 그래서 OCI 오버레이에서 server HPA 최대값을 3으로 낮췄다.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 # 상단 namespace를 두지 않는다: Prometheus가 server Pod를 찾는 Role은 webbroadcast 네임스페이스에 있어야 해서
