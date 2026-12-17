@@ -1,0 +1,40 @@
+# Prometheus 수집 설정. 30초마다 읽는다 (작은 서버라 15초보다 느슨하게).
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+scrape_configs:
+  # Prometheus 자신
+  - job_name: prometheus
+    static_configs:
+      - targets: ["127.0.0.1:9090"]
+
+  # VM 자원: CPU, 메모리, 디스크, 네트워크 (node_exporter, hostNetwork)
+  - job_name: node
+    static_configs:
+      - targets: ["127.0.0.1:9100"]
+        labels:
+          instance: duse-server
+
+  # 방송 API 서버. HPA가 Pod 수를 바꾸므로 Service 하나가 아니라 Pod마다 따로 읽는다.
+  # Spring Boot Actuator + Micrometer가 /actuator/prometheus에 요청 수·응답 시간·JVM 지표를 낸다
+  - job_name: webbroadcast-server
+    metrics_path: /actuator/prometheus
+    kubernetes_sd_configs:
+      - role: pod
+        namespaces:
+          names: [webbroadcast]
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_pod_label_app]
+        regex: server
+        action: keep
+      - source_labels: [__meta_kubernetes_pod_phase]
+        regex: Running
+        action: keep
+      - source_labels: [__meta_kubernetes_pod_ip]
+        target_label: __address__
+        replacement: "$1:8180"
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: pod
+      - target_label: application
+        replacement: webbroadcast-server

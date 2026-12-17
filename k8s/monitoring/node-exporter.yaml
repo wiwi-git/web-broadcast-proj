@@ -1,0 +1,43 @@
+# VM 자원 지표 (CPU, 메모리, 디스크, 네트워크). 노드가 하나라 DaemonSet도 Pod 하나다.
+# hostNetwork라서 enp0s6의 실제 송출량(egress-cap.sh가 29Mbit/s로 묶는 그 출구)이 보인다.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: node-exporter
+  namespace: monitoring
+spec:
+  selector:
+    matchLabels:
+      app: node-exporter
+  template:
+    metadata:
+      labels:
+        app: node-exporter
+    spec:
+      hostNetwork: true
+      hostPID: true
+      containers:
+        - name: node-exporter
+          image: prom/node-exporter:v1.13.1
+          args:
+            - --path.rootfs=/host
+            - --web.listen-address=127.0.0.1:9100
+            # 컨테이너·K3s가 만드는 가상 파일시스템과 네트워크 장치는 뺀다
+            - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run|var/lib/kubelet|var/lib/rancher/k3s/agent/containerd)($|/)
+            - --collector.netdev.device-exclude=^(veth.*|cni0|flannel.*|lo)$
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          volumeMounts:
+            - name: root
+              mountPath: /host
+              readOnly: true
+              mountPropagation: HostToContainer
+      volumes:
+        - name: root
+          hostPath:
+            path: /
