@@ -76,4 +76,11 @@ s.duse.dev {
 	reverse_proxy 127.0.0.1:8190
 }
 
+# 모니터링 대시보드 (K3s 네임스페이스 monitoring, hostNetwork로 127.0.0.1:3000).
+# Grafana 자체 로그인이 있다. Prometheus(127.0.0.1:9090)는 밖으로 열지 않는다
+grafana.duse.dev {
+	encode gzip
+	reverse_proxy 127.0.0.1:3000
+}
+
 # 새 서비스는 위처럼 블록을 추가한다

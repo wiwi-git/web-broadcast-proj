@@ -458,11 +458,13 @@ OCI 오버레이가 base와 다른 점:
 | postgres ×1 | 100m | 256Mi / 없음 |
 | mediamtx ×1 | 100m | 128Mi / 없음 |
 | worker ×1 (고정) | 500m | 1Gi / 2Gi |
-| **server 남은 몫** | **2000 − 950 = 1050m** | |
-| server 250m × **4** | 1000m | 512Mi × 4 / 768Mi × 4 = 3Gi |
+| 모니터링 (Prometheus 50m, Grafana 30m, node_exporter 10m) | 90m | 360Mi / 1.2Gi |
+| **server 남은 몫** | **2000 − 1040 = 960m** | |
+| server 250m × **3** (4번째는 Pending) | 750m | 512Mi × 4 / 768Mi × 4 = 3Gi |
 
 - CPU: server 5개(1250m)는 1050m을 넘으므로 **최대 4개**. 4개일 때 요청량 합은 1950m(97.5%)이다. 부하 측정(아래 결과)은 short-url이 아직 K3s 밖에 있을 때 했고, 그때 server 4개의 Allocated resources는 `cpu 1900m (95%)`, `memory 3596Mi (30%)`였다. short-url이 K3s로 들어온 뒤 server 2개일 때는 `cpu 1450m (72%)`이다.
 - 남는 CPU 요청량이 50m뿐이다. 같은 VM에 서비스를 더 올리거나 요청량을 늘리면 server의 4번째 Pod가 Pending이 되므로, 그때는 maxReplicas를 함께 줄인다.
+- 2026-12-17 모니터링(90m)을 올린 뒤로 server 2개일 때 `cpu 1540m (77%)`이다. HPA 최대값 4는 그대로 두었다. 4번째 Pod는 자리가 없어 Pending이 되고, 실제로는 server 3개까지만 뜬다.
 - 메모리: 모든 Pod가 한도까지 써도 server 3Gi + worker 2Gi + DB·MediaMTX·K3s 약 1.5GB ≈ 6.5GB로 12GB 안이다. short-url, Caddy, OS를 더해도 여유가 있다. 그래서 CPU가 상한을 정한다.
 - 최소 2개: Pod 하나가 교체되거나 죽는 동안에도 다른 Pod가 요청을 받게 한다.
 
@@ -598,6 +600,23 @@ ssh -i ~/.ssh/oci_duse ubuntu@161.33.218.209 \
 - 새 server Pod가 준비되기까지 약 66초 걸렸다. CPU 2개를 부하가 이미 다 쓰는 중에 JVM이 시작돼서다. 그동안은 기존 2개가 요청을 받았고 실패한 요청은 없었다.
 - 사용률이 4개로 늘어난 뒤에도 150~220%였다. 노드의 CPU가 2개뿐이라 Pod를 늘려도 전체 처리량에는 한계가 있다(위 "단일 VM 장애의 영향"). 그래도 최대값 4에서 멈춰서 다른 구성요소(DB, MediaMTX, 워커)가 쓸 CPU 요청량은 지켜졌다.
 - 줄어들 때 종료된 Pod 2개의 상태가 `Error`로 표시됐다. Java가 종료 신호(SIGTERM)를 받고 끝나면 종료 코드가 143이라서 쿠버네티스가 `Error`로 보여 준다. 부하가 끝난 뒤라 이때 처리 중인 요청은 없었다.
+
+### 모니터링 (Prometheus · Grafana)
+
+서버 자원과 방송 API의 처리량을 숫자로 보려고 붙였다. 매니페스트는 [k8s/monitoring](k8s/monitoring), 배포는 맥에서 `deploy/k3s/monitoring.sh`로 한다.
+
+| 구성요소 | 하는 일 | 열린 곳 |
+| --- | --- | --- |
+| Spring Boot Actuator + Micrometer | 요청 수, 응답 시간 히스토그램, JVM·DB 커넥션 지표를 `/actuator/prometheus`에 낸다 | Pod의 8180. Caddy가 밖으로 넘기지 않는다 |
+| Prometheus | 30초마다 server Pod(쿠버네티스 Pod 탐색)와 node_exporter를 읽어 15일(최대 2GB) 보관 | `127.0.0.1:9090` (hostNetwork) |
+| node_exporter | VM의 CPU, 메모리, 디스크, 네트워크(enp0s6 송출 포함) | `127.0.0.1:9100` (hostNetwork) |
+| Grafana | 대시보드. 관리자 계정 `admin`, 가입과 익명 보기는 막았다 | https://grafana.duse.dev (Caddy → `127.0.0.1:3000`) |
+
+- 대시보드 "Duse 서버 한눈에"([duse-overview.json](k8s/monitoring/grafana/duse-overview.json))가 배포 때 함께 올라간다. TPS, 응답 시간 p50·p95·p99, 5xx 오류율, 느린 API, JVM 힙, VM 자원, 송출 속도와 29Mbit/s 제한선을 한 화면에 보여 준다. 화면에서 고친 내용은 다시 배포하면 덮어써지므로, 남기려면 JSON으로 내보내 저장소에 넣는다.
+- Grafana 관리자 비밀번호는 VM에서 무작위로 만든 Secret `monitoring/grafana-admin`에 있다: `ssh duse 'kubectl -n monitoring get secret grafana-admin -o jsonpath={.data.password} | base64 -d; echo'`
+- Prometheus 화면은 ssh 터널로 본다: `ssh -i ~/.ssh/oci_duse -L 9090:127.0.0.1:9090 ubuntu@161.33.218.209` → http://localhost:9090
+- 변환 워커는 웹 서버 없이 떠서 지표를 읽지 않는다. Pod별 CPU·메모리(cAdvisor)와 로그(Loki)도 아직 모으지 않는다.
+- 설치 직후(2026-12-17) 실제 사용량: Grafana 약 300Mi, Prometheus 약 40Mi, node_exporter 약 7Mi.
 
 ## 데스크톱 앱 (Windows·macOS)
 

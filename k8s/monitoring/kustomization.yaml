@@ -1,0 +1,37 @@
+# 서버 모니터링: Prometheus(지표 수집) + node_exporter(서버 자원) + Grafana(대시보드).
+# deploy/k3s/monitoring.sh가 Grafana 관리자 비밀번호 Secret을 만든 뒤 적용한다.
+#
+# 세 도구 모두 hostNetwork로 VM의 127.0.0.1에만 연다 (short-url과 같은 방식).
+#   Prometheus    127.0.0.1:9090  - 밖으로 열지 않는다. 확인은 ssh 터널로
+#   node_exporter 127.0.0.1:9100  - Prometheus만 읽는다
+#   Grafana       127.0.0.1:3000  - 호스트의 Caddy가 grafana.duse.dev로 넘긴다
+# 그래서 OCI 보안 목록이나 iptables에 새 포트를 열지 않는다.
+#
+# CPU 요청량은 셋을 합쳐 90m으로 작게 잡았다. 노드 요청량이 이미 1450m / 2000m이고
+# server HPA가 4개까지 늘면 1950m이 된다. 모니터링이 들어간 뒤로는 4번째 server Pod가
+# 자리가 없어 Pending일 수 있다 (실제 사용량이 아니라 요청량 기준이라서).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# 상단 namespace를 두지 않는다: Prometheus가 server Pod를 찾는 Role은 webbroadcast 네임스페이스에 있어야 해서
+# 리소스마다 네임스페이스를 직접 적었다
+
+resources:
+  - namespace.yaml
+  - prometheus.yaml
+  - node-exporter.yaml
+  - grafana.yaml
+
+configMapGenerator:
+  - name: prometheus-config
+    namespace: monitoring
+    files:
+      - prometheus.yml
+  - name: grafana-provisioning
+    namespace: monitoring
+    files:
+      - grafana/datasource.yaml
+      - grafana/dashboards.yaml
+  - name: grafana-dashboards
+    namespace: monitoring
+    files:
+      - grafana/duse-overview.json

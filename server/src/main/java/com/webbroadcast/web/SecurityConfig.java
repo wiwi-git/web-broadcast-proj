@@ -92,6 +92,8 @@ class SecurityConfig {
 				// 결제 토큰이 인증 수단이다. 서비스가 토큰으로 Donation 하나만 찾아 처리한다
 				.requestMatchers(CheckoutController.CHECKOUT_PATH).permitAll()
 				.requestMatchers("/error", "/actuator/health/**").permitAll()
+				// Prometheus는 로그인 없이 지표를 읽는다. 이 경로는 Caddy가 밖으로 넘기지 않는다
+				.requestMatchers("/actuator/prometheus").permitAll()
 				.anyRequest().authenticated())
 			.exceptionHandling(exceptions -> exceptions
 				.authenticationEntryPoint((request, response, e) ->
