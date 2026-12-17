@@ -35,7 +35,7 @@ Status: resolved (2026-12-17, 1~3단계)
 
 ## 다음 후보
 
-- k6 부하 테스트를 돌리며 대시보드로 TPS·p95·CPU를 같이 기록(강의의 "수치로 증명").
+- ~~k6 부하 테스트를 돌리며 대시보드로 TPS·p95·CPU를 같이 기록~~ → 2026-12-17 완료. README "두 번째 측정". 병목은 VM CPU(최대 100%), 느린 건 로그인(bcrypt, p95 1.45s). 4번째 server Pod는 예상대로 Pending.
 - Loki + Alloy(로그). Promtail은 지원이 끝났다.
 - 단계별 송출 제한(월 누적 송출량 기록부터).
 - Pod별 CPU·메모리(kubelet cAdvisor 수집).

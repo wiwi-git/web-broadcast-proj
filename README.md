@@ -601,6 +601,41 @@ ssh -i ~/.ssh/oci_duse ubuntu@161.33.218.209 \
 - 사용률이 4개로 늘어난 뒤에도 150~220%였다. 노드의 CPU가 2개뿐이라 Pod를 늘려도 전체 처리량에는 한계가 있다(위 "단일 VM 장애의 영향"). 그래도 최대값 4에서 멈춰서 다른 구성요소(DB, MediaMTX, 워커)가 쓸 CPU 요청량은 지켜졌다.
 - 줄어들 때 종료된 Pod 2개의 상태가 `Error`로 표시됐다. Java가 종료 신호(SIGTERM)를 받고 끝나면 종료 코드가 143이라서 쿠버네티스가 `Error`로 보여 준다. 부하가 끝난 뒤라 이때 처리 중인 요청은 없었다.
 
+### 두 번째 측정 (2026-12-17, Prometheus로 함께 기록)
+
+**바뀐 점**: 이메일 인증이 생긴 뒤로 가입하면 실제 인증 메일이 나가고, 인증 전에는 방송·댓글을 만들 수 없다. 그래서 OCI 측정은 [load-test/oci.sh](load-test/oci.sh)로 한다. 인증이 끝난 테스트 회원을 DB에 직접 만들고, k6가 그 회원으로 로그인해 같은 부하([load.js](load-test/load.js), 20명·3분)를 건 뒤, 끝나면 [cleanup.sql](load-test/cleanup.sql)로 지운다. 그사이 모니터링(CPU 요청량 90m)과 short-url이 같은 노드에 들어와 있었다.
+
+원본: [oci-k6-20261217.txt](load-test/results/oci-k6-20261217.txt), [oci-hpa-watch-20261217.txt](load-test/results/oci-hpa-watch-20261217.txt)
+
+| | 2026-11-21 | 2026-12-17 |
+| --- | --- | --- |
+| 실행된 server Pod | 4개 | **3개** (4번째는 CPU 요청량이 모자라 Pending) |
+| 처리량 (k6 평균) | 58.4 req/s | 69.5 req/s |
+| 응답 시간 중앙값 / p95 (k6) | 101ms / 1.09s | 83ms / 978ms |
+| 실패 요청 | 0 / 13,528 | 0 / 16,111 |
+| 상태 확인 (로그인·방송·댓글 유지) | 100% | 100% |
+
+같은 시간의 Prometheus 값 (k6 시작부터 끝난 뒤 1분까지, 15초 간격):
+
+```
+TPS                 최대 89.2   평균 51.1 (올리고 내리는 구간 포함)
+응답 시간 p50/p95    최대 69ms / 1.31s
+VM CPU              최대 100%   평균 70.9%
+VM 메모리           최대 29.7%
+server JVM 힙       Pod당 최대 약 99MiB (한도 768MiB 중)
+DB 커넥션 사용 중    최대 5
+송출                최대 0.84Mbit/s (29Mbit/s 제한과 무관)
+
+API별 p95: POST /api/auth/login 1.45s, GET /api/broadcasts 129ms,
+           GET .../comments 118ms, GET /api/videos 101ms, GET /api/auth/me 68ms
+```
+
+관찰한 것:
+
+- **병목은 VM CPU다.** 부하 중 VM CPU가 100%까지 찼고, 메모리(30%), DB 커넥션(5개), 송출(1Mbit/s 미만)은 여유가 있었다.
+- 느린 요청은 거의 로그인(bcrypt)이다. 로그인을 빼면 API의 p95는 130ms 안이다.
+- 모니터링이 들어온 뒤로 HPA가 4개를 요구해도 3개만 뜬다([최대 Pod 수 산정](#최대-pod-수-산정)). 그래도 처리량과 응답 시간은 11-21(4개)보다 나빠지지 않았다. CPU 2개를 Pod 여럿이 나눠 쓰는 구조라, Pod 수보다 VM CPU가 상한을 정한다.
+
 ### 모니터링 (Prometheus · Grafana)
 
 서버 자원과 방송 API의 처리량을 숫자로 보려고 붙였다. 매니페스트는 [k8s/monitoring](k8s/monitoring), 배포는 맥에서 `deploy/k3s/monitoring.sh`로 한다.
