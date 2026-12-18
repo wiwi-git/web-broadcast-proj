@@ -6,6 +6,8 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 ExecStart=/usr/local/sbin/egress-cap.sh
+# 29 Mbit/s로 건 뒤 이번 달 남은 예산에 맞는 단계로 바꾼다. 실패해도 29 Mbit/s는 남는다
+ExecStartPost=-/usr/local/sbin/egress-tier.sh
 RemainAfterExit=yes
 
 [Install]

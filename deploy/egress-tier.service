@@ -1,0 +1,8 @@
+[Unit]
+Description=Record monthly egress and adjust the egress cap tier
+After=egress-cap.service
+Requires=egress-cap.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/egress-tier.sh
