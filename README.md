@@ -646,6 +646,19 @@ API별 p95: POST /api/auth/login 1.45s, GET /api/broadcasts 129ms,
 - 조각 하나를 받는 데 그 조각 길이보다 오래 걸리면 `segment_late`로 센다. 이 비율이 오르면 시청자가 버퍼링을 겪는다.
 - MediaMTX는 `hlsSession` 쿠키로 시청자를 구분한다. k6는 반복마다 쿠키를 지우므로 `noCookiesReset: true`가 필요하다.
 
+**측정 환경 (2026-12-18, 아래 시청자 측정 세 번 모두 같음)**
+
+| 항목 | 값 |
+| --- | --- |
+| 부하를 건 컴퓨터 | MacBook Pro (Mac14,9), Apple M2 Pro 10코어(성능 6 + 효율 4), 메모리 16GB, macOS 15.7.9 |
+| k6 | `grafana/k6:0.54.0`을 Docker Desktop 29.8.2로 실행 (Docker에 CPU 10개, 메모리 약 8GB) |
+| 집 네트워크 | 한국 가정 회선, Mac은 **Wi-Fi**로 연결 (802.11ax, 5GHz 48번 채널 80MHz, 링크 600Mbps, 신호 −41dBm) |
+| 회선 속도 | macOS `networkQuality`(Apple 서버 기준) 내려받기 472Mbps, 올리기 449Mbps, 유휴 RTT 33ms |
+| 서버까지 | OCI 도쿄 VM, HTTPS 연결 시간(TCP) 약 40ms. ICMP ping은 막혀 있다 |
+| 서버에서 직접 받기 | 동영상 HLS 조각(약 0.7MB)을 curl로: 연결 1개 15Mbps, 8개 동시 113Mbps, 16개 동시 165Mbps. 조각이 작아 연결·왕복 시간이 크게 작용한다 |
+
+그래서 한 곳(이 Mac)에서 재면 대략 **165~185Mbps가 클라이언트 쪽 상한**이다. 서버 송출 제한(200Mbps)과 가까워서, 75명 측정의 늦은 조각 일부는 서버가 아니라 이쪽 한계일 수 있다. Wi-Fi 대신 유선으로 재거나, 다른 곳에서 동시에 걸면 더 정확하다.
+
 원본: [oci-viewers-20261218.txt](load-test/results/oci-viewers-20261218.txt). 단계마다 30초 늘리고 90초 유지, 아래는 유지 구간 평균(Prometheus):
 
 | 시청자 | VM 송출 | VM CPU | VM 메모리 | API p95 | 5xx |
@@ -714,7 +727,7 @@ k6 전체: API 실패 0 / 11,306, 확인 100%(3,915), API p95 29ms(Prometheus, �
 
 - **75명도 서버 CPU에는 여유가 있다.** 송출 1 Mbit/s당 VM CPU가 약 0.33%씩 늘었다(대부분 HTTPS로 조각을 내보내는 Caddy와 커널 네트워크 처리). 이대로 늘면 CPU 100%는 약 300 Mbit/s, 시청자 110~120명 부근이다. 즉 제한이 300 단계일 때 CPU와 송출 제한이 비슷한 지점에서 만난다.
 - API는 시청자 수와 거의 무관하다(p95 29ms). 3초 폴링 75명 ≈ 초당 75 요청이라 앞의 API 측정(로그인 반복으로 CPU 100%)보다 훨씬 가볍다.
-- `segment_late` 5.5%는 서버 CPU가 50% 밑이던 60명 단계에서도 송출이 기대(약 156 Mbit/s)보다 낮게 나와서, 집 회선이나 k6를 돌린 Mac 쪽 한계가 섞였을 가능성이 크다. 단계별로 나눠 보지 못해 확정하지 않는다.
+- `segment_late` 5.5%는 서버 CPU가 50% 밑이던 60명 단계에서도 송출이 기대(약 156 Mbit/s)보다 낮게 나와서, 집 회선이나 k6를 돌린 Mac 쪽 한계가 섞였을 가능성이 크다(위 "측정 환경": 이 Mac에서 서버로부터 직접 받을 때 16개 동시 165Mbps). 단계별로 나눠 보지 못해 확정하지 않는다.
 - 이 이상(100명+)은 집 회선 한 곳에서 재기 어렵다. 실제로 그 규모가 필요해지면 CPU를 줄이는 쪽(Caddy 대신 MediaMTX가 TLS로 HLS를 바로 내보내기, 조각 캐시)을 본다.
 
 ### 모니터링 (Prometheus · Grafana)
