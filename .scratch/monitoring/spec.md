@@ -37,5 +37,6 @@ Status: resolved (2026-12-17, 1~3단계)
 
 - ~~k6 부하 테스트를 돌리며 대시보드로 TPS·p95·CPU를 같이 기록~~ → 2026-12-17 완료. README "두 번째 측정". 병목은 VM CPU(최대 100%), 느린 건 로그인(bcrypt, p95 1.45s). 4번째 server Pod는 예상대로 Pending. → 같은 날 OCI 오버레이에서 server HPA 최대값을 3으로 낮추고 운영에 적용(MAXPODS 3 확인).
 - Loki + Alloy(로그). Promtail은 지원이 끝났다.
-- 단계별 송출 제한(월 누적 송출량 기록부터).
+- ~~시청자 부하 테스트(HLS + 3초 폴링)~~ → 2026-12-18 완료. README "시청자 측정". 병목은 송출 제한 29Mbit/s(10~12명에서 포화), VM CPU는 20% 밑.
+- 단계별 송출 제한(월 누적 송출량 기록부터). ← 시청자 측정 결과로 다음 작업.
 - Pod별 CPU·메모리(kubelet cAdvisor 수집).
