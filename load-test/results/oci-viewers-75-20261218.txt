@@ -1,0 +1,51 @@
+# 시청자 부하 테스트 2026-12-18 12:17~12:24 KST, 송출 제한 200Mbit/s, STEPS=30,45,60,75 STEP_HOLD=60s
+
+▶ 테스트 회원 만들기: load3f014d@example.com
+▶ 로그인하고 방송 만들기
+▶ MediaMTX Pod 안에서 송출 시작: live/7a3b1965-2ab5-4398-a3e7-92944f872ddb
+▶ k6 시작 12:17:49  재생 주소: https://live.duse.dev/hls/live/7a3b1965-2ab5-4398-a3e7-92944f872ddb/index.m3u8
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+     execution: local
+        script: /scripts/viewers.js
+        output: -
+     scenarios: (100.00%) 1 scenario, 75 max VUs, 6m15s max duration (incl. graceful stop):
+              * viewers: Up to 75 looping VUs for 6m10s over 9 stages (gracefulRampDown: 5s, gracefulStop: 30s)
+viewers ↓ [ 100% ] 07/75 VUs  6m10s
+     ✓ HLS 재생 목록
+     ✓ 방송 중
+     ✓ 댓글 쓰기
+     checks.........................: 100.00%    3915 out of 3915
+     data_received..................: 5.7 GB     15 MB/s
+     data_sent......................: 20 MB      54 kB/s
+     hls_bytes......................: 5594689795 15072767.475758/s
+     http_req_blocked...............: avg=268.64µs min=83ns    med=292ns    max=1.82s    p(90)=792ns    p(95)=1µs     
+     http_req_connecting............: avg=126.18µs min=0s      med=0s       max=923.51ms p(90)=0s       p(95)=0s      
+     http_req_duration..............: avg=208.86ms min=34.47ms med=65.21ms  max=5.11s    p(90)=651.86ms p(95)=855.6ms 
+       { expected_response:true }...: avg=205.98ms min=34.47ms med=64.98ms  max=5.11s    p(90)=639.53ms p(95)=842.35ms
+     http_req_failed................: 0.57%      326 out of 57151
+     ✓ { kind:api }.................: 0.00%      0 out of 11306
+     http_req_receiving.............: avg=132.1ms  min=7.95µs  med=7.44ms   max=5.07s    p(90)=529.23ms p(95)=746.94ms
+     http_req_sending...............: avg=62.54µs  min=7.91µs  med=44.91µs  max=6.23ms   p(90)=122.7µs  p(95)=159.33µs
+     http_req_tls_handshaking.......: avg=141.57µs min=0s      med=0s       max=905.68ms p(90)=0s       p(95)=0s      
+     http_req_waiting...............: avg=76.69ms  min=33.89ms med=45.91ms  max=2.75s    p(90)=110.74ms p(95)=216.43ms
+     http_reqs......................: 57151      153.971671/s
+     iteration_duration.............: avg=2.89s    min=1.12s   med=2.04s    max=12.74s   p(90)=6.07s    p(95)=7.91s   
+     iterations.....................: 6288       16.940629/s
+     playlist_ms....................: avg=64.66ms  min=34ms    med=43ms     max=1.66s    p(90)=76ms     p(95)=158ms   
+   ✗ segment_late...................: 5.45%      885 out of 16231
+     segment_ms.....................: avg=526.21ms min=39.98ms med=462.11ms max=5.11s    p(90)=958.13ms p(95)=1.08s   
+     vus............................: 3          min=0             max=75
+     vus_max........................: 75         min=75            max=75
+viewers ✓ [ 100% ] 00/75 VUs  6m10s
+time="2026-12-18T03:24:02Z" level=error msg="thresholds on metrics 'segment_late' have been crossed"
+▶ k6 끝 12:24:02
+▶ 송출 멈추기
+▶ 테스트 회원 지우기
+         email          
+------------------------
+ load3f014d@example.com
+(1 row)
