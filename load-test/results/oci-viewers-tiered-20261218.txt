@@ -1,0 +1,49 @@
+# 시청자 부하 테스트 2026-12-18 11:44~11:48 KST, 단계별 송출 제한 적용 뒤 (제한 200Mbit/s), STEPS=12,24 STEP_HOLD=60s
+
+▶ 테스트 회원 만들기: load59724d@example.com
+▶ 로그인하고 방송 만들기
+▶ MediaMTX Pod 안에서 송출 시작: live/0ca1f660-1074-4a04-8d2a-eb6717cbab2d
+▶ k6 시작 11:44:47  재생 주소: https://live.duse.dev/hls/live/0ca1f660-1074-4a04-8d2a-eb6717cbab2d/index.m3u8
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+     execution: local
+        script: /scripts/viewers.js
+        output: -
+     scenarios: (100.00%) 1 scenario, 24 max VUs, 3m15s max duration (incl. graceful stop):
+              * viewers: Up to 24 looping VUs for 3m10s over 5 stages (gracefulRampDown: 5s, gracefulStop: 30s)
+     ✓ HLS 재생 목록
+     ✓ 방송 중
+     ✓ 댓글 쓰기
+     checks.........................: 100.00%   809 out of 809
+     data_received..................: 991 MB    5.2 MB/s
+     data_sent......................: 2.7 MB    14 kB/s
+     hls_bytes......................: 974984877 5112578.224072/s
+     http_req_blocked...............: avg=185.67µs min=125ns   med=792ns    max=209.26ms p(90)=1.25µs   p(95)=1.41µs  
+     http_req_connecting............: avg=90.93µs  min=0s      med=0s       max=159.88ms p(90)=0s       p(95)=0s      
+     http_req_duration..............: avg=63.97ms  min=34.97ms med=41.19ms  max=558.45ms p(90)=157.25ms p(95)=162.11ms
+       { expected_response:true }...: avg=63.97ms  min=34.97ms med=41.19ms  max=558.45ms p(90)=157.25ms p(95)=162.11ms
+     http_req_failed................: 0.00%     0 out of 12396
+     ✓ { kind:api }.................: 0.00%     0 out of 2281
+     http_req_receiving.............: avg=23.61ms  min=9.29µs  med=323.43µs max=519.99ms p(90)=117.99ms p(95)=121.92ms
+     http_req_sending...............: avg=114.96µs min=11µs    med=103µs    max=2.75ms   p(90)=186.81µs p(95)=219.25µs
+     http_req_tls_handshaking.......: avg=92.65µs  min=0s      med=0s       max=52.86ms  p(90)=0s       p(95)=0s      
+     http_req_waiting...............: avg=40.24ms  min=34.72ms med=39.4ms   max=416.97ms p(90)=42.68ms  p(95)=44.36ms 
+     http_reqs......................: 12396     65.001541/s
+     iteration_duration.............: avg=1.36s    min=1.19s   med=1.36s    max=2.29s    p(90)=1.48s    p(95)=1.51s   
+     iterations.....................: 2186      11.46284/s
+     playlist_ms....................: avg=40.25ms  min=35ms    med=40ms     max=334ms    p(90)=42ms     p(95)=44ms    
+   ✓ segment_late...................: 0.00%     0 out of 2823
+     segment_ms.....................: avg=139.53ms min=40.81ms med=155.33ms max=558.45ms p(90)=168.88ms p(95)=189.77ms
+     vus............................: 2         min=0            max=24
+     vus_max........................: 24        min=24           max=24
+viewers ✓ [ 100% ] 00/24 VUs  3m10s
+▶ k6 끝 11:47:59
+▶ 송출 멈추기
+▶ 테스트 회원 지우기
+         email          
+------------------------
+ load59724d@example.com
+(1 row)

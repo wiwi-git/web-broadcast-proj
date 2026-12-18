@@ -394,7 +394,7 @@ Cloudflare 대시보드 → `duse.dev` → **DNS → Records**에 두 줄을 넣
 - 계정은 Pay As You Go다(2026-11-04 전환). 그래서 **할당량 정책 `free-tier-only`**로 A1(2 OCPU·12GB)과 E2 Micro, 블록 스토리지 200GB 말고는 만들 수 없게 막았다. 처음에는 A1 상한이 예전 무료 한도인 4 OCPU·24GB였고, 무료 한도가 줄어든 것을 알고 2 OCPU·12GB로 낮췄다(2026-11-21).
   - Pay As You Go 계정에도 2 OCPU·12GB가 적용되는지는 공식 문서에 따로 나와 있지 않다. 이 VM은 2 OCPU·12GB라 어느 쪽이든 무료 범위 안이다.
 - 예산 $1에 실제 지출 1%·99% 알림을 걸었다.
-- 무료 송신 한도(월 10TB)를 넘지 않게 [deploy/egress-cap.sh](deploy/egress-cap.sh)가 서버 송신을 29 Mbit/s로 묶는다.
+- 무료 송신 한도(월 10TB)를 넘지 않게 [deploy/egress-cap.sh](deploy/egress-cap.sh)가 서버 송신을 tc 클래스 하나로 묶고, [deploy/egress-tier.sh](deploy/egress-tier.sh)가 1분마다 이번 달 남은 예산에 맞춰 제한 속도를 단계별로 바꾼다(아래 "단계별 송출 제한").
 
 ### 처음부터 다시 만드는 순서
 
@@ -526,7 +526,8 @@ OCI 오버레이가 base와 다른 점:
 | `deploy/env.example` | `/opt/web-broadcast/.env` | 공인 IP와 비밀 값(DB 비밀번호, 동시 송출 비밀 값, 토스 테스트 키). 서버에서 만들고 git에 올리지 않는다 |
 | `deploy/Caddyfile` | `/etc/caddy/Caddyfile` | `duse.dev` 메인 페이지, `live.duse.dev` 경로 분배, `s.duse.dev`(short-url) |
 | `deploy/duse-dev/` | `/var/www/duse.dev/`, `/etc/duse/services.json`, `/usr/local/bin/duse-status-json`, systemd | `duse.dev` 첫 화면. 타이머가 1분마다 서비스 상태와 헬스 체크를 `status.json`에 쓴다. 서비스마다 K3s 네임스페이스의 Deployment가 원하는 수만큼 준비됐는지 본다(방송 서비스 `webbroadcast`, short-url `short-url`) |
-| `deploy/egress-cap.sh`, `.service` | `/usr/local/sbin/`, `/etc/systemd/system/` | 나가는 트래픽을 29 Mbit/s로 묶어 OCI 무료 송신 한도(월 10 TB)를 넘지 않게 한다. 동시 시청은 10명 남짓이 한계다 |
+| `deploy/egress-cap.sh`, `.service` | `/usr/local/sbin/`, `/etc/systemd/system/` | 부팅 때 나가는 트래픽을 tc 클래스 하나(처음 29 Mbit/s)로 묶는다 |
+| `deploy/egress-tier.sh`, `.service`, `.timer` | `/usr/local/sbin/`, `/etc/systemd/system/` | 1분마다 이번 달 송출량을 기록하고 남은 예산에 맞춰 제한을 단계별로 바꾼다. 설치·갱신은 `deploy/egress-cap-install.sh` |
 
 방화벽은 두 겹이다. OCI 보안 목록(`Default Security List for duse-vcn`)과 서버 iptables(`/etc/iptables/rules.v4`) 모두에서 22, 80, 443/TCP와 8189/TCP·UDP만 연다. iptables에는 K3s Pod 대역 허용 규칙이 더해져 있다. 비용은 OCI 할당량 정책 `free-tier-only`(A1 2 OCPU·12GB, E2 Micro, 디스크 200GB만 허용)와 $1 예산의 1%·99% 지출 알림으로 막는다. K3s의 `LoadBalancer`는 VM 안의 ServiceLB가 처리하므로 OCI 유료 Load Balancer는 생기지 않는다.
 
@@ -662,7 +663,37 @@ k6 전체: API 실패 0 / 3,732, 확인 100%(1,293), 받은 영상 2.0GB. `segme
 
 - **시청자 수의 병목은 송출 제한(29Mbit/s)이다.** 10~12명에서 송출이 28Mbit/s에 붙고 더 늘지 않는다. 시청자 한 명에 약 2.6Mbit/s라 계산(29 ÷ 2.6 ≈ 11명)과 맞는다. 12명부터는 늘어난 시청자가 같은 대역을 나눠 받아 모두 버퍼링한다.
 - 그동안 VM CPU는 20% 밑, API p95는 10ms 밑이었다. 시청 화면의 3초 폴링(방송·댓글·후원)은 24명이 동시에 열어도 부담이 없다. MediaMTX는 다시 인코딩하지 않고 조각만 나눠 주므로 CPU를 거의 쓰지 않는다.
-- 따라서 시청자를 늘리려면 CPU(목록 캐시 등)보다 송출량을 손봐야 한다. 다음은 월 10TB 무료 송출을 기준으로 한 단계별 송출 제한이다.
+- 따라서 시청자를 늘리려면 CPU(목록 캐시 등)보다 송출량을 손봐야 한다. → 같은 날 아래 단계별 송출 제한을 넣었다.
+
+### 단계별 송출 제한 (2026-12-18)
+
+29 Mbit/s 고정은 "31일 내내 꽉 채워도 10TB 안"이라는 최악의 경우에 맞춘 값이라, 실제 송출(하루 수백 MB)에 비해 너무 낮다. 그래서 이번 달 쓴 양을 기록하고 남은 예산에 맞춰 제한을 바꾼다.
+
+```
+제한 = 단계로 내림( (예산 9.8TB − 이번 달 송출) ÷ 이번 달 남은 시간 × 4 )
+단계 = 300 / 200 / 100 / 50 / 29 / 10 / 5 / 2 Mbit/s
+```
+
+- **한 달 합계가 예산을 넘지 않는다.** 제한 속도로 계속 꽉 채우면 남은 예산이 줄고 제한도 같이 내려가서, 남은 예산은 달이 끝나는 순간에야 0에 닿는다(남은 예산 ∝ 남은 시간⁴). 가장 작은 단계(2 Mbit/s)보다 내려가야 할 때만 예외인데, 그래도 0.2TB 여유 안이다. 단계는 늘 계산값보다 낮은 쪽으로 고른다.
+- 고정 구간(예: 3TB까지 200Mbit)으로 나누지 않은 이유: 구간을 빨리 다 쓰면 남은 날 동안 낮은 단계로도 10TB를 넘을 수 있다.
+- 많이 안 쓰는 달에는 시작할 때 약 120 Mbit/s(→ 100 단계), 달 말로 갈수록 계산값이 커져 200~300 단계가 된다. 큰 방송으로 송출을 많이 쓰면 남은 날의 제한이 내려간다(×4라서 앞에서 몰아 쓰면 뒤가 빠듯해진다. 고르게 하려면 `PACE_FACTOR`를 낮춘다).
+- 기록: `/var/lib/egress-cap/<UTC 연-월>`(그달 바이트)과 `last_tx`(마지막 카운터). 재부팅으로 카운터가 0이 되면 그 값을 통째로 더한다. 재부팅 직전 1분 미만의 송출만 빠진다.
+- 처음 설치한 날(12-18)의 이번 달 시작값은 마지막 부팅(12-16) 이후 송출량 2.4GB다. 12-01~15분은 빠졌지만 많아야 수 GB라 여유 0.2TB 안이다. 정확히 맞추려면 OCI 콘솔 값을 `SEED_BYTES`로 넣고 그달 파일을 지운 뒤 다시 설치한다.
+- 바꾸는 법: VM의 `/etc/default/egress-cap`에 `BUDGET_BYTES`, `PACE_FACTOR`, `STEPS_MBIT`를 쓴다.
+- 확인: Grafana "송출 제한 단계"(적용한 제한·계산값·송출), "이번 달 송출량"(예산 대비) 패널. node_exporter textfile로 `egress_cap_month_bytes`, `egress_cap_rate_bits`, `egress_cap_target_bits`를 수집한다.
+- htb `burst`는 단계와 함께 10ms 분량으로 바꾼다. 처음 만든 1600b를 두면 빠른 단계에서 제 속도가 안 난다.
+
+적용 직후 제한은 200 Mbit/s(계산값 261)였다. 같은 시청자 테스트를 다시 돌린 결과([oci-viewers-tiered-20261218.txt](load-test/results/oci-viewers-tiered-20261218.txt)):
+
+| 시청자 24명 | 29 Mbit/s 고정 | 단계별 (200 Mbit/s) |
+| --- | --- | --- |
+| VM 송출 | 28.4 Mbit/s (포화) | 57.2 Mbit/s |
+| `segment_late` (버퍼링) | 41.9% (전체 단계 합) | **0%** |
+| 조각 받는 시간 p95 | 2.2s | 190ms |
+| VM CPU | 19.7% | 21.9% |
+| HLS 요청 실패 | 1,131 | 0 |
+
+24명에 22% CPU라서, 송출 제한을 풀면 다음 한계는 CPU 쪽(대략 수십~100명대)이 된다. 그 측정은 집 회선(내려받기)이 받쳐 주는 만큼만 할 수 있다.
 
 ### 모니터링 (Prometheus · Grafana)
 
@@ -675,7 +706,7 @@ k6 전체: API 실패 0 / 3,732, 확인 100%(1,293), 받은 영상 2.0GB. `segme
 | node_exporter | VM의 CPU, 메모리, 디스크, 네트워크(enp0s6 송출 포함) | `127.0.0.1:9100` (hostNetwork) |
 | Grafana | 대시보드. 관리자 계정 `admin`, 가입과 익명 보기는 막았다 | https://grafana.duse.dev (Caddy → `127.0.0.1:3000`) |
 
-- 대시보드 "Duse 서버 한눈에"([duse-overview.json](k8s/monitoring/grafana/duse-overview.json))가 배포 때 함께 올라간다. TPS, 응답 시간 p50·p95·p99, 5xx 오류율, 느린 API, JVM 힙, VM 자원, 송출 속도와 29Mbit/s 제한선을 한 화면에 보여 준다. 화면에서 고친 내용은 다시 배포하면 덮어써지므로, 남기려면 JSON으로 내보내 저장소에 넣는다.
+- 대시보드 "Duse 서버 한눈에"([duse-overview.json](k8s/monitoring/grafana/duse-overview.json))가 배포 때 함께 올라간다. TPS, 응답 시간 p50·p95·p99, 5xx 오류율, 느린 API, JVM 힙, VM 자원, 송출 속도와 지금 송출 제한, 이번 달 송출량을 한 화면에 보여 준다. 화면에서 고친 내용은 다시 배포하면 덮어써지므로, 남기려면 JSON으로 내보내 저장소에 넣는다.
 - Grafana 관리자 비밀번호는 VM에서 무작위로 만든 Secret `monitoring/grafana-admin`에 있다: `ssh duse 'kubectl -n monitoring get secret grafana-admin -o jsonpath={.data.password} | base64 -d; echo'`
 - Prometheus 화면은 ssh 터널로 본다: `ssh -i ~/.ssh/oci_duse -L 9090:127.0.0.1:9090 ubuntu@161.33.218.209` → http://localhost:9090
 - 변환 워커는 웹 서버 없이 떠서 지표를 읽지 않는다. Pod별 CPU·메모리(cAdvisor)와 로그(Loki)도 아직 모으지 않는다.

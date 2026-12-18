@@ -319,8 +319,8 @@
     {
       "id": 7,
       "type": "stat",
-      "title": "송출 (29Mbit/s 제한)",
-      "description": "서버에서 인터넷으로 나가는 속도. egress-cap.sh가 29Mbit/s에서 막는다.",
+      "title": "송출 (지금 제한 대비)",
+      "description": "egress-tier.sh가 이번 달 남은 예산에 맞춰 1분마다 고르는 제한(egress_cap_rate_bits) 대비 지금 송출",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -333,7 +333,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "bps",
+          "unit": "percent",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -343,17 +343,19 @@
               },
               {
                 "color": "orange",
-                "value": 20000000.0
+                "value": 70
               },
               {
                 "color": "red",
-                "value": 27000000.0
+                "value": 90
               }
             ]
           },
           "color": {
             "mode": "thresholds"
-          }
+          },
+          "min": 0,
+          "max": 100
         },
         "overrides": []
       },
@@ -373,7 +375,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(node_network_transmit_bytes_total{device=\"enp0s6\"}[2m]) * 8"
+          "expr": "100 * rate(node_network_transmit_bytes_total{device=\"enp0s6\"}[2m]) * 8 / scalar(egress_cap_rate_bits)"
         }
       ]
     },
@@ -1026,8 +1028,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "vector(29e6)",
-          "legendFormat": "제한 29Mbit/s"
+          "expr": "egress_cap_rate_bits",
+          "legendFormat": "송출 제한 (단계)"
         }
       ]
     },
@@ -1074,9 +1076,9 @@
     },
     {
       "id": 22,
-      "type": "stat",
-      "title": "최근 7일 송출량",
-      "description": "OCI 무료 송출은 한 달 10TB",
+      "type": "gauge",
+      "title": "이번 달 송출량 (UTC 기준)",
+      "description": "egress-tier.sh가 기록한 이번 달 송출 바이트. 예산 9.8TB(OCI 무료 10TB에서 0.2TB 여유)",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1089,7 +1091,26 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "bytes"
+          "unit": "bytes",
+          "min": 0,
+          "max": 9800000000000.0,
+          "thresholds": {
+            "mode": "percentage",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 60
+              },
+              {
+                "color": "red",
+                "value": 85
+              }
+            ]
+          }
         },
         "overrides": []
       },
@@ -1099,8 +1120,7 @@
             "lastNotNull"
           ]
         },
-        "colorMode": "value",
-        "graphMode": "area"
+        "showThresholdMarkers": true
       },
       "targets": [
         {
@@ -1109,7 +1129,71 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "increase(node_network_transmit_bytes_total{device=\"enp0s6\"}[7d])"
+          "expr": "egress_cap_month_bytes"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "type": "timeseries",
+      "title": "송출 제한 단계",
+      "description": "제한 = 남은 예산 ÷ 남은 시간 × 4 를 단계(300/200/100/50/29/10/5/2 Mbit/s)로 내린 값. 많이 쓸수록 계산값이 내려간다",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 47
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "min": 0,
+          "custom": {
+            "lineInterpolation": "stepAfter"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "egress_cap_rate_bits",
+          "legendFormat": "적용한 제한"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "egress_cap_target_bits",
+          "legendFormat": "계산값"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "rate(node_network_transmit_bytes_total{device=\"enp0s6\"}[2m]) * 8",
+          "legendFormat": "송출"
         }
       ]
     }

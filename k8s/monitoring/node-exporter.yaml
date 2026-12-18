@@ -25,6 +25,8 @@ spec:
             # 컨테이너·K3s가 만드는 가상 파일시스템과 네트워크 장치는 뺀다
             - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run|var/lib/kubelet|var/lib/rancher/k3s/agent/containerd)($|/)
             - --collector.netdev.device-exclude=^(veth.*|cni0|flannel.*|lo)$
+            # egress-tier.sh가 1분마다 쓰는 이번 달 송출량과 지금 송출 제한 (egress_cap_*)
+            - --collector.textfile.directory=/host/var/lib/node_exporter/textfile
           resources:
             requests:
               cpu: 10m
