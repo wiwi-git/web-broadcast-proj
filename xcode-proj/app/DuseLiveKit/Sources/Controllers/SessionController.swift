@@ -1,0 +1,54 @@
+import Domain
+import Foundation
+import Observation
+
+/// 앱 전체의 로그인 상태. 앱이 하나 만들어 화면들에 넘긴다.
+/// 화면별 Controller(로그인, 가입, 내 계정)는 일이 끝나면 이 상태를 바꾼다
+@MainActor
+@Observable
+public final class SessionController {
+    public enum State: Equatable {
+        /// 앱을 켜고 서버에 처음 묻는 중
+        case checking
+        case signedOut
+        case signedIn(Member)
+    }
+
+    public private(set) var state: State = .checking
+
+    @ObservationIgnored let repository: any AuthRepository
+
+    public init(repository: any AuthRepository) {
+        self.repository = repository
+    }
+
+    public var member: Member? {
+        if case .signedIn(let member) = state { member } else { nil }
+    }
+
+    /// 앱을 켤 때와, 브라우저에서 이메일을 인증하고 돌아왔을 때 부른다.
+    /// 처음 확인에 실패하면(서버 꺼짐 등) 로그아웃 상태로 둔다. 이미 아는 상태가 있으면 그대로 둔다
+    public func refresh() async {
+        do {
+            let member = try await repository.currentMember()
+            state = member.map(State.signedIn) ?? .signedOut
+        } catch {
+            if state == .checking { state = .signedOut }
+        }
+    }
+
+    public func signedIn(as member: Member) {
+        state = .signedIn(member)
+    }
+
+    /// 서버 세션이 끝났을 때(30분 동안 요청이 없으면 끝난다, 다른 화면이 401을 받음)와 탈퇴 뒤에 부른다
+    public func signedOut() {
+        state = .signedOut
+    }
+
+    /// 서버가 실패해도 이 기기에서는 로그아웃한다
+    public func logOut() async {
+        try? await repository.logOut()
+        state = .signedOut
+    }
+}

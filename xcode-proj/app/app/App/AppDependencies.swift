@@ -6,9 +6,13 @@ import Foundation
 @MainActor
 final class AppDependencies {
     let broadcasts: any BroadcastRepository
+    let auth: any AuthRepository
+    let links: WebLinks
 
-    init(broadcasts: any BroadcastRepository) {
+    init(broadcasts: any BroadcastRepository, auth: any AuthRepository, links: WebLinks) {
         self.broadcasts = broadcasts
+        self.auth = auth
+        self.links = links
     }
 
     /// 빌드 설정의 서버(Debug는 로컬, Release는 운영, Config/Info.plist)에 붙는다.
@@ -17,6 +21,15 @@ final class AppDependencies {
         let config = ServerConfig(infoDictionary: Bundle.main.infoDictionary)
         let cookies = CookieJar(vault: KeychainCookieVault(account: config.apiOrigin.absoluteString))
         let client = APIClient(config: config, cookies: cookies)
-        return AppDependencies(broadcasts: RemoteBroadcastRepository(client: client))
+        let web = config.webOrigin
+        return AppDependencies(
+            broadcasts: RemoteBroadcastRepository(client: client),
+            auth: RemoteAuthRepository(client: client),
+            links: WebLinks(
+                terms: web.appending(path: "terms"),
+                privacy: web.appending(path: "privacy"),
+                forgotPassword: web.appending(path: "forgot-password")
+            )
+        )
     }()
 }

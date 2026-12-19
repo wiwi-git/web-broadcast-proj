@@ -1,9 +1,11 @@
+import Controllers
 import SwiftUI
 
-/// 하단 탭: 라이브, 동영상, 방송하기, 로그인. 지금 앱(app/src/components/shell.rs의 TabBar)과 같은 순서다.
+/// 하단 탭: 라이브, 동영상, 방송하기, 로그인(로그인하면 내 정보). 지금 앱(app/src/components/shell.rs의 TabBar)과 같은 순서다.
 /// 최소 iOS가 17이라 iOS 18의 `Tab` 대신 `tabItem`을 쓴다
 struct RootTabView: View {
     let dependencies: AppDependencies
+    let session: SessionController
 
     var body: some View {
         TabView {
@@ -13,8 +15,12 @@ struct RootTabView: View {
                 .tabItem { Label("동영상", systemImage: "play.rectangle") }
             ComingSoonView(title: "방송하기", issue: "06")
                 .tabItem { Label("방송하기", systemImage: "video") }
-            ComingSoonView(title: "로그인", issue: "03")
-                .tabItem { Label("로그인", systemImage: "person.crop.circle") }
+            AccountTab(session: session, links: dependencies.links)
+                .tabItem {
+                    session.member == nil
+                        ? Label("로그인", systemImage: "person.crop.circle")
+                        : Label("내 정보", systemImage: "person.crop.circle.fill")
+                }
         }
     }
 }

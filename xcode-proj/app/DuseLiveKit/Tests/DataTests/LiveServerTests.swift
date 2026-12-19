@@ -31,6 +31,17 @@ struct LiveServerTests {
         try await api.send(.post, "/api/auth/logout", json: Optional<String>.none)
     }
 
+    /// 로그인도 CSRF 검사를 받는 POST다. 없는 회원이면 403(토큰 문제)이 아니라 401(로그인 실패)이어야 한다
+    @Test func aWrongLogInIsRejectedAsUnauthorized() async throws {
+        let api = APIClient(config: config, cookies: CookieJar(vault: InMemoryCookieVault()))
+        let auth = RemoteAuthRepository(client: api)
+
+        await #expect(throws: RepositoryError.unauthorized) {
+            _ = try await auth.logIn(email: "nobody@example.invalid", password: "wrongpass1")
+        }
+        #expect(try await auth.currentMember() == nil)
+    }
+
     @Test func readsTheLiveBoard() async throws {
         let api = APIClient(config: config, cookies: CookieJar(vault: InMemoryCookieVault()))
         let board = try await RemoteBroadcastRepository(client: api).fetchLiveBoard()
