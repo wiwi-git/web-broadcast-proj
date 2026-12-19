@@ -15,6 +15,7 @@ final class AppDependencies {
     let uploads: any VideoUploadRepository
     let channels: any ChannelRepository
     let moderation: any ModerationRepository
+    let push: any PushRepository
     let links: WebLinks
     /// 송출기는 앱에 하나다. 방송 중에 다른 탭을 봐도 송출이 이어진다
     let publisher = WHIPPublisher()
@@ -23,7 +24,7 @@ final class AppDependencies {
         broadcasts: any BroadcastRepository, videos: any VideoRepository, comments: any CommentRepository,
         auth: any AuthRepository, broadcasting: any BroadcastingRepository,
         uploads: any VideoUploadRepository, channels: any ChannelRepository, moderation: any ModerationRepository,
-        links: WebLinks
+        push: any PushRepository, links: WebLinks
     ) {
         self.broadcasts = broadcasts
         self.videos = videos
@@ -33,6 +34,7 @@ final class AppDependencies {
         self.uploads = uploads
         self.channels = channels
         self.moderation = moderation
+        self.push = push
         self.links = links
     }
 
@@ -61,6 +63,7 @@ final class AppDependencies {
             uploads: RemoteVideoUploadRepository(client: client),
             channels: RemoteChannelRepository(client: client),
             moderation: RemoteModerationRepository(client: client),
+            push: RemotePushRepository(client: client),
             links: WebLinks(
                 web: web,
                 terms: web.appending(path: "terms"),

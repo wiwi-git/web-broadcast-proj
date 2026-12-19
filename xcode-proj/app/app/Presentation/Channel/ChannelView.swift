@@ -6,6 +6,7 @@ import SwiftUI
 struct ChannelView: View {
     @State private var controller: ChannelController
     @State private var confirmsBlock = false
+    @Environment(PushController.self) private var push
     let links: WebLinks
 
     init(nickname: String, dependencies: AppDependencies, session: SessionController) {
@@ -105,7 +106,13 @@ struct ChannelView: View {
                     Button("차단 해제") { Task { await controller.unblock() } }
                         .buttonStyle(.bordered)
                 } else if controller.isSignedIn {
-                    Button(channel.following ? "팔로잉" : "팔로우") { Task { await controller.toggleFollow() } }
+                    Button(channel.following ? "팔로잉" : "팔로우") {
+                        Task {
+                            await controller.toggleFollow()
+                            // 처음 팔로우하면 방송 시작 알림 권한을 묻는다
+                            if controller.channel?.following == true { await push.followed() }
+                        }
+                    }
                         .buttonStyle(channel.following ? AnyButtonStyle(.bordered) : AnyButtonStyle(.borderedProminent))
                 } else {
                     Text("로그인하면 팔로우하고 방송 시작 알림을 받을 수 있어요.")

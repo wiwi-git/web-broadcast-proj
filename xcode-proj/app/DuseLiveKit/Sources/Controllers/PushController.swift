@@ -1,0 +1,135 @@
+import Domain
+import Foundation
+import Observation
+
+/// iOS 알림 권한
+public enum PushPermission: Equatable, Sendable {
+    /// 아직 묻지 않았다
+    case notAsked
+    /// 거절했거나 iOS 설정에서 껐다
+    case denied
+    case allowed
+}
+
+/// UserNotifications·UIApplication. 앱이 구현한다
+@MainActor
+public protocol PushSystem: AnyObject {
+    func permission() async -> PushPermission
+    /// 권한을 묻는다. 허용하면 true
+    func requestPermission() async -> Bool
+    /// APNs에 기기 토큰을 달라고 한다. 토큰은 앱 델리게이트로 와서 `tokenReceived`로 들어온다
+    func registerForRemoteNotifications()
+    func openSettings()
+}
+
+/// 방송 시작 알림. 지금 앱(app/src/push.rs)과 같다.
+/// 1. 처음 팔로우할 때 권한을 묻는다. 이미 허용했으면 앱을 켤 때마다 기기 토큰을 다시 받는다.
+/// 2. 로그인한 회원으로 토큰을 서버에 등록한다. 회원이나 토큰이 바뀌면 다시 등록한다.
+/// 3. 로그아웃하기 전에 등록을 지운다. 이 기기로 앞 회원의 알림이 오지 않게 한다.
+/// 내 정보의 "알림"에서 끄면 등록을 지우고, 다시 켤 때까지 등록하지 않는다(UserDefaults, 지금 앱과 같은 키라 업데이트해도 이어진다)
+@MainActor
+@Observable
+public final class PushController {
+    public static let disabledKey = "pushNotificationsDisabled"
+
+    public private(set) var permission: PushPermission?
+    public private(set) var isEnabled: Bool
+    public private(set) var isBusy = false
+
+    @ObservationIgnored private let repository: any PushRepository
+    @ObservationIgnored private let system: any PushSystem
+    @ObservationIgnored private let session: SessionController
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private var token: String?
+    /// 서버에 등록한 (회원 ID, 토큰)
+    @ObservationIgnored private var registered: (member: String, token: String)?
+
+    public init(repository: any PushRepository, system: any PushSystem, session: SessionController, defaults: UserDefaults = .standard) {
+        self.repository = repository
+        self.system = system
+        self.session = session
+        self.defaults = defaults
+        isEnabled = !defaults.bool(forKey: Self.disabledKey)
+        session.beforeLogOut = { [weak self] in await self?.unregister() }
+    }
+
+    /// 앱을 켤 때. 이미 허용했으면 토큰을 다시 받는다
+    public func start() async {
+        await refreshPermission()
+        if isEnabled, permission == .allowed { system.registerForRemoteNotifications() }
+    }
+
+    /// iOS 설정에서 바꾸고 돌아올 수 있으므로 화면이 보일 때마다 다시 읽는다
+    public func refreshPermission() async {
+        permission = await system.permission()
+    }
+
+    public func tokenReceived(_ token: String) async {
+        self.token = token
+        await sync()
+    }
+
+    /// 로그인한 회원이 바뀌면 부른다
+    public func sync() async {
+        guard isEnabled, let token, let member = session.member?.id else {
+            registered = nil
+            return
+        }
+        guard registered?.member != member || registered?.token != token else { return }
+        if (try? await repository.register(deviceToken: token)) != nil {
+            registered = (member, token)
+        }
+    }
+
+    /// 처음 팔로우했을 때. 알림을 켜 두었고 아직 묻지 않았으면 묻는다
+    public func followed() async {
+        guard isEnabled else { return }
+        await refreshPermission()
+        guard permission == .notAsked else { return }
+        if await system.requestPermission() { system.registerForRemoteNotifications() }
+        await refreshPermission()
+    }
+
+    public func setEnabled(_ on: Bool) async {
+        isBusy = true
+        defer { isBusy = false }
+        isEnabled = on
+        defaults.set(!on, forKey: Self.disabledKey)
+        if on {
+            await refreshPermission()
+            switch permission {
+            case .notAsked:
+                if await system.requestPermission() { system.registerForRemoteNotifications() }
+                await refreshPermission()
+            case .allowed:
+                system.registerForRemoteNotifications()
+                await sync()
+            default:
+                break
+            }
+        } else {
+            await unregister()
+        }
+    }
+
+    public func openSettings() {
+        system.openSettings()
+    }
+
+    private func unregister() async {
+        guard let token else { return }
+        try? await repository.unregister(deviceToken: token)
+        registered = nil
+    }
+}
+
+/// 앱 밖에서 앱을 여는 주소. 알림을 누르거나 웹이 webbroadcast://live/{방송 id}로 앱을 열면 그 방송을 연다
+public enum AppLink {
+    public static func liveBroadcastID(from url: URL) -> String? {
+        guard url.scheme == "webbroadcast", url.host() == "live" else { return nil }
+        let parts = url.path().split(separator: "/")
+        guard parts.count == 1, let id = parts.first, id.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" })
+        else { return nil }
+        return String(id)
+    }
+}

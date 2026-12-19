@@ -46,6 +46,8 @@ struct AccountView: View {
                 VerificationSection(controller: controller)
             }
 
+            PushSection()
+
             PasswordSection(controller: controller)
 
             Section {
@@ -168,3 +170,29 @@ private struct WithdrawnView: View {
     }
 }
 
+/// 이 기기의 방송 시작 알림 켜고 끄기. iOS 설정에서 꺼 두었으면 설정 앱을 연다
+private struct PushSection: View {
+    @Environment(PushController.self) private var push
+
+    var body: some View {
+        Section {
+            switch push.permission {
+            case nil:
+                Text("확인하는 중…").foregroundStyle(.secondary)
+            case .denied:
+                Text("iOS 설정에서 Duse Live 알림이 꺼져 있습니다. 설정에서 알림을 허용하면 받을 수 있습니다.")
+                Button("iOS 설정 열기") { push.openSettings() }
+            case .notAsked, .allowed:
+                Toggle("방송 시작 알림 받기", isOn: Binding(
+                    get: { push.isEnabled && push.permission == .allowed },
+                    set: { on in Task { await push.setEnabled(on) } }))
+                    .disabled(push.isBusy)
+            }
+        } header: {
+            Text("알림")
+        } footer: {
+            Text("팔로우한 채널이 방송을 시작하면 이 기기로 알림을 보냅니다.")
+        }
+        .task { await push.refreshPermission() }
+    }
+}

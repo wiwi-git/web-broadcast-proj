@@ -7,20 +7,29 @@ import SwiftUI
 struct LiveListView: View {
     let dependencies: AppDependencies
     let session: SessionController
+    let router: AppRouter
     @State private var controller: LiveListController
+    @State private var path = NavigationPath()
 
-    init(dependencies: AppDependencies, session: SessionController) {
+    init(dependencies: AppDependencies, session: SessionController, router: AppRouter) {
         self.dependencies = dependencies
         self.session = session
+        self.router = router
         _controller = State(initialValue: LiveListController(repository: dependencies.broadcasts))
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             content
                 .navigationTitle("라이브")
                 .task { await controller.load() }
                 .contentDestinations(dependencies: dependencies, session: session)
+        }
+        // 알림을 누르거나 webbroadcast://live/{id}로 들어오면 그 방송을 연다
+        .onChange(of: router.pendingBroadcastID, initial: true) { _, id in
+            guard let id else { return }
+            path = NavigationPath([LiveRoute(id: id)])
+            router.pendingBroadcastID = nil
         }
     }
 

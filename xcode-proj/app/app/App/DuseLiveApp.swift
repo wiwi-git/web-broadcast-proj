@@ -1,12 +1,13 @@
 import AVFAudio
 import Controllers
+import Domain
 import SwiftUI
 
 /// Duse Live iOS 앱. SwiftUI App이라 UIScene 수명주기를 쓴다 (iOS 27 SDK 요구)
 @main
 struct DuseLiveApp: App {
-    private let dependencies = AppDependencies.live
-    @State private var session = SessionController(repository: AppDependencies.live.auth)
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    private let model = AppModel.shared
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -16,15 +17,27 @@ struct DuseLiveApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootTabView(dependencies: dependencies, session: session)
+            RootTabView(dependencies: model.dependencies, session: model.session, push: model.push, router: model.router)
                 .preferredColorScheme(.dark)
                 // 앱을 켤 때 로그인 상태를 묻는다. 이 요청으로 CSRF 토큰 쿠키도 받는다
-                .task { await session.refresh() }
+                .task {
+                    await model.session.refresh()
+                    await model.push.start()
+                }
+                // 로그인한 회원이 바뀌면 이 기기의 알림 등록을 그 회원으로 옮긴다
+                .onChange(of: model.session.member?.id) { _, _ in
+                    Task { await model.push.sync() }
+                }
+                // 웹에서 webbroadcast://live/{id}로 앱을 열면 그 방송을 연다
+                .onOpenURL { url in model.router.open(url) }
         }
         // 브라우저에서 이메일을 인증하고 돌아오는 등 앱 밖에 다녀오면 다시 묻는다
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active, session.state != .checking {
-                Task { await session.refresh() }
+            if phase == .active, model.session.state != .checking {
+                Task {
+                    await model.session.refresh()
+                    await model.push.refreshPermission()
+                }
             }
         }
     }

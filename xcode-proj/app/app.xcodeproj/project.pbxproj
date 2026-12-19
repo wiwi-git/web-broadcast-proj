@@ -277,6 +277,7 @@
 				DUSE_WEB_ORIGIN = "http://localhost:5173";
 				DUSE_WHIP_ORIGIN = "http://localhost:8889";
 				ENABLE_PREVIEWS = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/app.entitlements;
 				INFOPLIST_FILE = Config/Info.plist;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Duse Live";
@@ -318,6 +319,7 @@
 				DUSE_WEB_ORIGIN = "https://live.duse.dev";
 				DUSE_WHIP_ORIGIN = "https://live.duse.dev/whip";
 				ENABLE_PREVIEWS = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/app.entitlements;
 				INFOPLIST_FILE = Config/Info.plist;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Duse Live";

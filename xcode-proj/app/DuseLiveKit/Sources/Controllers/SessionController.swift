@@ -17,6 +17,8 @@ public final class SessionController {
     public private(set) var state: State = .checking
 
     @ObservationIgnored let repository: any AuthRepository
+    /// 로그아웃하기 전에 할 일 (알림 등록 지우기, PushController가 정한다)
+    @ObservationIgnored public var beforeLogOut: (@MainActor () async -> Void)?
 
     public init(repository: any AuthRepository) {
         self.repository = repository
@@ -63,6 +65,7 @@ public final class SessionController {
 
     /// 서버가 실패해도 이 기기에서는 로그아웃한다
     public func logOut() async {
+        await beforeLogOut?()
         try? await repository.logOut()
         state = .signedOut
     }
