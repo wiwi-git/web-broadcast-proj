@@ -7,3 +7,7 @@ duse-server.md
 xcuserdata/
 __pycache__/
 .scratch/store-submission/package/
+
+# Swift 패키지 빌드 결과 (xcode-proj/app/DuseLiveKit에서 swift test)
+.build/
+.swiftpm/

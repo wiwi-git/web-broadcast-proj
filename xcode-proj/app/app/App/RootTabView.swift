@@ -1,0 +1,20 @@
+import SwiftUI
+
+/// 하단 탭: 라이브, 동영상, 방송하기, 로그인. 지금 앱(app/src/components/shell.rs의 TabBar)과 같은 순서다.
+/// 최소 iOS가 17이라 iOS 18의 `Tab` 대신 `tabItem`을 쓴다
+struct RootTabView: View {
+    let dependencies: AppDependencies
+
+    var body: some View {
+        TabView {
+            LiveListView(repository: dependencies.broadcasts)
+                .tabItem { Label("라이브", systemImage: "dot.radiowaves.left.and.right") }
+            ComingSoonView(title: "동영상", issue: "04")
+                .tabItem { Label("동영상", systemImage: "play.rectangle") }
+            ComingSoonView(title: "방송하기", issue: "06")
+                .tabItem { Label("방송하기", systemImage: "video") }
+            ComingSoonView(title: "로그인", issue: "03")
+                .tabItem { Label("로그인", systemImage: "person.crop.circle") }
+        }
+    }
+}
