@@ -16,9 +16,30 @@ public struct RemoteBroadcastRepository: BroadcastRepository {
             recentlyEnded: dto.recentlyEnded.map { $0.toEntity(client) }
         )
     }
+
+    public func fetchBroadcast(id: String) async throws(RepositoryError) -> Broadcast {
+        try await client.get("/api/broadcasts/\(id.pathEncoded)", as: BroadcastDTO.self).toEntity(client)
+    }
+
+    public func rename(id: String, title: String) async throws(RepositoryError) -> Broadcast {
+        try await client.send(.patch, "/api/broadcasts/\(id.pathEncoded)", json: TitleDTO(title: title), as: BroadcastDTO.self)
+            .toEntity(client)
+    }
+
+    public func end(id: String) async throws(RepositoryError) {
+        try await client.send(.post, "/api/broadcasts/\(id.pathEncoded)/end", json: Optional<TitleDTO>.none)
+    }
+
+    public func delete(id: String) async throws(RepositoryError) {
+        try await client.send(.delete, "/api/broadcasts/\(id.pathEncoded)", json: Optional<TitleDTO>.none)
+    }
 }
 
 // MARK: - DTO (서버 JSON 그대로)
+
+struct TitleDTO: Encodable {
+    let title: String
+}
 
 struct UserSummaryDTO: Decodable {
     let id: String

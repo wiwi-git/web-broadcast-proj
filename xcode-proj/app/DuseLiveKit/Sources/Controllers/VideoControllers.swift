@@ -246,16 +246,7 @@ public final class VideoCommentsController {
 
     // MARK: 쓰기
 
-    public enum WritePermission: Equatable {
-        case signedOut
-        case needsVerification
-        case allowed
-    }
-
-    public var writePermission: WritePermission {
-        guard let member = session.member else { return .signedOut }
-        return member.isEmailVerified ? .allowed : .needsVerification
-    }
+    public var writePermission: CommentPermission { session.commentPermission }
 
     public func isMine(_ comment: Comment) -> Bool {
         session.member?.id == comment.author.id

@@ -74,6 +74,12 @@ SwiftUI에서 MVC를 이렇게 나눈다.
 ## 열린 질문
 
 - WebRTC(WHEP 시청, WHIP 송출)를 어떤 라이브러리로 할 것인가. 후보는 Google WebRTC 빌드(stasel/WebRTC SPM)와 LiveKit의 WebRTC 빌드다. 05·06 전에 정한다
+  - 2026-12-19 결정: **stasel/WebRTC**(사용자 결정). 버전은 05를 시작할 때 최신 태그로 고정한다. 아래는 그때의 비교:
+    - stasel/WebRTC: Google libwebrtc를 그대로 빌드한 SPM 바이너리. Chromium 릴리스를 바로 따라간다(11월 158.0.0). `RTC…` API라 자료가 가장 많다. 개인 한 명이 관리한다.
+    - LiveKit webrtc-xcframework: LiveKit이 고친 libwebrtc(`LK` 접두사, 오디오 세션 처리 패치). 회사가 관리하지만 LiveKit SDK 일정을 따라 늦다(안정판 144, 150은 베타).
+    - HaishinKit RTCHaishinKit: libdatachannel 위에 WHIP/WHEP가 들어 있어 코드가 가장 적다. 아직 alpha이고 WHEP 재생에 프레임이 안 나오는 문제가 보고돼 있다.
+    - WHIP/WHEP 클라이언트는 앞의 두 바이너리 어느 쪽이든 직접 짠다(SDP offer를 POST하고 answer를 받는 정도). Domain에 `LivePlayer`·`LivePublisher` 프로토콜을 두어 라이브러리를 Data 뒤에 숨긴다.
+    - 추천: stasel/WebRTC. 웹 송출자(Chrome)와 같은 libwebrtc 판이고, 바꾸고 싶어지면 Data 구현만 갈면 된다.
 
 ## 확인 기록
 
@@ -81,3 +87,4 @@ SwiftUI에서 MVC를 이렇게 나눈다.
   tao 0.37.3과 `UIApplicationSceneManifest`(UIApplicationSupportsMultipleScenes = false)를 쓰면 켜졌고, 접힘(905×1316)·반쯤 열림·펼침(1314×924)에서 웹뷰가 화면을 꽉 채웠다.
   App Store판 설정(세로 전용, 아이폰 전용)이어도 펼친 화면을 레터박스 없이 꽉 채웠다. 공유 시트(keyWindow 사용)도 동작했다.
   펼친 화면에서는 동영상 플레이어(16:9, 폭 가득)의 아래가 하단 탭 바에 가렸다. 네이티브 앱에서는 플레이어 높이를 가용 높이로 제한한다.
+- 2026-12-19: 펼친 iPhone Duo의 화면은 1314×924pt지만 앱 레이아웃이 받는 크기는 약 867×611pt다. 화면을 나눌 때 고정 폭보다 가로·세로 비율을 본다 (issues/05).

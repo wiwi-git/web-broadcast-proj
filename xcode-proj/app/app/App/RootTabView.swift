@@ -9,7 +9,7 @@ struct RootTabView: View {
 
     var body: some View {
         TabView {
-            LiveListView(repository: dependencies.broadcasts)
+            LiveListView(dependencies: dependencies, session: session)
                 .tabItem { Label("라이브", systemImage: "dot.radiowaves.left.and.right") }
             VideosTab(dependencies: dependencies, session: session)
                 .tabItem { Label("동영상", systemImage: "play.rectangle") }

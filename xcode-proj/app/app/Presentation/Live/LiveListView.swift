@@ -5,10 +5,14 @@ import SwiftUI
 /// 라이브 탭. 지금 방송 중인 방송과 최근 끝난 방송을 카드로 보여 준다.
 /// 상태와 불러오기는 LiveListController가 맡고, 이 View는 그리기만 한다
 struct LiveListView: View {
+    let dependencies: AppDependencies
+    let session: SessionController
     @State private var controller: LiveListController
 
-    init(repository: any BroadcastRepository) {
-        _controller = State(initialValue: LiveListController(repository: repository))
+    init(dependencies: AppDependencies, session: SessionController) {
+        self.dependencies = dependencies
+        self.session = session
+        _controller = State(initialValue: LiveListController(repository: dependencies.broadcasts))
     }
 
     var body: some View {
@@ -16,6 +20,9 @@ struct LiveListView: View {
             content
                 .navigationTitle("라이브")
                 .task { await controller.load() }
+                .navigationDestination(for: LiveRoute.self) { route in
+                    LiveWatchView(broadcastID: route.id, dependencies: dependencies, session: session)
+                }
         }
     }
 
@@ -74,7 +81,10 @@ private struct BroadcastGrid: View {
     var body: some View {
         LazyVGrid(columns: columns, spacing: 20) {
             ForEach(broadcasts) { broadcast in
-                BroadcastCard(broadcast: broadcast)
+                NavigationLink(value: LiveRoute(id: broadcast.id)) {
+                    BroadcastCard(broadcast: broadcast)
+                }
+                .buttonStyle(.plain)
             }
         }
     }
@@ -89,4 +99,9 @@ private struct NoLiveBroadcastView: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 48)
     }
+}
+
+/// 라이브 시청 화면으로 가는 길
+struct LiveRoute: Hashable {
+    let id: String
 }

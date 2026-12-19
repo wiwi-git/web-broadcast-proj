@@ -149,6 +149,7 @@ private final class FakeComments: CommentRepository, @unchecked Sendable {
         calls.append("page \(before ?? "first")")
         return pages[before] ?? CommentPage(items: [], nextCursor: nil, totalCount: 0)
     }
+    func fetchBroadcastComments(broadcastID: String) async throws(RepositoryError) -> [Domain.Comment] { [] }
     func fetchHiddenVideoComments(videoID: String) async throws(RepositoryError) -> Set<String> { hidden }
     func write(_ body: String, on target: CommentTarget) async throws(RepositoryError) -> Domain.Comment {
         calls.append("write \(body)")

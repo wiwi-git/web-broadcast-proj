@@ -45,6 +45,8 @@ public enum CommentRules {
 public protocol CommentRepository: Sendable {
     /// before가 nil이면 가장 최근 것부터
     func fetchVideoComments(videoID: String, before: String?) async throws(RepositoryError) -> CommentPage
+    /// 방송 댓글. 최근 100개를 오래된 순으로 준다. 방송 중에는 몇 초마다 다시 읽는다 (숨긴 댓글도 이때 빠진다)
+    func fetchBroadcastComments(broadcastID: String) async throws(RepositoryError) -> [Comment]
     /// 운영자가 숨긴 동영상 댓글의 ID들. 열어 둔 화면이 주기적으로 받아 뺀다
     func fetchHiddenVideoComments(videoID: String) async throws(RepositoryError) -> Set<String>
     func write(_ body: String, on target: CommentTarget) async throws(RepositoryError) -> Comment

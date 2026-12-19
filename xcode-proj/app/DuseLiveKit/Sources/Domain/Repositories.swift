@@ -16,4 +16,15 @@ public enum RepositoryError: Error, Equatable, Sendable {
 public protocol BroadcastRepository: Sendable {
     /// 라이브 탭의 방송 목록 (GET /api/broadcasts)
     func fetchLiveBoard() async throws(RepositoryError) -> LiveBoard
+    /// 시청 화면이 몇 초마다 다시 읽는다 (GET /api/broadcasts/{id})
+    func fetchBroadcast(id: String) async throws(RepositoryError) -> Broadcast
+    /// 아래 셋은 Owner만 할 수 있다 (아니면 403)
+    func rename(id: String, title: String) async throws(RepositoryError) -> Broadcast
+    func end(id: String) async throws(RepositoryError)
+    func delete(id: String) async throws(RepositoryError)
+}
+
+/// 방송 주인(Owner)이 바꿀 수 있는 것의 제약 (서버 Broadcast와 같다)
+public enum BroadcastRules {
+    public static let titleMaxLength = 100
 }

@@ -1,6 +1,7 @@
 import Data
 import Domain
 import Foundation
+import LiveMedia
 
 /// Data 층의 구현을 만들어 Controller에 넘긴다. 앱에서 Data를 import하는 곳은 여기뿐이다
 @MainActor
@@ -20,6 +21,11 @@ final class AppDependencies {
         self.comments = comments
         self.auth = auth
         self.links = links
+    }
+
+    /// 라이브 시청 화면마다 새 재생기를 만든다 (WebRTC WHEP, ADR-0006)
+    func makeLivePlayer() -> WHEPPlayer {
+        WHEPPlayer()
     }
 
     /// 빌드 설정의 서버(Debug는 로컬, Release는 운영, Config/Info.plist)에 붙는다.

@@ -15,6 +15,10 @@ public struct RemoteCommentRepository: CommentRepository {
         return CommentPage(items: dto.items.map(\.entity), nextCursor: dto.nextCursor, totalCount: dto.totalCount)
     }
 
+    public func fetchBroadcastComments(broadcastID: String) async throws(RepositoryError) -> [Comment] {
+        try await client.get(CommentTarget.broadcast(id: broadcastID).path, as: [CommentDTO].self).map(\.entity)
+    }
+
     public func fetchHiddenVideoComments(videoID: String) async throws(RepositoryError) -> Set<String> {
         Set(try await client.get("/api/videos/\(videoID.pathEncoded)/comments/hidden", as: [String].self))
     }

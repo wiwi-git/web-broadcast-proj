@@ -46,6 +46,12 @@ public final class SessionController {
         state = .signedOut
     }
 
+    /// 댓글을 쓸 수 있는가. 쓰려면 로그인하고 이메일을 인증해야 한다
+    public var commentPermission: CommentPermission {
+        guard let member else { return .signedOut }
+        return member.isEmailVerified ? .allowed : .needsVerification
+    }
+
     /// 로그인한 회원이 한 일이 실패했을 때의 문구. 401이면 세션이 끝난 것이라 로그아웃 상태로 바꾼다
     public func message(for error: RepositoryError) -> String {
         if error == .unauthorized {
@@ -60,4 +66,10 @@ public final class SessionController {
         try? await repository.logOut()
         state = .signedOut
     }
+}
+
+public enum CommentPermission: Equatable, Sendable {
+    case signedOut
+    case needsVerification
+    case allowed
 }

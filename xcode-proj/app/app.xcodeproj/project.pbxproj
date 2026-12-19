@@ -10,6 +10,7 @@
 		17CBE2E430AD2867007A1E9D /* Domain in Frameworks */ = {isa = PBXBuildFile; productRef = 17CBE2E130AD2867007A1E9D /* Domain */; };
 		17CBE2E530AD2867007A1E9D /* Data in Frameworks */ = {isa = PBXBuildFile; productRef = 17CBE2E230AD2867007A1E9D /* Data */; };
 		17CBE2E630AD2867007A1E9D /* Controllers in Frameworks */ = {isa = PBXBuildFile; productRef = 17CBE2E330AD2867007A1E9D /* Controllers */; };
+		17CBE2E730AD2867007A1E9D /* LiveMedia in Frameworks */ = {isa = PBXBuildFile; productRef = 17CBE2E830AD2867007A1E9D /* LiveMedia */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -32,6 +33,7 @@
 				17CBE2E430AD2867007A1E9D /* Domain in Frameworks */,
 				17CBE2E530AD2867007A1E9D /* Data in Frameworks */,
 				17CBE2E630AD2867007A1E9D /* Controllers in Frameworks */,
+				17CBE2E730AD2867007A1E9D /* LiveMedia in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -77,6 +79,7 @@
 				17CBE2E130AD2867007A1E9D /* Domain */,
 				17CBE2E230AD2867007A1E9D /* Data */,
 				17CBE2E330AD2867007A1E9D /* Controllers */,
+				17CBE2E830AD2867007A1E9D /* LiveMedia */,
 			);
 			productName = app;
 			productReference = 17CBE2D030AD2865007A1E9D /* app.app */;
@@ -384,6 +387,10 @@
 		17CBE2E330AD2867007A1E9D /* Controllers */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Controllers;
+		};
+		17CBE2E830AD2867007A1E9D /* LiveMedia */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LiveMedia;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
