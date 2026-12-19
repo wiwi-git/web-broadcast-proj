@@ -58,6 +58,12 @@ public struct APIClient: Sendable {
         return try Self.check(data, response)
     }
 
+    /// 이미 완성된 주소(미디어 파일 등)를 GET으로 받는다
+    func get(absolute url: URL) async throws(RepositoryError) -> Foundation.Data {
+        let (data, response) = try await perform(.get, url, body: nil, changesState: false)
+        return try Self.check(data, response)
+    }
+
     private func perform(_ method: HTTPMethod, _ url: URL, body: Foundation.Data?, changesState: Bool)
         async throws(RepositoryError) -> (Foundation.Data, HTTPURLResponse)
     {

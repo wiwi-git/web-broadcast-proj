@@ -223,10 +223,6 @@ public final class AccountController {
 
     /// 세션이 끝났으면(401) 로그아웃 상태로 바꾼다. 비밀번호가 틀린 것은 서버가 400과 문구로 준다
     private func handle(_ error: RepositoryError) -> String {
-        if error == .unauthorized {
-            session.signedOut()
-            return "로그인이 끝났습니다. 다시 로그인해 주세요."
-        }
-        return ErrorMessage.text(for: error)
+        session.message(for: error)
     }
 }

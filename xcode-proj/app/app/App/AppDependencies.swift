@@ -6,11 +6,18 @@ import Foundation
 @MainActor
 final class AppDependencies {
     let broadcasts: any BroadcastRepository
+    let videos: any VideoRepository
+    let comments: any CommentRepository
     let auth: any AuthRepository
     let links: WebLinks
 
-    init(broadcasts: any BroadcastRepository, auth: any AuthRepository, links: WebLinks) {
+    init(
+        broadcasts: any BroadcastRepository, videos: any VideoRepository, comments: any CommentRepository,
+        auth: any AuthRepository, links: WebLinks
+    ) {
         self.broadcasts = broadcasts
+        self.videos = videos
+        self.comments = comments
         self.auth = auth
         self.links = links
     }
@@ -24,6 +31,8 @@ final class AppDependencies {
         let web = config.webOrigin
         return AppDependencies(
             broadcasts: RemoteBroadcastRepository(client: client),
+            videos: RemoteVideoRepository(client: client),
+            comments: RemoteCommentRepository(client: client),
             auth: RemoteAuthRepository(client: client),
             links: WebLinks(
                 terms: web.appending(path: "terms"),

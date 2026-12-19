@@ -46,6 +46,15 @@ public final class SessionController {
         state = .signedOut
     }
 
+    /// 로그인한 회원이 한 일이 실패했을 때의 문구. 401이면 세션이 끝난 것이라 로그아웃 상태로 바꾼다
+    public func message(for error: RepositoryError) -> String {
+        if error == .unauthorized {
+            state = .signedOut
+            return "로그인이 끝났습니다. 다시 로그인해 주세요."
+        }
+        return ErrorMessage.text(for: error)
+    }
+
     /// 서버가 실패해도 이 기기에서는 로그아웃한다
     public func logOut() async {
         try? await repository.logOut()

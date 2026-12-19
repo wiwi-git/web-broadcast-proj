@@ -11,7 +11,7 @@ struct RootTabView: View {
         TabView {
             LiveListView(repository: dependencies.broadcasts)
                 .tabItem { Label("라이브", systemImage: "dot.radiowaves.left.and.right") }
-            ComingSoonView(title: "동영상", issue: "04")
+            VideosTab(dependencies: dependencies, session: session)
                 .tabItem { Label("동영상", systemImage: "play.rectangle") }
             ComingSoonView(title: "방송하기", issue: "06")
                 .tabItem { Label("방송하기", systemImage: "video") }

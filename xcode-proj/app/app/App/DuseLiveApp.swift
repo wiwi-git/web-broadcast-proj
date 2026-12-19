@@ -1,3 +1,4 @@
+import AVFAudio
 import Controllers
 import SwiftUI
 
@@ -7,6 +8,11 @@ struct DuseLiveApp: App {
     private let dependencies = AppDependencies.live
     @State private var session = SessionController(repository: AppDependencies.live.auth)
     @Environment(\.scenePhase) private var scenePhase
+
+    init() {
+        // 동영상 소리를 무음 스위치와 상관없이 내고, 앱을 나가도(PiP, 잠금 화면) 이어 간다
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+    }
 
     var body: some Scene {
         WindowGroup {
