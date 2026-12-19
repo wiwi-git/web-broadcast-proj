@@ -1,7 +1,32 @@
 # 11 배포
 
-Status: needs-triage
+Status: ready-for-human
 Blocked by: 01–10
 
 - 아이콘(app/icons/icon-1024.png), PrivacyInfo.xcprivacy(app/ios에서 옮김), ITSAppUsesNonExemptEncryption = NO.
 - 버전은 지금 App Store판보다 높게. 심사 메모와 스크린샷(.scratch/ios-store/app-store-requirements.md).
+
+## Comments
+
+### 2026-12-19 준비한 것
+
+- 아이콘: `app/icons/icon-1024.png`(알파 없음)를 AppIcon 한 장으로. 어둡게·색조 변형은 두지 않았다(지금 앱과 같다).
+- `app/PrivacyInfo.xcprivacy`: 지금 앱 것에 UserDefaults 사유 CA92.1을 더했다(첫 실행 안내, 알림 설정에 쓴다).
+- Info.plist: `ITSAppUsesNonExemptEncryption = NO`, 카메라·마이크 문구, webbroadcast URL 스킴, 배경 소리(audio). 아이폰 전용, 세로만.
+- 버전 **0.2.0 (1)**. App Store판은 0.1.6(3)이다. 네이티브로 다시 만든 판이라 0.2로 올렸다.
+- 최소 iOS **17.0**. App Store판(0.1.6)은 16.0이다. iOS 16 기기는 이 업데이트를 받지 못하고 0.1.6에 남는다(사용자 결정, spec).
+- 푸시 권한 파일 `Config/app.entitlements`(aps-environment). 배포 서명 때 production으로 바뀐다.
+- `scripts/release.sh`: archive와 App Store용 .ipa를 `build/release/`에 만든다. 올리기는 사람이 한다.
+
+### 심사 메모 바꿀 곳 (초안)
+
+- 4.2(D1): "웹뷰로 사이트를 띄우는 앱"이라는 걱정이 없어졌다. 화면을 모두 SwiftUI로 새로 만들었고, 라이브는 WebRTC로 재생·송출한다.
+  메모에 "이번 버전은 네이티브(SwiftUI)로 다시 만든 판"이라고 적는다.
+- 후원(3.1.1): 지금처럼 앱에는 후원 버튼·내역·알림이 없다(08 wontfix).
+- 신고·차단·첫 실행 안내(1.2): 09에서 같은 기능을 다시 만들었다. 데모 계정과 반복 송출 방송 제목은 그대로.
+
+### 아직 사람이 할 것 (ready-for-human)
+
+- 실제 기기에서 01~10의 확인 목록(각 이슈의 "아직 확인하지 못한 것")을 몰아서 본다.
+- `scripts/release.sh` 첫 실행(자동 서명이 배포 프로필과 Push를 가져오는지), TestFlight, 6.9형 스크린샷 새로 찍기(네이티브 화면이 달라졌다),
+  App Store Connect의 새 버전 0.2.0과 심사 메모.

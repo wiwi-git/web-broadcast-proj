@@ -21,6 +21,8 @@
 	<string>$(DUSE_WHIP_ORIGIN)</string>
 	<key>DuseWebOrigin</key>
 	<string>$(DUSE_WEB_ORIGIN)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
