@@ -205,6 +205,11 @@ public final class LiveCommentsController {
         return !isPosting && writePermission == .allowed && !body.isEmpty && body.count <= CommentRules.maxLength
     }
 
+    /// 차단한 회원의 댓글을 바로 뺀다
+    public func hideComments(by authorID: String) {
+        comments?.removeAll { $0.author.id == authorID }
+    }
+
     public func post() async {
         guard canPost else { return }
         isPosting = true

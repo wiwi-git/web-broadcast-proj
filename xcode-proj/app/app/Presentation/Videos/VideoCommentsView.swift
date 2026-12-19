@@ -83,6 +83,7 @@ private struct CommentRow: View {
     let comment: Domain.Comment
     @Bindable var controller: VideoCommentsController
     @State private var confirmsDelete = false
+    @Environment(\.moderation) private var moderation
 
     private var isEditing: Bool { controller.editingID == comment.id }
     private var isBusy: Bool { controller.busyID == comment.id }
@@ -90,11 +91,26 @@ private struct CommentRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
-                Text(comment.author.nickname).font(.subheadline.bold())
+                NavigationLink(value: ChannelRoute(nickname: comment.author.nickname)) {
+                    Text(comment.author.nickname).font(.subheadline.bold())
+                }
+                .buttonStyle(.plain)
                 Text(TimeText.relative(comment.createdAt) + (comment.updatedAt == nil ? "" : " (수정됨)"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Spacer()
+                if moderation.canModerate(comment.author) {
+                    Menu {
+                        ModerationButtons(target: .comment(id: comment.id), owner: comment.author) {
+                            controller.hideComments(by: comment.author.id)
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .frame(width: 32, height: 24)
+                            .foregroundStyle(.secondary)
+                    }
+                    .accessibilityLabel("댓글 신고·차단")
+                }
                 if controller.isMine(comment) && !isEditing {
                     Menu {
                         Button("수정", systemImage: "pencil") { controller.startEditing(comment) }

@@ -248,6 +248,11 @@ public final class VideoCommentsController {
 
     public var writePermission: WritePermission { session.writePermission }
 
+    /// 차단한 회원의 댓글을 바로 뺀다
+    public func hideComments(by authorID: String) {
+        comments?.removeAll { $0.author.id == authorID }
+    }
+
     public func isMine(_ comment: Comment) -> Bool {
         session.member?.id == comment.author.id
     }

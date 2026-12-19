@@ -6,6 +6,7 @@ import SwiftUI
 struct RootTabView: View {
     let dependencies: AppDependencies
     let session: SessionController
+    @AppStorage(ContentNoticeView.storageKey) private var acceptedNotice = false
 
     var body: some View {
         TabView {
@@ -15,12 +16,15 @@ struct RootTabView: View {
                 .tabItem { Label("동영상", systemImage: "play.rectangle") }
             BroadcastTab(dependencies: dependencies, session: session)
                 .tabItem { Label("방송하기", systemImage: "video") }
-            AccountTab(session: session, links: dependencies.links)
+            AccountTab(dependencies: dependencies, session: session)
                 .tabItem {
                     session.member == nil
                         ? Label("로그인", systemImage: "person.crop.circle")
                         : Label("내 정보", systemImage: "person.crop.circle.fill")
                 }
+        }
+        .sheet(isPresented: Binding(get: { !acceptedNotice }, set: { _ in })) {
+            ContentNoticeView(terms: dependencies.links.terms) { acceptedNotice = true }
         }
     }
 }

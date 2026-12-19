@@ -24,11 +24,7 @@ struct VideosTab: View {
                         }
                     }
                 }
-                .navigationDestination(for: VideoRoute.self) { route in
-                    VideoDetailView(
-                        videoID: route.id, videos: dependencies.videos, comments: dependencies.comments,
-                        session: session)
-                }
+                .contentDestinations(dependencies: dependencies, session: session)
                 .navigationDestination(for: UploadRoute.self) { _ in
                     UploadView(repository: dependencies.uploads, session: session) { id in
                         // 업로드 화면을 새 동영상의 상세로 바꾼다. 변환이 끝날 때까지 상세가 기다린다

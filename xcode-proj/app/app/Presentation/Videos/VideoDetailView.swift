@@ -3,17 +3,21 @@ import Controllers
 import Domain
 import SwiftUI
 
-/// 동영상 상세: 플레이어, 화질, 제목과 설명, 올린 사람의 수정·삭제, 댓글
+/// 동영상 상세: 플레이어, 화질, 제목과 설명, 올린 사람의 수정·삭제, 공유·신고·차단, 댓글
 struct VideoDetailView: View {
     @State private var controller: VideoDetailController
     @State private var comments: VideoCommentsController
     @State private var player = AVPlayer()
     @State private var confirmsDelete = false
     @Environment(\.dismiss) private var dismiss
+    private let links: WebLinks
 
-    init(videoID: String, videos: any VideoRepository, comments: any CommentRepository, session: SessionController) {
-        _controller = State(initialValue: VideoDetailController(videoID: videoID, repository: videos, session: session))
-        _comments = State(initialValue: VideoCommentsController(videoID: videoID, repository: comments, session: session))
+    init(videoID: String, dependencies: AppDependencies, session: SessionController) {
+        _controller = State(initialValue: VideoDetailController(
+            videoID: videoID, repository: dependencies.videos, session: session))
+        _comments = State(initialValue: VideoCommentsController(
+            videoID: videoID, repository: dependencies.comments, session: session))
+        links = dependencies.links
     }
 
     var body: some View {
@@ -32,6 +36,22 @@ struct VideoDetailView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let video = controller.video {
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        ShareLink(item: links.share(video: video.id)) {
+                            Label("공유", systemImage: "square.and.arrow.up")
+                        }
+                        // 차단하면 그 회원의 동영상이 보이지 않으므로 상세를 닫는다
+                        ModerationButtons(target: .video(id: video.id), owner: video.owner) { dismiss() }
+                    } label: {
+                        Image(systemName: "square.and.arrow.up")
+                    }
+                    .accessibilityLabel("공유·신고")
+                }
+            }
+        }
         .task {
             await controller.load()
             await controller.waitWhileProcessing()
@@ -114,9 +134,14 @@ struct VideoDetailView: View {
                     ownerMenu
                 }
             }
-            Text(meta(video))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            HStack(spacing: 0) {
+                NavigationLink(value: ChannelRoute(nickname: video.owner.nickname)) {
+                    Text(video.owner.channelName).bold()
+                }
+                Text(" · " + meta(video))
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
             if let message = controller.deleteError {
                 Text(message).font(.subheadline).foregroundStyle(.red)
             }
@@ -124,7 +149,7 @@ struct VideoDetailView: View {
     }
 
     private func meta(_ video: Video) -> String {
-        var parts = [video.owner.nickname, video.createdAt.formatted(date: .abbreviated, time: .shortened)]
+        var parts = [video.createdAt.formatted(date: .abbreviated, time: .shortened)]
         if let duration = video.duration { parts.append(TimeText.duration(duration)) }
         return parts.joined(separator: " · ")
     }

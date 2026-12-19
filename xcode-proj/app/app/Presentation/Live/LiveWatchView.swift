@@ -10,6 +10,7 @@ struct LiveWatchView: View {
     @State private var controller: LiveWatchController
     @State private var comments: LiveCommentsController
     @Environment(\.dismiss) private var dismiss
+    private let links: WebLinks
 
     init(broadcastID: String, dependencies: AppDependencies, session: SessionController) {
         let player = dependencies.makeLivePlayer()
@@ -19,6 +20,7 @@ struct LiveWatchView: View {
                 broadcastID: broadcastID, repository: dependencies.broadcasts, player: player, session: session))
         _comments = State(
             initialValue: LiveCommentsController(broadcastID: broadcastID, repository: dependencies.comments, session: session))
+        links = dependencies.links
     }
 
     var body: some View {
@@ -37,6 +39,22 @@ struct LiveWatchView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let broadcast = controller.broadcast {
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        ShareLink(item: links.share(broadcast: broadcast.id)) {
+                            Label("공유", systemImage: "square.and.arrow.up")
+                        }
+                        // 차단하면 그 회원의 방송이 보이지 않으므로 시청 화면을 닫는다
+                        ModerationButtons(target: .broadcast(id: broadcast.id), owner: broadcast.owner) { dismiss() }
+                    } label: {
+                        Image(systemName: "square.and.arrow.up")
+                    }
+                    .accessibilityLabel("공유·신고")
+                }
+            }
+        }
         .task { await controller.watch() }
         .onDisappear { controller.leave() }
         .onChange(of: controller.isDeleted) { _, deleted in
@@ -107,7 +125,9 @@ struct LiveWatchView: View {
             Text(broadcast.title)
                 .font(.title3.bold())
             HStack(spacing: 6) {
-                Text(broadcast.owner.nickname)
+                NavigationLink(value: ChannelRoute(nickname: broadcast.owner.nickname)) {
+                    Text(broadcast.owner.channelName).bold()
+                }
                 if broadcast.status == .live {
                     Text("LIVE")
                         .font(.caption.bold())
@@ -234,6 +254,13 @@ struct LiveCommentsView: View {
                             (Text(comment.author.nickname).bold() + Text("  ") + Text(comment.body))
                                 .font(.subheadline)
                                 .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(.rect)
+                                // 길게 누르면 신고·차단 (내 댓글이나 로그인 전에는 메뉴가 없다)
+                                .contextMenu {
+                                    ModerationButtons(target: .comment(id: comment.id), owner: comment.author) {
+                                        controller.hideComments(by: comment.author.id)
+                                    }
+                                }
                                 .id(comment.id)
                         }
                     }

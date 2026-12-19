@@ -38,6 +38,8 @@ struct AccountView: View {
                     }
                 }
                 LabeledContent("닉네임", value: member.nickname)
+                NavigationLink("내 채널", value: ChannelRoute(nickname: member.nickname))
+                NavigationLink("차단한 회원", value: BlockedUsersRoute())
             }
 
             if !member.isEmailVerified {
@@ -165,3 +167,4 @@ private struct WithdrawnView: View {
         }
     }
 }
+

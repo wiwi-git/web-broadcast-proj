@@ -20,9 +20,7 @@ struct LiveListView: View {
             content
                 .navigationTitle("라이브")
                 .task { await controller.load() }
-                .navigationDestination(for: LiveRoute.self) { route in
-                    LiveWatchView(broadcastID: route.id, dependencies: dependencies, session: session)
-                }
+                .contentDestinations(dependencies: dependencies, session: session)
         }
     }
 
