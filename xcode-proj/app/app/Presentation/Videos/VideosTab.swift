@@ -7,13 +7,35 @@ struct VideosTab: View {
     let dependencies: AppDependencies
     let session: SessionController
 
+    @State private var path = NavigationPath()
+    /// 업로드한 뒤 목록을 다시 읽게 한다
+    @State private var listVersion = 0
+
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             VideoListView(repository: dependencies.videos)
+                .id(listVersion)
+                .toolbar {
+                    if session.member != nil {
+                        ToolbarItem(placement: .primaryAction) {
+                            NavigationLink(value: UploadRoute()) {
+                                Label("업로드", systemImage: "square.and.arrow.up")
+                            }
+                        }
+                    }
+                }
                 .navigationDestination(for: VideoRoute.self) { route in
                     VideoDetailView(
                         videoID: route.id, videos: dependencies.videos, comments: dependencies.comments,
                         session: session)
+                }
+                .navigationDestination(for: UploadRoute.self) { _ in
+                    UploadView(repository: dependencies.uploads, session: session) { id in
+                        // 업로드 화면을 새 동영상의 상세로 바꾼다. 변환이 끝날 때까지 상세가 기다린다
+                        path.removeLast()
+                        path.append(VideoRoute(id: id))
+                        listVersion += 1
+                    }
                 }
         }
     }

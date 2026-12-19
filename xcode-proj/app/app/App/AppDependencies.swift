@@ -12,19 +12,22 @@ final class AppDependencies {
     let comments: any CommentRepository
     let auth: any AuthRepository
     let broadcasting: any BroadcastingRepository
+    let uploads: any VideoUploadRepository
     let links: WebLinks
     /// 송출기는 앱에 하나다. 방송 중에 다른 탭을 봐도 송출이 이어진다
     let publisher = WHIPPublisher()
 
     init(
         broadcasts: any BroadcastRepository, videos: any VideoRepository, comments: any CommentRepository,
-        auth: any AuthRepository, broadcasting: any BroadcastingRepository, links: WebLinks
+        auth: any AuthRepository, broadcasting: any BroadcastingRepository,
+        uploads: any VideoUploadRepository, links: WebLinks
     ) {
         self.broadcasts = broadcasts
         self.videos = videos
         self.comments = comments
         self.auth = auth
         self.broadcasting = broadcasting
+        self.uploads = uploads
         self.links = links
     }
 
@@ -50,6 +53,7 @@ final class AppDependencies {
             comments: RemoteCommentRepository(client: client),
             auth: RemoteAuthRepository(client: client),
             broadcasting: RemoteBroadcastingRepository(client: client),
+            uploads: RemoteVideoUploadRepository(client: client),
             links: WebLinks(
                 terms: web.appending(path: "terms"),
                 privacy: web.appending(path: "privacy"),

@@ -72,6 +72,46 @@ public struct APIClient: Sendable {
         return (data, response)
     }
 
+    /// 파일을 본문으로 POST한다 (multipart 업로드). CSRF는 다른 요청과 같다. 403이면 토큰을 새로 받아 한 번 더 보낸다
+    func upload(
+        _ path: String, file: URL, contentType: String, progress: @escaping @Sendable (Int64, Int64) -> Void
+    ) async throws(RepositoryError) -> Foundation.Data {
+        guard let url = config.resolve(path) else { throw .invalidResponse }
+        if xsrfToken(for: url) == nil {
+            try await refreshXSRFToken()
+        }
+        var (data, response) = try await performUpload(url, file: file, contentType: contentType, progress: progress)
+        if response.statusCode == 403 {
+            try await refreshXSRFToken()
+            (data, response) = try await performUpload(url, file: file, contentType: contentType, progress: progress)
+        }
+        return try Self.check(data, response)
+    }
+
+    private func performUpload(
+        _ url: URL, file: URL, contentType: String, progress: @escaping @Sendable (Int64, Int64) -> Void
+    ) async throws(RepositoryError) -> (Foundation.Data, HTTPURLResponse) {
+        var request = URLRequest(url: url)
+        request.httpMethod = HTTPMethod.post.rawValue
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue(contentType, forHTTPHeaderField: "Content-Type")
+        // 느린 회선에서도 끊지 않는다. 멈춘 채 오래 있으면 URLSession의 요청 제한 시간에 걸린다
+        request.timeoutInterval = 60
+        for (name, value) in cookies.requestHeaders(for: url) {
+            request.setValue(value, forHTTPHeaderField: name)
+        }
+        if let token = xsrfToken(for: url) {
+            request.setValue(token, forHTTPHeaderField: "X-XSRF-TOKEN")
+        }
+        do {
+            let (data, response) = try await transport.upload(request, fromFile: file, progress: progress)
+            cookies.store(from: response, url: url)
+            return (data, response)
+        } catch {
+            throw .unreachable
+        }
+    }
+
     /// 이미 완성된 주소(미디어 파일 등)를 GET으로 받는다
     func get(absolute url: URL) async throws(RepositoryError) -> Foundation.Data {
         let (data, response) = try await perform(.get, url, body: nil, changesState: false)
@@ -163,6 +203,22 @@ public enum HTTPMethod: String, Sendable {
 /// 요청을 실제로 보내는 곳. 테스트는 가짜를 넣는다
 public protocol HTTPTransport: Sendable {
     func send(_ request: URLRequest) async throws -> (Foundation.Data, HTTPURLResponse)
+    /// 파일을 본문으로 보낸다. progress에 보낸 바이트와 전체 바이트를 알린다
+    func upload(_ request: URLRequest, fromFile file: URL, progress: @escaping @Sendable (Int64, Int64) -> Void)
+        async throws -> (Foundation.Data, HTTPURLResponse)
+}
+
+extension HTTPTransport {
+    /// 테스트용 가짜 서버는 파일을 읽어 send로 보낸다
+    public func upload(_ request: URLRequest, fromFile file: URL, progress: @escaping @Sendable (Int64, Int64) -> Void)
+        async throws -> (Foundation.Data, HTTPURLResponse)
+    {
+        var request = request
+        request.httpBody = try Foundation.Data(contentsOf: file)
+        let total = Int64(request.httpBody?.count ?? 0)
+        progress(total, total)
+        return try await send(request)
+    }
 }
 
 /// URLSession으로 보낸다. 쿠키는 CookieJar가 다루므로 URLSession은 쿠키를 저장하지도 붙이지도 않는다
@@ -183,6 +239,32 @@ public struct URLSessionTransport: HTTPTransport {
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         return (data, http)
+    }
+
+    /// 파일을 조금씩 읽어 보낸다. 500MB 영상을 메모리에 올리지 않는다
+    public func upload(_ request: URLRequest, fromFile file: URL, progress: @escaping @Sendable (Int64, Int64) -> Void)
+        async throws -> (Foundation.Data, HTTPURLResponse)
+    {
+        let (data, response) = try await session.upload(
+            for: request, fromFile: file, delegate: UploadProgressDelegate(progress: progress))
+        guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+        return (data, http)
+    }
+}
+
+/// URLSession이 본문을 보낼 때마다 알린다
+private final class UploadProgressDelegate: NSObject, URLSessionTaskDelegate, Sendable {
+    let progress: @Sendable (Int64, Int64) -> Void
+
+    init(progress: @escaping @Sendable (Int64, Int64) -> Void) {
+        self.progress = progress
+    }
+
+    func urlSession(
+        _ session: URLSession, task: URLSessionTask, didSendBodyData bytesSent: Int64, totalBytesSent: Int64,
+        totalBytesExpectedToSend: Int64
+    ) {
+        progress(totalBytesSent, totalBytesExpectedToSend)
     }
 }
 
