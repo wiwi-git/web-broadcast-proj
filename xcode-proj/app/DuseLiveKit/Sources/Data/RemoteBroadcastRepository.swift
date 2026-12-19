@@ -59,6 +59,7 @@ struct BroadcastDTO: Decodable {
     let endedAt: Date?
     let playbackUrl: String?
     let webrtcUrl: String?
+    let simulcastStatus: String?
 
     func toEntity(_ client: APIClient) -> Broadcast {
         Broadcast(
@@ -70,8 +71,18 @@ struct BroadcastDTO: Decodable {
             startedAt: startedAt,
             endedAt: endedAt,
             playbackURL: playbackUrl.flatMap(client.config.resolve),
-            webRTCURL: webrtcUrl.flatMap(client.config.resolve)
+            webRTCURL: webrtcUrl.flatMap(client.config.resolve),
+            simulcastStatus: simulcastStatus.flatMap(Self.simulcast)
         )
+    }
+
+    static func simulcast(_ raw: String) -> SimulcastStatus? {
+        switch raw {
+        case "CONNECTING": .connecting
+        case "LIVE": .live
+        case "FAILED": .failed
+        default: nil
+        }
     }
 
     /// 서버는 PENDING, LIVE, ENDED를 보낸다. 모르는 값은 끝난 방송으로 본다

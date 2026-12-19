@@ -1,3 +1,4 @@
+import Controllers
 import Data
 import Domain
 import Foundation
@@ -10,22 +11,30 @@ final class AppDependencies {
     let videos: any VideoRepository
     let comments: any CommentRepository
     let auth: any AuthRepository
+    let broadcasting: any BroadcastingRepository
     let links: WebLinks
+    /// 송출기는 앱에 하나다. 방송 중에 다른 탭을 봐도 송출이 이어진다
+    let publisher = WHIPPublisher()
 
     init(
         broadcasts: any BroadcastRepository, videos: any VideoRepository, comments: any CommentRepository,
-        auth: any AuthRepository, links: WebLinks
+        auth: any AuthRepository, broadcasting: any BroadcastingRepository, links: WebLinks
     ) {
         self.broadcasts = broadcasts
         self.videos = videos
         self.comments = comments
         self.auth = auth
+        self.broadcasting = broadcasting
         self.links = links
     }
 
     /// 라이브 시청 화면마다 새 재생기를 만든다 (WebRTC WHEP, ADR-0006)
     func makeLivePlayer() -> WHEPPlayer {
         WHEPPlayer()
+    }
+
+    func makeBroadcastController(session: SessionController) -> BroadcastController {
+        BroadcastController(broadcasting: broadcasting, broadcasts: broadcasts, publisher: publisher, session: session)
     }
 
     /// 빌드 설정의 서버(Debug는 로컬, Release는 운영, Config/Info.plist)에 붙는다.
@@ -40,6 +49,7 @@ final class AppDependencies {
             videos: RemoteVideoRepository(client: client),
             comments: RemoteCommentRepository(client: client),
             auth: RemoteAuthRepository(client: client),
+            broadcasting: RemoteBroadcastingRepository(client: client),
             links: WebLinks(
                 terms: web.appending(path: "terms"),
                 privacy: web.appending(path: "privacy"),

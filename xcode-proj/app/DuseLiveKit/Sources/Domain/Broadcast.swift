@@ -33,6 +33,8 @@ public struct Broadcast: Identifiable, Equatable, Sendable {
     public let playbackURL: URL?
     /// 방송 중일 때만 있다. WebRTC(WHEP) 시청 주소 (ADR-0006)
     public let webRTCURL: URL?
+    /// Owner에게만, 유튜브 동시 송출을 켠 방송일 때만 있다 (ADR-0007)
+    public let simulcastStatus: SimulcastStatus?
 
     public init(
         id: String,
@@ -43,7 +45,8 @@ public struct Broadcast: Identifiable, Equatable, Sendable {
         startedAt: Date? = nil,
         endedAt: Date? = nil,
         playbackURL: URL? = nil,
-        webRTCURL: URL? = nil
+        webRTCURL: URL? = nil,
+        simulcastStatus: SimulcastStatus? = nil
     ) {
         self.id = id
         self.title = title
@@ -54,6 +57,7 @@ public struct Broadcast: Identifiable, Equatable, Sendable {
         self.endedAt = endedAt
         self.playbackURL = playbackURL
         self.webRTCURL = webRTCURL
+        self.simulcastStatus = simulcastStatus
     }
 
     public var isLive: Bool { status == .live }

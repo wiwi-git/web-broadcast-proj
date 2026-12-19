@@ -246,7 +246,7 @@ public final class VideoCommentsController {
 
     // MARK: 쓰기
 
-    public var writePermission: CommentPermission { session.commentPermission }
+    public var writePermission: WritePermission { session.writePermission }
 
     public func isMine(_ comment: Comment) -> Bool {
         session.member?.id == comment.author.id

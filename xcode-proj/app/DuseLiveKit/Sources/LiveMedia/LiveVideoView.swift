@@ -39,3 +39,38 @@ public struct LiveVideoView: UIViewRepresentable {
     }
 }
 #endif
+
+#if canImport(UIKit)
+/// 송출 전·중의 카메라 미리보기. 앞 카메라는 거울처럼 보여 준다 (보내는 영상은 뒤집지 않는다)
+public struct LocalPreviewView: UIViewRepresentable {
+    let publisher: WHIPPublisher
+
+    public init(publisher: WHIPPublisher) {
+        self.publisher = publisher
+    }
+
+    public func makeUIView(context: Context) -> RTCMTLVideoView {
+        let view = RTCMTLVideoView()
+        view.videoContentMode = .scaleAspectFill
+        view.backgroundColor = .black
+        view.clipsToBounds = true
+        return view
+    }
+
+    public func updateUIView(_ view: RTCMTLVideoView, context: Context) {
+        view.transform = publisher.position == .front ? CGAffineTransform(scaleX: -1, y: 1) : .identity
+        let track = publisher.videoTrack
+        guard context.coordinator.track !== track else { return }
+        context.coordinator.track?.remove(view)
+        track?.add(view)
+        context.coordinator.track = track
+    }
+
+    public static func dismantleUIView(_ view: RTCMTLVideoView, coordinator: LiveVideoView.Coordinator) {
+        coordinator.track?.remove(view)
+        coordinator.track = nil
+    }
+
+    public func makeCoordinator() -> LiveVideoView.Coordinator { LiveVideoView.Coordinator() }
+}
+#endif

@@ -24,12 +24,6 @@ public final class WHEPPlayer: NSObject, LivePlayer {
     static let iceGatheringTimeout: Duration = .seconds(3)
     static let retryDelay: Duration = .seconds(2)
 
-    /// libwebrtc의 공장은 앱에 하나만 둔다
-    private static let factory: RTCPeerConnectionFactory = {
-        RTCInitializeSSL()
-        return RTCPeerConnectionFactory(
-            encoderFactory: RTCDefaultVideoEncoderFactory(), decoderFactory: RTCDefaultVideoDecoderFactory())
-    }()
 
     public init(session: URLSession = .shared) {
         self.session = session
@@ -63,7 +57,7 @@ public final class WHEPPlayer: NSObject, LivePlayer {
         // 송출(whip.ts)처럼 STUN/TURN 없이 미디어 서버가 SDP에 적어 준 주소로 바로 붙는다
         configuration.iceServers = []
         let constraints = RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)
-        guard let connection = Self.factory.peerConnection(with: configuration, constraints: constraints, delegate: self)
+        guard let connection = MediaFactory.shared.peerConnection(with: configuration, constraints: constraints, delegate: self)
         else { return retry() }
         self.connection = connection
 
@@ -125,7 +119,7 @@ public final class WHEPPlayer: NSObject, LivePlayer {
     }
 
     /// 후보 주소가 SDP에 다 담길 때까지 기다린다. 오래 걸리면 모인 것만 보낸다
-    private static func waitForIceGathering(_ connection: RTCPeerConnection) async {
+    static func waitForIceGathering(_ connection: RTCPeerConnection) async {
         let deadline = ContinuousClock.now + iceGatheringTimeout
         while connection.iceGatheringState != .complete, ContinuousClock.now < deadline, !Task.isCancelled {
             try? await Task.sleep(for: .milliseconds(50))

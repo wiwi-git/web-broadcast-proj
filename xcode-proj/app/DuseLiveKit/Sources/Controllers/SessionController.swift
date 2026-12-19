@@ -46,8 +46,8 @@ public final class SessionController {
         state = .signedOut
     }
 
-    /// 댓글을 쓸 수 있는가. 쓰려면 로그인하고 이메일을 인증해야 한다
-    public var commentPermission: CommentPermission {
+    /// 댓글 쓰기·방송하기·업로드를 할 수 있는가. 로그인하고 이메일을 인증해야 한다
+    public var writePermission: WritePermission {
         guard let member else { return .signedOut }
         return member.isEmailVerified ? .allowed : .needsVerification
     }
@@ -68,7 +68,7 @@ public final class SessionController {
     }
 }
 
-public enum CommentPermission: Equatable, Sendable {
+public enum WritePermission: Equatable, Sendable {
     case signedOut
     case needsVerification
     case allowed

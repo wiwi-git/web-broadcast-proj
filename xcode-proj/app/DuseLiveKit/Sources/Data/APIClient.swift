@@ -40,6 +40,21 @@ public struct APIClient: Sendable {
     /// 요청을 보내고 성공한 응답의 본문을 돌려준다. 실패는 RepositoryError로 바꾼다
     @discardableResult
     func send(_ method: HTTPMethod, _ path: String, body: Foundation.Data? = nil) async throws(RepositoryError) -> Foundation.Data {
+        let (data, response) = try await exchange(method, path, body: body)
+        return try Self.check(data, response)
+    }
+
+    /// JSON 본문을 보내고, 실패 응답도 그대로 돌려준다. ProblemDetail의 detail 밖의 값(방송 충돌의 activeBroadcastId 등)을 읽을 때 쓴다
+    func exchange(_ method: HTTPMethod, _ path: String, json body: some Encodable)
+        async throws(RepositoryError) -> (Foundation.Data, HTTPURLResponse)
+    {
+        try await exchange(method, path, body: Self.encode(body))
+    }
+
+    /// 요청을 보내고 응답을 그대로 돌려준다. 닿지 못한 것만 오류다. CSRF 토큰 받기와 403 뒤 한 번 다시 보내기를 한다
+    private func exchange(_ method: HTTPMethod, _ path: String, body: Foundation.Data?)
+        async throws(RepositoryError) -> (Foundation.Data, HTTPURLResponse)
+    {
         guard let url = config.resolve(path) else { throw .invalidResponse }
         let changesState = method != .get
 
@@ -52,10 +67,9 @@ public struct APIClient: Sendable {
         // 서비스가 권한 때문에 거절한 403이면 다시 보내도 같은 403이 오고, 그 답을 그대로 돌려준다
         if changesState, response.statusCode == 403 {
             try await refreshXSRFToken()
-            let (retryData, retryResponse) = try await perform(method, url, body: body, changesState: true)
-            return try Self.check(retryData, retryResponse)
+            return try await perform(method, url, body: body, changesState: true)
         }
-        return try Self.check(data, response)
+        return (data, response)
     }
 
     /// 이미 완성된 주소(미디어 파일 등)를 GET으로 받는다

@@ -178,7 +178,7 @@ public final class LiveCommentsController {
         self.session = session
     }
 
-    public var writePermission: CommentPermission { session.commentPermission }
+    public var writePermission: WritePermission { session.writePermission }
 
     public func load() async {
         do {
