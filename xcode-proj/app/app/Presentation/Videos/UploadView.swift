@@ -50,7 +50,7 @@ struct UploadView: View {
         case .signedOut:
             ContentUnavailableView(
                 "로그인이 필요합니다", systemImage: "person.crop.circle",
-                description: Text("동영상을 올리려면 로그인해 주세요. (아래 로그인 탭)"))
+                description: Text("동영상을 올리려면 로그인해 주세요. (로그인 탭)"))
         case .needsVerification:
             ContentUnavailableView(
                 "이메일 인증이 필요합니다", systemImage: "envelope.badge",

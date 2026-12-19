@@ -23,7 +23,7 @@ struct VideoCommentsView: View {
     private var writeBox: some View {
         switch controller.writePermission {
         case .signedOut:
-            Text("로그인하고 댓글을 남겨 보세요. (아래 로그인 탭)")
+            Text("로그인하고 댓글을 남겨 보세요. (로그인 탭)")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         case .needsVerification:

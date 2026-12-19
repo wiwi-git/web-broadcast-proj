@@ -281,7 +281,7 @@ struct LiveCommentsView: View {
     private var writeBox: some View {
         switch controller.writePermission {
         case .signedOut:
-            Text("로그인하고 댓글을 남겨 보세요. (아래 로그인 탭)").font(.subheadline).foregroundStyle(.secondary)
+            Text("로그인하고 댓글을 남겨 보세요. (로그인 탭)").font(.subheadline).foregroundStyle(.secondary)
         case .needsVerification:
             Text("이메일 인증을 마치면 댓글을 쓸 수 있어요. (내 정보 탭)").font(.subheadline).foregroundStyle(.secondary)
         case .allowed:
