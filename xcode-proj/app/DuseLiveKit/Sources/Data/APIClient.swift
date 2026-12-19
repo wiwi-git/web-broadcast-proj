@@ -2,46 +2,112 @@ import Domain
 import Foundation
 
 /// 서버 API(`/api`)에 요청을 보내고 JSON을 읽는다.
-/// 세션 쿠키 유지와 XSRF 헤더는 이슈 02에서 넣는다 (ADR-0003). 지금은 읽기 요청만 한다.
+///
+/// 로그인은 세션 쿠키로 유지한다 (ADR-0003). 쿠키는 CookieJar가 들고 요청마다 붙인다.
+/// 상태를 바꾸는 요청(GET이 아닌 것)에는 서버가 `XSRF-TOKEN` 쿠키로 준 CSRF 토큰을 `X-XSRF-TOKEN` 헤더로 돌려보낸다.
+/// 서버는 그 쿠키를 `GET /api/auth/me`에서만 내려 주므로(AuthController.me), 토큰이 없으면 먼저 그 요청을 보낸다.
 public struct APIClient: Sendable {
-    /// 서버 주소. 예: https://live.duse.dev
-    public let baseURL: URL
-    private let session: URLSession
+    public let config: ServerConfig
+    public let cookies: CookieJar
+    private let transport: any HTTPTransport
 
-    public init(baseURL: URL, session: URLSession = .shared) {
-        self.baseURL = baseURL
-        self.session = session
+    public init(config: ServerConfig, cookies: CookieJar, transport: any HTTPTransport = URLSessionTransport()) {
+        self.config = config
+        self.cookies = cookies
+        self.transport = transport
     }
 
-    /// `/api/...` 경로에 GET을 보내고 본문을 T로 읽는다
+    // MARK: - 요청
+
+    /// GET을 보내고 본문을 T로 읽는다
     func get<T: Decodable>(_ path: String, as type: T.Type = T.self) async throws(RepositoryError) -> T {
-        var request = URLRequest(url: resolve(path)!)
+        try Self.decode(T.self, from: try await send(.get, path))
+    }
+
+    /// JSON 본문을 보내고 응답 본문을 T로 읽는다
+    func send<T: Decodable>(_ method: HTTPMethod, _ path: String, json body: some Encodable, as type: T.Type = T.self)
+        async throws(RepositoryError) -> T
+    {
+        try Self.decode(T.self, from: try await send(method, path, body: Self.encode(body)))
+    }
+
+    /// 응답 본문을 쓰지 않는 요청 (로그아웃, 삭제, 204를 돌려주는 요청)
+    func send(_ method: HTTPMethod, _ path: String, json body: (some Encodable)?) async throws(RepositoryError) {
+        let data: Foundation.Data? = if let body { Self.encode(body) } else { nil }
+        _ = try await send(method, path, body: data)
+    }
+
+    /// 요청을 보내고 성공한 응답의 본문을 돌려준다. 실패는 RepositoryError로 바꾼다
+    @discardableResult
+    func send(_ method: HTTPMethod, _ path: String, body: Foundation.Data? = nil) async throws(RepositoryError) -> Foundation.Data {
+        guard let url = config.resolve(path) else { throw .invalidResponse }
+        let changesState = method != .get
+
+        if changesState, xsrfToken(for: url) == nil {
+            try await refreshXSRFToken()
+        }
+        let (data, response) = try await perform(method, url, body: body, changesState: changesState)
+
+        // 토큰이 맞지 않으면(다른 기기에서 로그인해 세션이 바뀌는 등) 403이 온다. 토큰을 새로 받아 한 번만 다시 보낸다.
+        // 서비스가 권한 때문에 거절한 403이면 다시 보내도 같은 403이 오고, 그 답을 그대로 돌려준다
+        if changesState, response.statusCode == 403 {
+            try await refreshXSRFToken()
+            let (retryData, retryResponse) = try await perform(method, url, body: body, changesState: true)
+            return try Self.check(retryData, retryResponse)
+        }
+        return try Self.check(data, response)
+    }
+
+    private func perform(_ method: HTTPMethod, _ url: URL, body: Foundation.Data?, changesState: Bool)
+        async throws(RepositoryError) -> (Foundation.Data, HTTPURLResponse)
+    {
+        var request = URLRequest(url: url)
+        request.httpMethod = method.rawValue
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        // 조회가 응답 없이 멈춰 있지 않게 한다. 넘으면 unreachable이 되어 다시 시도 버튼이 나온다
+        request.timeoutInterval = changesState ? 60 : 20
+        for (name, value) in cookies.requestHeaders(for: url) {
+            request.setValue(value, forHTTPHeaderField: name)
+        }
+        if changesState, let token = xsrfToken(for: url) {
+            request.setValue(token, forHTTPHeaderField: "X-XSRF-TOKEN")
+        }
+        if let body {
+            request.httpBody = body
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
 
         let data: Foundation.Data
-        let response: URLResponse
+        let response: HTTPURLResponse
         do {
-            (data, response) = try await session.data(for: request)
+            (data, response) = try await transport.send(request)
         } catch {
             throw .unreachable
         }
-        guard let http = response as? HTTPURLResponse else { throw .invalidResponse }
-        guard (200..<300).contains(http.statusCode) else {
-            throw Self.error(status: http.statusCode, body: data)
-        }
-        do {
-            return try JSONDecoder.api.decode(T.self, from: data)
-        } catch {
-            throw .invalidResponse
-        }
+        // 응답이 쿠키를 바꿨을 수 있다 (로그인, 로그아웃, 새 XSRF-TOKEN)
+        cookies.store(from: response, url: url)
+        return (data, response)
     }
 
-    /// 서버가 주는 상대 주소(`/hls/...`, `/whip/...`, `/media/...`)를 서버 주소에 붙인다. 절대 주소는 그대로 둔다
-    public func resolve(_ path: String) -> URL? {
-        if path.hasPrefix("/") {
-            return URL(string: path, relativeTo: baseURL)?.absoluteURL
+    /// 서버가 XSRF-TOKEN 쿠키를 내려 주게 한다. 로그인 상태도 함께 오지만 여기서는 쓰지 않는다
+    private func refreshXSRFToken() async throws(RepositoryError) {
+        guard let url = config.resolve("/api/auth/me") else { throw .invalidResponse }
+        let (data, response) = try await perform(.get, url, body: nil, changesState: false)
+        _ = try Self.check(data, response)
+    }
+
+    private func xsrfToken(for url: URL) -> String? {
+        // 쿠키 값은 URL 인코딩되어 있을 수 있다 (Spring은 UUID라 대개 그대로다)
+        cookies.value(named: "XSRF-TOKEN", for: url).map { $0.removingPercentEncoding ?? $0 }
+    }
+
+    // MARK: - 응답
+
+    static func check(_ data: Foundation.Data, _ response: HTTPURLResponse) throws(RepositoryError) -> Foundation.Data {
+        guard (200..<300).contains(response.statusCode) else {
+            throw error(status: response.statusCode, body: data)
         }
-        return URL(string: path)
+        return data
     }
 
     /// 서버 오류 본문은 ProblemDetail이다. 사용자에게 보일 문구는 detail에 있다
@@ -50,6 +116,53 @@ public struct APIClient: Sendable {
         let detail = (try? JSONDecoder().decode(ProblemDetail.self, from: body))?.detail
         let message = detail?.trimmingCharacters(in: .whitespacesAndNewlines)
         return .server(status: status, message: message?.isEmpty == false ? message : nil)
+    }
+
+    private static func decode<T: Decodable>(_ type: T.Type, from data: Foundation.Data) throws(RepositoryError) -> T {
+        do {
+            return try JSONDecoder.api.decode(T.self, from: data)
+        } catch {
+            throw .invalidResponse
+        }
+    }
+
+    private static func encode(_ body: some Encodable) -> Foundation.Data {
+        // 앱이 만든 값이라 실패하지 않는다
+        (try? JSONEncoder().encode(body)) ?? Foundation.Data()
+    }
+}
+
+public enum HTTPMethod: String, Sendable {
+    case get = "GET"
+    case post = "POST"
+    case put = "PUT"
+    case patch = "PATCH"
+    case delete = "DELETE"
+}
+
+/// 요청을 실제로 보내는 곳. 테스트는 가짜를 넣는다
+public protocol HTTPTransport: Sendable {
+    func send(_ request: URLRequest) async throws -> (Foundation.Data, HTTPURLResponse)
+}
+
+/// URLSession으로 보낸다. 쿠키는 CookieJar가 다루므로 URLSession은 쿠키를 저장하지도 붙이지도 않는다
+public struct URLSessionTransport: HTTPTransport {
+    private let session: URLSession
+
+    public init() {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpCookieStorage = nil
+        configuration.httpShouldSetCookies = false
+        configuration.httpCookieAcceptPolicy = .never
+        // 서버가 꺼져 있거나 닿지 않을 때 끝없이 기다리지 않는다
+        configuration.timeoutIntervalForRequest = 20
+        session = URLSession(configuration: configuration)
+    }
+
+    public func send(_ request: URLRequest) async throws -> (Foundation.Data, HTTPURLResponse) {
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+        return (data, http)
     }
 }
 

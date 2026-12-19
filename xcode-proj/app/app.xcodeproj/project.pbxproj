@@ -269,7 +269,12 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = Q77G9L4656;
+				DUSE_API_ORIGIN = "http://localhost:8180";
+				DUSE_HLS_ORIGIN = "http://localhost:8888";
+				DUSE_WEB_ORIGIN = "http://localhost:5173";
+				DUSE_WHIP_ORIGIN = "http://localhost:8889";
 				ENABLE_PREVIEWS = YES;
+				INFOPLIST_FILE = Config/Info.plist;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Duse Live";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -305,7 +310,12 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = Q77G9L4656;
+				DUSE_API_ORIGIN = "https://live.duse.dev";
+				DUSE_HLS_ORIGIN = "https://live.duse.dev/hls";
+				DUSE_WEB_ORIGIN = "https://live.duse.dev";
+				DUSE_WHIP_ORIGIN = "https://live.duse.dev/whip";
 				ENABLE_PREVIEWS = YES;
+				INFOPLIST_FILE = Config/Info.plist;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Duse Live";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;

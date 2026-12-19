@@ -11,9 +11,12 @@ final class AppDependencies {
         self.broadcasts = broadcasts
     }
 
-    /// 운영 서버. 로컬 서버와 빌드 설정별 주소는 이슈 02에서 정한다
+    /// 빌드 설정의 서버(Debug는 로컬, Release는 운영, Config/Info.plist)에 붙는다.
+    /// 로그인 쿠키는 키체인에 서버별로 둔다. 로컬 서버와 운영 서버의 로그인이 섞이지 않게 한다
     static let live: AppDependencies = {
-        let client = APIClient(baseURL: URL(string: "https://live.duse.dev")!)
+        let config = ServerConfig(infoDictionary: Bundle.main.infoDictionary)
+        let cookies = CookieJar(vault: KeychainCookieVault(account: config.apiOrigin.absoluteString))
+        let client = APIClient(config: config, cookies: cookies)
         return AppDependencies(broadcasts: RemoteBroadcastRepository(client: client))
     }()
 }

@@ -4,7 +4,7 @@ import Foundation
 import Testing
 
 @Suite struct BroadcastDecodingTests {
-    private let client = APIClient(baseURL: URL(string: "https://live.duse.dev")!)
+    private let client = APIClient(config: .production, cookies: CookieJar(vault: InMemoryCookieVault()))
 
     @Test func decodesTheBroadcastListAndResolvesMediaPaths() throws {
         let json = """

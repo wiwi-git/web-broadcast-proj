@@ -8,9 +8,10 @@ Status: ready-for-agent
   로그: `Application failed to launch: UIScene life cycle is required for apps built with this SDK`.
   dioxus-desktop 0.7.x가 scene을 모르는 tao 0.34를 쓰기 때문이다. Dioxus 0.7.12(2026-12-10, 최신 안정판)도 같다.
   고치는 PR(DioxusLabs/dioxus#5893)은 아직 머지되지 않았다.
-- 임시로 고칠 수는 있다. 브랜치 `ios-sdk-27`에서 dioxus-desktop 사본이 iOS에서만 tao 0.37을 쓰게 하고 scene 매니페스트를 넣었다.
+- 임시로 고칠 수는 있다. 2026-12-19에 시험한 브랜치 `ios-sdk-27`에서 dioxus-desktop 사본이 iOS에서만 tao 0.37을 쓰게 하고 scene 매니페스트를 넣었다.
   그러자 iPhone Duo 시뮬레이터(iOS 27.3)에서 접힘·반쯤 열림·펼침 모두 화면을 꽉 채워 동작했다.
   다만 프레임워크가 iOS를 따라오기를 계속 기다려야 하는 문제는 남는다.
+  사용자는 이 임시 수정을 쓰지 않기로 했다(2026-12-19). 네이티브 앱이 다음 iOS 업데이트다. 브랜치와 워크트리는 지웠다.
 - 그래서 iOS 앱은 SwiftUI로 다시 만든다. 데스크톱·Android·웹은 지금처럼 `app/`(Dioxus)와 `web/`(React)를 쓴다.
 
 ## 목표
@@ -73,7 +74,6 @@ SwiftUI에서 MVC를 이렇게 나눈다.
 ## 열린 질문
 
 - WebRTC(WHEP 시청, WHIP 송출)를 어떤 라이브러리로 할 것인가. 후보는 Google WebRTC 빌드(stasel/WebRTC SPM)와 LiveKit의 WebRTC 빌드다. 05·06 전에 정한다
-- 네이티브 앱이 나오기 전 iOS 업데이트가 필요하면 `ios-sdk-27`의 임시 수정을 쓸 것인가
 
 ## 확인 기록
 

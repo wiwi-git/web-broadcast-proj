@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  빌드 설정에서 만든 Info.plist(GENERATE_INFOPLIST_FILE)에 이 키들을 더한다.
+  서버 주소는 빌드 설정 DUSE_*_ORIGIN에서 온다: Debug는 로컬 서버, Release는 운영 서버 (DuseLiveKit의 ServerConfig).
+  이 파일은 app 폴더(Xcode가 자동으로 앱에 넣는 폴더) 밖에 두어야 리소스로 한 번 더 복사되지 않는다.
+-->
+<plist version="1.0">
+<dict>
+	<key>DuseAPIOrigin</key>
+	<string>$(DUSE_API_ORIGIN)</string>
+	<key>DuseHLSOrigin</key>
+	<string>$(DUSE_HLS_ORIGIN)</string>
+	<key>DuseWHIPOrigin</key>
+	<string>$(DUSE_WHIP_ORIGIN)</string>
+	<key>DuseWebOrigin</key>
+	<string>$(DUSE_WEB_ORIGIN)</string>
+	<!-- 로컬 개발 서버(http://localhost)에 닿게 한다. 운영 서버는 HTTPS만 쓴다 -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+</dict>
+</plist>

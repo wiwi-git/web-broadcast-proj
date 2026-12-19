@@ -48,8 +48,8 @@ struct BroadcastDTO: Decodable {
             createdAt: createdAt,
             startedAt: startedAt,
             endedAt: endedAt,
-            playbackURL: playbackUrl.flatMap(client.resolve),
-            webRTCURL: webrtcUrl.flatMap(client.resolve)
+            playbackURL: playbackUrl.flatMap(client.config.resolve),
+            webRTCURL: webrtcUrl.flatMap(client.config.resolve)
         )
     }
 
