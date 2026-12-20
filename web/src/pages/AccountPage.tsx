@@ -94,6 +94,7 @@ export default function AccountPage() {
               <li>올린 동영상과 영상 파일, 내 방송 기록</li>
               <li>내가 쓴 댓글, 그리고 내 동영상·방송에 다른 사람이 단 댓글</li>
               <li>보내거나 받은 후원 기록 (상대방의 후원 내역에서도 사라집니다)</li>
+              <li>팔로우한 채널과 나를 팔로우한 기록, 차단한 회원 목록</li>
               <li>내가 한 신고, 등록한 유튜브 키</li>
               <li>모든 기기의 로그인</li>
             </ul>
@@ -214,7 +215,7 @@ function ChangePasswordForm() {
             value={next}
             onChange={(e) => setNext(e.target.value)}
           />
-          <span className={lengthError ? 'hint error' : 'hint'}>{lengthError ?? `${PASSWORD_MIN_LENGTH}자 이상`}</span>
+          <span className={lengthError ? 'hint error' : 'hint'}>{lengthError ?? `${PASSWORD_MIN_LENGTH}~${PASSWORD_MAX_LENGTH}자`}</span>
         </label>
         <label className="field">
           <span className="label">새 비밀번호 확인</span>

@@ -89,7 +89,7 @@ export default function SignUpPage() {
           onChange={(e) => setPassword(e.target.value)}
         />
         <span className={passwordError ? 'hint error' : 'hint'}>
-          {passwordError ?? `${PASSWORD_MIN_LENGTH}자 이상`}
+          {passwordError ?? `${PASSWORD_MIN_LENGTH}~${PASSWORD_MAX_LENGTH}자`}
         </span>
       </label>
       <label className="field">

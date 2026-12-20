@@ -114,7 +114,7 @@ export function ResetPasswordPage() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-        <span className={lengthError ? 'hint error' : 'hint'}>{lengthError ?? `${PASSWORD_MIN_LENGTH}자 이상`}</span>
+        <span className={lengthError ? 'hint error' : 'hint'}>{lengthError ?? `${PASSWORD_MIN_LENGTH}~${PASSWORD_MAX_LENGTH}자`}</span>
       </label>
       <label className="field">
         <span className="label">새 비밀번호 확인</span>
