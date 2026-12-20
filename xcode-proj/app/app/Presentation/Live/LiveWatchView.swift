@@ -50,6 +50,8 @@ struct LiveWatchView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        // 목록을 아래로 끌면 키보드가 따라 내려간다
+        .scrollDismissesKeyboard(.interactively)
         .toolbar {
             if let live = controller.live, !live.blocked {
                 ToolbarItem(placement: .primaryAction) {
@@ -306,7 +308,7 @@ private struct RenameSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("제목", text: $controller.draftTitle)
+                    AppTextField("제목", text: $controller.draftTitle)
                 } footer: {
                     if let error = controller.titleError ?? controller.ownerError {
                         Text(error).foregroundStyle(.red)
@@ -381,11 +383,16 @@ struct LiveCommentsView: View {
         case .allowed:
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    TextField("댓글을 남겨 보세요", text: $controller.draft)
+                    AppTextField("댓글을 남겨 보세요", text: $controller.draft)
                         .textFieldStyle(.roundedBorder)
                         .submitLabel(.send)
                         .onSubmit { Task { await controller.post() } }
-                    Button("등록") { Task { await controller.post() } }
+                    Button("등록") {
+                        Task {
+                            await controller.post()
+                            if controller.postError == nil { dismissKeyboard() }
+                        }
+                    }
                         .buttonStyle(.borderedProminent)
                         .disabled(!controller.canPost)
                 }

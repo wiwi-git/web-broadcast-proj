@@ -84,6 +84,8 @@ public struct VideoQuality: Hashable, Sendable, Comparable {
 public protocol VideoRepository: Sendable {
     func fetchPage(_ page: Int) async throws(RepositoryError) -> VideoPage
     func fetchVideo(id: String) async throws(RepositoryError) -> Video
+    /// 로그인한 회원의 동영상. 변환 중·실패한 것까지 최신순 (GET /api/videos/mine)
+    func fetchMine(page: Int) async throws(RepositoryError) -> VideoPage
     /// 올린 사람만 할 수 있다 (아니면 403)
     func edit(id: String, title: String, description: String) async throws(RepositoryError) -> Video
     func delete(id: String) async throws(RepositoryError)

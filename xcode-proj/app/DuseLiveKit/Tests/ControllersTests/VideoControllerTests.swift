@@ -25,6 +25,13 @@ private final class FakeVideos: VideoRepository, @unchecked Sendable {
         calls.append("page \(page)")
         return VideoPage(items: [], page: page, totalPages: 3)
     }
+    /// 차례로 줄 내 동영상 목록. 마지막 것은 계속 준다
+    var mine: [Result<[Video], RepositoryError>] = [.success([])]
+    func fetchMine(page: Int) async throws(RepositoryError) -> VideoPage {
+        calls.append("mine")
+        let items = try (mine.count > 1 ? mine.removeFirst() : mine[0]).get()
+        return VideoPage(items: items, page: 0, totalPages: 1)
+    }
     func fetchVideo(id: String) async throws(RepositoryError) -> Video {
         calls.append("video")
         return try (videos.count > 1 ? videos.removeFirst() : videos[0]).get()
@@ -68,6 +75,46 @@ private func session(_ member: Member?) -> SessionController {
 
         #expect(videos.calls == ["page 1", "page 1"])
         #expect(list.page == 1)
+    }
+}
+
+@MainActor
+@Suite struct MyVideosControllerTests {
+    @Test func keepsReadingWhileAVideoIsBeingConvertedAndStopsWhenDone() async {
+        let repository = FakeVideos()
+        repository.mine = [.success([video(.processing)]), .success([video(.processing)]), .success([video(.published)])]
+        let controller = MyVideosController(repository: repository)
+
+        await controller.watch(every: .milliseconds(1))
+
+        #expect(repository.calls.filter { $0 == "mine" }.count == 3)
+        #expect(controller.videos.map(\.status) == [.published])
+    }
+
+    @Test func showsFailedVideosWithoutPolling() async {
+        let repository = FakeVideos()
+        repository.mine = [.success([video(.failed)])]
+        let controller = MyVideosController(repository: repository)
+
+        await controller.watch(every: .milliseconds(1))
+
+        #expect(repository.calls == ["mine"])
+        #expect(controller.videos.first?.status == .failed)
+    }
+
+    @Test func keepsTheListWhenARefreshFails() async {
+        let repository = FakeVideos()
+        repository.mine = [.success([video(.processing)]), .failure(.unreachable)]
+        let controller = MyVideosController(repository: repository)
+        await controller.load()
+        await controller.load()
+        #expect(controller.videos.count == 1)
+
+        let empty = FakeVideos()
+        empty.mine = [.failure(.unreachable)]
+        let failing = MyVideosController(repository: empty)
+        await failing.load()
+        if case .failed = failing.phase {} else { Issue.record("실패를 보여야 한다") }
     }
 }
 

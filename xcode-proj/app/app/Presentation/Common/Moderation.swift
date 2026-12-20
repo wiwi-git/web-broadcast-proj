@@ -150,7 +150,7 @@ struct ReportSheet: View {
                         .labelsHidden()
                     }
                     Section {
-                        TextField("자세한 내용 (선택)", text: $controller.detail, axis: .vertical)
+                        AppTextField("자세한 내용 (선택)", text: $controller.detail, axis: .vertical)
                             .lineLimit(2...5)
                     } footer: {
                         Text(controller.detailError ?? controller.error ?? "\(controller.detail.count) / \(ReportRules.detailMaxLength)")

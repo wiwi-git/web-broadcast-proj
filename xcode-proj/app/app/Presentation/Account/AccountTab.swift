@@ -26,6 +26,9 @@ struct AccountTab: View {
             .navigationDestination(for: FollowedChannelsRoute.self) { _ in
                 FollowedChannelsView(channels: dependencies.channels, session: session)
             }
+            .navigationDestination(for: MyVideosRoute.self) { _ in
+                MyVideosView(videos: dependencies.videos)
+            }
             .navigationDestination(for: SignUpRoute.self) { _ in
                 SignUpView(session: session, links: dependencies.links)
             }
@@ -43,6 +46,9 @@ struct BlockedUsersRoute: Hashable {}
 
 /// 내 정보 → 팔로우한 채널
 struct FollowedChannelsRoute: Hashable {}
+
+/// 내 정보 → 내 동영상 (변환 중 포함)
+struct MyVideosRoute: Hashable {}
 
 /// 로그인 → 회원가입
 struct SignUpRoute: Hashable {}

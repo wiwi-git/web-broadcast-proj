@@ -59,6 +59,7 @@ struct AccountView: View {
                 }
                 LabeledContent("닉네임", value: member.nickname)
                 NavigationLink("내 채널", value: ChannelRoute(nickname: member.nickname))
+                NavigationLink("내 동영상", value: MyVideosRoute())
                 NavigationLink("팔로우한 채널", value: FollowedChannelsRoute())
                 NavigationLink("차단한 회원", value: BlockedUsersRoute())
             }
@@ -120,17 +121,17 @@ private struct PasswordScreen: View {
     var body: some View {
         Form {
             Section {
-                SecureField("지금 비밀번호", text: $controller.currentPassword)
+                AppSecureField("지금 비밀번호", text: $controller.currentPassword)
                     .textContentType(.password)
                     .focused($focus, equals: .current)
                     .submitLabel(.next)
                     .onSubmit { focus = .new }
-                SecureField("새 비밀번호", text: $controller.newPassword)
+                AppSecureField("새 비밀번호", text: $controller.newPassword)
                     .textContentType(.newPassword)
                     .focused($focus, equals: .new)
                     .submitLabel(.next)
                     .onSubmit { focus = .confirmation }
-                SecureField("새 비밀번호 확인", text: $controller.newPasswordConfirmation)
+                AppSecureField("새 비밀번호 확인", text: $controller.newPasswordConfirmation)
                     .textContentType(.newPassword)
                     .focused($focus, equals: .confirmation)
                     .submitLabel(.done)
@@ -189,7 +190,7 @@ private struct WithdrawScreen: View {
                         .foregroundStyle(.secondary)
                     }
                     Link("개인정보처리방침 보기", destination: links.privacy)
-                    SecureField("비밀번호 확인", text: $controller.withdrawPassword)
+                    AppSecureField("비밀번호 확인", text: $controller.withdrawPassword)
                         .textContentType(.password)
                         .focused($passwordFocused)
                         .submitLabel(.done)

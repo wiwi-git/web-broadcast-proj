@@ -14,7 +14,7 @@ struct SignUpView: View {
     var body: some View {
         Form {
             Section {
-                TextField("이메일", text: $controller.email)
+                AppTextField("이메일", text: $controller.email)
                     .textContentType(.username)
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
@@ -25,16 +25,16 @@ struct SignUpView: View {
             }
 
             Section {
-                SecureField("비밀번호", text: $controller.password)
+                AppSecureField("비밀번호", text: $controller.password)
                     .textContentType(.newPassword)
-                SecureField("비밀번호 확인", text: $controller.passwordConfirmation)
+                AppSecureField("비밀번호 확인", text: $controller.passwordConfirmation)
                     .textContentType(.newPassword)
             } footer: {
                 FieldHint(error: controller.passwordError ?? controller.confirmationError, hint: "8~64자")
             }
 
             Section {
-                TextField("닉네임", text: $controller.nickname)
+                AppTextField("닉네임", text: $controller.nickname)
                     .textContentType(.nickname)
                     .textInputAutocapitalization(.never)
             } footer: {

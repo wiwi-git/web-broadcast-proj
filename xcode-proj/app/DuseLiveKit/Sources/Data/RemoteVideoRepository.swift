@@ -14,6 +14,11 @@ public struct RemoteVideoRepository: VideoRepository {
         return VideoPage(items: dto.items.map { $0.toEntity(client) }, page: dto.page, totalPages: dto.totalPages)
     }
 
+    public func fetchMine(page: Int) async throws(RepositoryError) -> VideoPage {
+        let dto = try await client.get("/api/videos/mine?page=\(page)", as: VideoPageDTO.self)
+        return VideoPage(items: dto.items.map { $0.toEntity(client) }, page: dto.page, totalPages: dto.totalPages)
+    }
+
     public func fetchVideo(id: String) async throws(RepositoryError) -> Video {
         try await client.get("/api/videos/\(id.pathEncoded)", as: VideoDTO.self).toEntity(client)
     }

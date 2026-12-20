@@ -151,7 +151,7 @@ private struct BroadcastView: View {
     private var startForm: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                TextField("방송 제목", text: $controller.title)
+                AppTextField("방송 제목", text: $controller.title)
                     .textFieldStyle(.roundedBorder)
                     .submitLabel(.go)
                     .onSubmit { Task { await controller.start() } }
@@ -228,7 +228,7 @@ private struct SimulcastSection: View {
                 .controlSize(.small)
             } else {
                 Text("유튜브에도 송출").font(.subheadline.weight(.semibold))
-                SecureField("유튜브 스트림 키", text: $controller.youtubeKeyDraft)
+                AppSecureField("유튜브 스트림 키", text: $controller.youtubeKeyDraft)
                     .textFieldStyle(.roundedBorder)
                 Text("유튜브 스튜디오 → 만들기 → 라이브 스트리밍 시작 → 스트림 설정의 \"스트림 키\"를 복사해 붙여넣으세요.")
                     .font(.footnote).foregroundStyle(.secondary)

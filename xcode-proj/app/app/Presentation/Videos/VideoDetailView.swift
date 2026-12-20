@@ -36,6 +36,8 @@ struct VideoDetailView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        // 목록을 아래로 끌면 키보드가 따라 내려간다
+        .scrollDismissesKeyboard(.interactively)
         .toolbar {
             if let video = controller.video {
                 ToolbarItem(placement: .primaryAction) {
@@ -198,14 +200,14 @@ private struct VideoEditSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("제목", text: $controller.draftTitle)
+                    AppTextField("제목", text: $controller.draftTitle)
                 } header: {
                     Text("제목")
                 } footer: {
                     if let error = controller.titleError { Text(error).foregroundStyle(.red) }
                 }
                 Section {
-                    TextField("설명", text: $controller.draftDescription, axis: .vertical)
+                    AppTextField("설명", text: $controller.draftDescription, axis: .vertical)
                         .lineLimit(4...12)
                 } header: {
                     Text("설명")

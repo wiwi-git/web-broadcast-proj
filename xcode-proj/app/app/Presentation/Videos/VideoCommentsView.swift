@@ -33,10 +33,16 @@ struct VideoCommentsView: View {
         case .allowed:
             VStack(alignment: .trailing, spacing: 6) {
                 HStack(alignment: .bottom) {
-                    TextField("댓글을 남겨 보세요", text: $controller.draft, axis: .vertical)
+                    AppTextField("댓글을 남겨 보세요", text: $controller.draft, axis: .vertical)
                         .lineLimit(1...5)
                         .textFieldStyle(.roundedBorder)
-                    Button(controller.isPosting ? "등록 중…" : "등록") { Task { await controller.post() } }
+                    Button(controller.isPosting ? "등록 중…" : "등록") {
+                        Task {
+                            await controller.post()
+                            // 등록되면 키보드를 내려 단 댓글이 보이게 한다
+                            if controller.postError == nil { dismissKeyboard() }
+                        }
+                    }
                         .buttonStyle(.borderedProminent)
                         .disabled(!controller.canPost)
                 }
@@ -124,7 +130,7 @@ private struct CommentRow: View {
                 }
             }
             if isEditing {
-                TextField("댓글", text: $controller.editDraft, axis: .vertical)
+                AppTextField("댓글", text: $controller.editDraft, axis: .vertical)
                     .lineLimit(1...5)
                     .textFieldStyle(.roundedBorder)
                 HStack {
@@ -133,7 +139,12 @@ private struct CommentRow: View {
                     }
                     Spacer()
                     Button("취소") { controller.cancelEditing() }
-                    Button(isBusy ? "저장 중…" : "저장") { Task { await controller.saveEdit() } }
+                    Button(isBusy ? "저장 중…" : "저장") {
+                        Task {
+                            await controller.saveEdit()
+                            dismissKeyboard()
+                        }
+                    }
                         .buttonStyle(.borderedProminent)
                         .disabled(!controller.canSaveEdit)
                 }

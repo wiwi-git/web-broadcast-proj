@@ -88,7 +88,7 @@ struct UploadView: View {
             .disabled(controller.isUploading || controller.isPreparing)
 
             Section {
-                TextField("동영상 제목", text: $controller.title)
+                AppTextField("동영상 제목", text: $controller.title)
             } header: {
                 Text("제목")
             } footer: {
@@ -97,7 +97,7 @@ struct UploadView: View {
             .disabled(controller.isUploading)
 
             Section {
-                TextField("동영상에 대한 설명", text: $controller.description, axis: .vertical)
+                AppTextField("동영상에 대한 설명", text: $controller.description, axis: .vertical)
                     .lineLimit(4...10)
             } header: {
                 Text("설명 (선택)")

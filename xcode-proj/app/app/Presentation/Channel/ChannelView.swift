@@ -60,7 +60,7 @@ struct ChannelView: View {
             Button("차단", role: .destructive) { Task { await controller.block() } }
         }
         .alert("채널 이름 바꾸기", isPresented: $controller.isRenaming) {
-            TextField("채널 이름", text: $controller.draftName)
+            AppTextField("채널 이름", text: $controller.draftName)
             Button("취소", role: .cancel) {}
             Button("저장") { Task { await controller.rename() } }
                 .disabled(controller.nameError != nil)

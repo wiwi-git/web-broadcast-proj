@@ -36,6 +36,48 @@ public final class VideoListController {
     }
 }
 
+/// 내 정보 → 내 동영상. 변환 중·실패한 것까지 보여 주고, 변환 중인 것이 있으면 몇 초마다 다시 읽는다
+@MainActor
+@Observable
+public final class MyVideosController {
+    public enum Phase: Equatable {
+        case loading
+        case loaded([Video])
+        case failed(String)
+    }
+
+    public private(set) var phase: Phase = .loading
+    @ObservationIgnored private let repository: any VideoRepository
+
+    public init(repository: any VideoRepository) {
+        self.repository = repository
+    }
+
+    public var videos: [Video] {
+        if case .loaded(let videos) = phase { videos } else { [] }
+    }
+
+    /// 첫 쪽(최신 것)만 읽는다. 실패해도 보던 목록은 그대로 둔다
+    public func load() async {
+        do {
+            phase = .loaded(try await repository.fetchMine(page: 0).items)
+        } catch {
+            if case .loaded = phase { return }
+            phase = .failed(ErrorMessage.text(for: error))
+        }
+    }
+
+    /// 화면이 열려 있는 동안, 변환 중인 동영상이 있으면 끝날 때까지 다시 읽는다
+    public func watch(every interval: Duration = .seconds(3)) async {
+        await load()
+        while !Task.isCancelled, videos.contains(where: { $0.status == .processing }) {
+            try? await Task.sleep(for: interval)
+            if Task.isCancelled { break }
+            await load()
+        }
+    }
+}
+
 /// 동영상 상세: 재생할 주소와 화질, 올린 사람의 수정·삭제
 @MainActor
 @Observable

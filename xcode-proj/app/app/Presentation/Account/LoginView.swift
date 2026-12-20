@@ -19,7 +19,7 @@ struct LoginView: View {
     var body: some View {
         Form {
             Section {
-                TextField("이메일", text: $controller.email)
+                AppTextField("이메일", text: $controller.email)
                     .textContentType(.username)
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
@@ -27,7 +27,7 @@ struct LoginView: View {
                     .focused($focus, equals: .email)
                     .submitLabel(.next)
                     .onSubmit { focus = .password }
-                SecureField("비밀번호", text: $controller.password)
+                AppSecureField("비밀번호", text: $controller.password)
                     .textContentType(.password)
                     .focused($focus, equals: .password)
                     .submitLabel(.go)
