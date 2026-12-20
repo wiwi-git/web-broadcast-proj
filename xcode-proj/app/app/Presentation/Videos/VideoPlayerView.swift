@@ -13,11 +13,45 @@ struct VideoPlayerView: UIViewControllerRepresentable {
         controller.allowsPictureInPicturePlayback = true
         // 재생 중에 앱을 나가면 PiP로 이어 본다
         controller.canStartPictureInPictureAutomaticallyFromInline = true
+        controller.delegate = context.coordinator
         return controller
     }
 
     func updateUIViewController(_ controller: AVPlayerViewController, context: Context) {
         if controller.player !== player { controller.player = player }
+    }
+
+    func makeCoordinator() -> FullscreenRotation { FullscreenRotation() }
+
+    /// 앱은 평소 세로만 허용한다(OrientationLock). 시스템 전체화면 동안만 가로도 허용해 폰을 돌리는 대로 따라 돌고,
+    /// 전체화면을 닫으면 다시 세로로 돌린다. 라이브는 LiveFullscreenView가 같은 일을 한다
+    final class FullscreenRotation: NSObject, AVPlayerViewControllerDelegate {
+        func playerViewController(
+            _ playerViewController: AVPlayerViewController,
+            willBeginFullScreenPresentationWithAnimationCoordinator coordinator: any UIViewControllerTransitionCoordinator
+        ) {
+            apply(.allButUpsideDown, from: playerViewController, rotate: false)
+        }
+
+        func playerViewController(
+            _ playerViewController: AVPlayerViewController,
+            willEndFullScreenPresentationWithAnimationCoordinator coordinator: any UIViewControllerTransitionCoordinator
+        ) {
+            coordinator.animate(alongsideTransition: nil) { context in
+                // 끌어내리다 취소하면 전체화면이 그대로 남는다
+                guard !context.isCancelled else { return }
+                self.apply(.portrait, from: playerViewController, rotate: true)
+            }
+        }
+
+        @MainActor
+        private func apply(_ mask: UIInterfaceOrientationMask, from controller: UIViewController, rotate: Bool) {
+            OrientationLock.mask = mask
+            guard let scene = controller.view.window?.windowScene else { return }
+            scene.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+            controller.presentedViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+            if rotate { scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) }
+        }
     }
 }
 

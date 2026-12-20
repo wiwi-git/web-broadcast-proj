@@ -65,7 +65,7 @@ private struct SceneOrientation: UIViewControllerRepresentable {
     }
 }
 
-/// 앱이 허용하는 화면 방향. 평소에는 세로만, 라이브 전체화면일 때만 가로 (AppDelegate가 읽는다)
+/// 앱이 허용하는 화면 방향. 평소에는 세로만, 라이브 전체화면일 때는 가로, 동영상 전체화면일 때는 세로·가로 (AppDelegate가 읽는다)
 @MainActor
 enum OrientationLock {
     static var mask: UIInterfaceOrientationMask = .portrait
