@@ -198,6 +198,12 @@ public class VideoService {
 		return repository.findVisible(VideoStatus.PUBLISHED, viewerId, PageRequest.of(Math.max(page, 0), PAGE_SIZE));
 	}
 
+	/** Owner 본인이 보는 내 동영상. 변환 중·실패한 것까지, 최신순으로. 운영자가 내린 것은 빠진다 */
+	public Page<Video> listOwnedBy(UUID ownerId, int page) {
+		return repository.findByOwnerIdAndHiddenAtIsNullOrderByCreatedAtDesc(ownerId,
+				PageRequest.of(Math.max(page, 0), PAGE_SIZE));
+	}
+
 	/** 그 User의 Channel에 보일 Video. 공개된 것만, 최신순으로 */
 	public Page<Video> listPublishedBy(UUID ownerId, int page) {
 		return repository.findByOwnerIdAndStatusAndHiddenAtIsNullOrderByCreatedAtDesc(ownerId, VideoStatus.PUBLISHED,

@@ -50,6 +50,12 @@ class VideoController {
 		return VideoPageResponse.from(videoService.listPublished(page, CurrentUser.idOf(user)));
 	}
 
+	/** 로그인한 회원의 동영상. 변환 중·실패한 것도 보여 준다 (SecurityConfig: 로그인 필요) */
+	@GetMapping("/mine")
+	VideoPageResponse mine(@AuthenticationPrincipal CurrentUser user, @RequestParam(defaultValue = "0") int page) {
+		return VideoPageResponse.from(videoService.listOwnedBy(user.id(), page));
+	}
+
 	@GetMapping("/{id}")
 	VideoResponse get(@PathVariable UUID id) {
 		return VideoResponse.from(videoService.get(id));

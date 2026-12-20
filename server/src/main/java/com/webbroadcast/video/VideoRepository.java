@@ -25,6 +25,10 @@ public interface VideoRepository extends JpaRepository<Video, UUID> {
 			countQuery = "select count(v) from Video v where v.status = :status and v.hiddenAt is null" + NOT_BLOCKED)
 	Page<Video> findVisible(VideoStatus status, UUID viewerId, Pageable pageable);
 
+	/** 내 동영상: 변환 중·실패한 것까지, 최신순 */
+	@EntityGraph(attributePaths = "owner")
+	Page<Video> findByOwnerIdAndHiddenAtIsNullOrderByCreatedAtDesc(UUID ownerId, Pageable pageable);
+
 	/** Channel의 동영상 목록 */
 	@EntityGraph(attributePaths = "owner")
 	Page<Video> findByOwnerIdAndStatusAndHiddenAtIsNullOrderByCreatedAtDesc(UUID ownerId, VideoStatus status,
