@@ -255,6 +255,17 @@ export function fetchChannel(nickname: string, page = 0): Promise<Channel> {
 }
 
 /** 로그인한 회원이 남의 Channel을 팔로우하거나 취소한다. 팔로우한 Channel이 방송을 시작하면 앱으로 알림이 간다 */
+/** 내가 팔로우한 Channel. live면 지금 방송 중이다 */
+export interface FollowedChannel {
+  channel: UserSummary
+  live: boolean
+}
+
+/** 최근에 팔로우한 순. 로그인해야 한다 */
+export function fetchFollows(): Promise<FollowedChannel[]> {
+  return getJson('/api/follows')
+}
+
 export function setFollowing(nickname: string, follow: boolean): Promise<FollowState> {
   return sendJson(follow ? 'PUT' : 'DELETE', `/api/channels/${encodeURIComponent(nickname)}/follow`)
 }
