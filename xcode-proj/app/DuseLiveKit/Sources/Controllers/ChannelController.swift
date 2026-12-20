@@ -244,3 +244,47 @@ public final class BlockedUsersController {
         }
     }
 }
+
+/// 내 정보의 팔로우한 채널 목록과 팔로우 취소
+@MainActor
+@Observable
+public final class FollowedChannelsController {
+    public enum Phase: Equatable {
+        case loading
+        case loaded([FollowedChannel])
+        case failed(String)
+    }
+
+    public private(set) var phase: Phase = .loading
+    public private(set) var unfollowingID: String?
+    public private(set) var error: String?
+
+    @ObservationIgnored private let channels: any ChannelRepository
+    @ObservationIgnored private let session: SessionController
+
+    public init(channels: any ChannelRepository, session: SessionController) {
+        self.channels = channels
+        self.session = session
+    }
+
+    public func load() async {
+        do {
+            phase = .loaded(try await channels.fetchFollows())
+        } catch {
+            phase = .failed(session.message(for: error))
+        }
+    }
+
+    public func unfollow(_ channel: UserSummary) async {
+        guard case .loaded(let list) = phase else { return }
+        unfollowingID = channel.id
+        error = nil
+        defer { unfollowingID = nil }
+        do {
+            _ = try await channels.setFollowing(nickname: channel.nickname, false)
+            phase = .loaded(list.filter { $0.channel.id != channel.id })
+        } catch {
+            self.error = session.message(for: error)
+        }
+    }
+}

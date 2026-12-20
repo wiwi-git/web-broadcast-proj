@@ -14,13 +14,20 @@ final class FakeChannels: ChannelRepository, @unchecked Sendable {
     var current = channel()
     var fetchError: RepositoryError?
     private(set) var renamed: [String] = []
+    var follows: [FollowedChannel] = [FollowedChannel(channel: owner, isLive: true)]
+    private(set) var unfollowed: [String] = []
 
     func fetchChannel(nickname: String, page: Int) async throws(RepositoryError) -> Channel {
         if let fetchError { throw fetchError }
         return current
     }
+    func fetchFollows() async throws(RepositoryError) -> [FollowedChannel] {
+        if let fetchError { throw fetchError }
+        return follows
+    }
     func setFollowing(nickname: String, _ follow: Bool) async throws(RepositoryError) -> FollowState {
-        FollowState(following: follow, followerCount: current.followerCount + (follow ? 1 : -1))
+        if !follow { unfollowed.append(nickname) }
+        return FollowState(following: follow, followerCount: current.followerCount + (follow ? 1 : -1))
     }
     func renameMyChannel(_ name: String) async throws(RepositoryError) -> UserSummary {
         renamed.append(name)
@@ -159,5 +166,27 @@ fileprivate final class NoAuth: AuthRepository, @unchecked Sendable {
         await controller.unblock(owner)
         #expect(controller.phase == .loaded([]))
         #expect(moderation.calls == ["unblock u2"])
+    }
+
+    @Test func listsFollowedChannelsAndUnfollows() async {
+        let channels = FakeChannels()
+        let controller = FollowedChannelsController(channels: channels, session: session)
+        await controller.load()
+        #expect(controller.phase == .loaded([FollowedChannel(channel: owner, isLive: true)]))
+
+        await controller.unfollow(owner)
+        #expect(controller.phase == .loaded([]))
+        #expect(channels.unfollowed == ["host"])
+    }
+
+    @Test func showsWhyTheFollowListFailed() async {
+        let channels = FakeChannels()
+        channels.fetchError = .unreachable
+        let controller = FollowedChannelsController(channels: channels, session: session)
+        await controller.load()
+        guard case .failed = controller.phase else {
+            Issue.record("목록을 못 읽으면 실패를 보여 줘야 한다")
+            return
+        }
     }
 }

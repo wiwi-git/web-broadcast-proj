@@ -23,6 +23,9 @@ struct AccountTab: View {
             .navigationDestination(for: BlockedUsersRoute.self) { _ in
                 BlockedUsersView(moderation: dependencies.moderation, session: session)
             }
+            .navigationDestination(for: FollowedChannelsRoute.self) { _ in
+                FollowedChannelsView(channels: dependencies.channels, session: session)
+            }
         }
         // 로그아웃·탈퇴로 로그인이 풀리면 열어 둔 하위 화면(회원 탈퇴 등)을 닫고 로그인 화면으로 돌아간다
         .onChange(of: session.member == nil) { _, signedOut in
@@ -33,6 +36,9 @@ struct AccountTab: View {
 
 /// 내 정보 → 차단한 회원
 struct BlockedUsersRoute: Hashable {}
+
+/// 내 정보 → 팔로우한 채널
+struct FollowedChannelsRoute: Hashable {}
 
 /// 앱 밖(기본 브라우저)에서 여는 웹 화면. 웹(web/)의 페이지다
 struct WebLinks {

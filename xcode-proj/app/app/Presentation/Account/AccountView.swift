@@ -59,6 +59,7 @@ struct AccountView: View {
                 }
                 LabeledContent("닉네임", value: member.nickname)
                 NavigationLink("내 채널", value: ChannelRoute(nickname: member.nickname))
+                NavigationLink("팔로우한 채널", value: FollowedChannelsRoute())
                 NavigationLink("차단한 회원", value: BlockedUsersRoute())
             }
 

@@ -20,9 +20,19 @@ public struct RemoteChannelRepository: ChannelRepository {
         return FollowState(following: dto.following, followerCount: dto.followerCount)
     }
 
+    public func fetchFollows() async throws(RepositoryError) -> [FollowedChannel] {
+        try await client.get("/api/follows", as: [FollowedChannelDTO].self)
+            .map { FollowedChannel(channel: $0.channel.entity, isLive: $0.live) }
+    }
+
     public func renameMyChannel(_ name: String) async throws(RepositoryError) -> UserSummary {
         try await client.send(.patch, "/api/channels/me", json: NameDTO(name: name), as: UserSummaryDTO.self).entity
     }
+}
+
+struct FollowedChannelDTO: Decodable {
+    let channel: UserSummaryDTO
+    let live: Bool
 }
 
 struct ChannelDTO: Decodable {
