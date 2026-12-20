@@ -26,10 +26,14 @@ struct AccountTab: View {
             .navigationDestination(for: FollowedChannelsRoute.self) { _ in
                 FollowedChannelsView(channels: dependencies.channels, session: session)
             }
+            .navigationDestination(for: SignUpRoute.self) { _ in
+                SignUpView(session: session, links: dependencies.links)
+            }
         }
-        // 로그아웃·탈퇴로 로그인이 풀리면 열어 둔 하위 화면(회원 탈퇴 등)을 닫고 로그인 화면으로 돌아간다
-        .onChange(of: session.member == nil) { _, signedOut in
-            if signedOut { path = NavigationPath() }
+        // 로그인 상태가 바뀌면 열어 둔 하위 화면을 닫는다. 가입하면 회원가입 화면이 닫히고 내 정보가 보이고
+        // (실기기 확인 12-20: 가입은 됐는데 회원가입 화면이 그대로 남았다), 로그아웃·탈퇴하면 로그인 화면으로 돌아간다
+        .onChange(of: session.member == nil) { _, _ in
+            path = NavigationPath()
         }
     }
 }
@@ -39,6 +43,9 @@ struct BlockedUsersRoute: Hashable {}
 
 /// 내 정보 → 팔로우한 채널
 struct FollowedChannelsRoute: Hashable {}
+
+/// 로그인 → 회원가입
+struct SignUpRoute: Hashable {}
 
 /// 앱 밖(기본 브라우저)에서 여는 웹 화면. 웹(web/)의 페이지다
 struct WebLinks {

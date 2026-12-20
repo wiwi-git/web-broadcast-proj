@@ -28,7 +28,7 @@ struct AccountView: View {
         .navigationDestination(for: AccountRoute.self) { route in
             switch route {
             case .password:
-                Form { PasswordSection(controller: controller) }
+                PasswordScreen(controller: controller)
                     .navigationTitle("비밀번호 변경")
                     .navigationBarTitleDisplayMode(.inline)
             case .withdraw:
@@ -36,7 +36,7 @@ struct AccountView: View {
                     if controller.hasWithdrawn {
                         WithdrawnView { controller.finishWithdrawal() }
                     } else if let member = session.member {
-                        Form { WithdrawSection(controller: controller, isAdmin: member.isAdmin, links: links) }
+                        WithdrawScreen(controller: controller, isAdmin: member.isAdmin, links: links)
                     }
                 }
                 .navigationTitle("회원 탈퇴")
@@ -110,76 +110,134 @@ private struct VerificationSection: View {
     }
 }
 
-private struct PasswordSection: View {
+/// 비밀번호 변경. 키보드의 다음으로 칸을 차례로 옮기고, 마지막 칸에서 누르면 바꾼다. 바꾸기 버튼은 화면 아래에 둔다
+private struct PasswordScreen: View {
     @Bindable var controller: AccountController
+    @FocusState private var focus: Field?
+
+    private enum Field { case current, new, confirmation }
 
     var body: some View {
-        Section {
-            SecureField("지금 비밀번호", text: $controller.currentPassword)
-                .textContentType(.password)
-            SecureField("새 비밀번호", text: $controller.newPassword)
-                .textContentType(.newPassword)
-            SecureField("새 비밀번호 확인", text: $controller.newPasswordConfirmation)
-                .textContentType(.newPassword)
-            Button(controller.isChangingPassword ? "바꾸는 중…" : "비밀번호 바꾸기") {
-                Task { await controller.changePassword() }
+        Form {
+            Section {
+                SecureField("지금 비밀번호", text: $controller.currentPassword)
+                    .textContentType(.password)
+                    .focused($focus, equals: .current)
+                    .submitLabel(.next)
+                    .onSubmit { focus = .new }
+                SecureField("새 비밀번호", text: $controller.newPassword)
+                    .textContentType(.newPassword)
+                    .focused($focus, equals: .new)
+                    .submitLabel(.next)
+                    .onSubmit { focus = .confirmation }
+                SecureField("새 비밀번호 확인", text: $controller.newPasswordConfirmation)
+                    .textContentType(.newPassword)
+                    .focused($focus, equals: .confirmation)
+                    .submitLabel(.done)
+                    .onSubmit(change)
+            } footer: {
+                if let error = controller.newPasswordError ?? controller.newPasswordConfirmationError {
+                    Text(error).foregroundStyle(.red)
+                } else if let notice = controller.passwordNotice {
+                    Text(notice.text).foregroundStyle(notice.isError ? Color.red : Color.secondary)
+                } else {
+                    Text("새 비밀번호는 8~64자")
+                }
             }
-            .disabled(!controller.canChangePassword)
-        } header: {
-            Text("비밀번호 변경")
-        } footer: {
-            if let error = controller.newPasswordError ?? controller.newPasswordConfirmationError {
-                Text(error).foregroundStyle(.red)
-            } else if let notice = controller.passwordNotice {
-                Text(notice.text).foregroundStyle(notice.isError ? Color.red : Color.secondary)
+        }
+        .onAppear { focus = .current }
+        .safeAreaInset(edge: .bottom) {
+            BottomButton(
+                title: controller.isChangingPassword ? "바꾸는 중…" : "비밀번호 바꾸기",
+                role: nil, isEnabled: controller.canChangePassword, action: change)
+        }
+    }
+
+    private func change() {
+        guard controller.canChangePassword else { return }
+        focus = nil
+        Task { await controller.changePassword() }
+    }
+}
+
+/// 회원 탈퇴. 탈퇴하기 버튼은 화면 아래에 둔다
+private struct WithdrawScreen: View {
+    @Bindable var controller: AccountController
+    let isAdmin: Bool
+    let links: WebLinks
+    @FocusState private var passwordFocused: Bool
+
+    var body: some View {
+        Form {
+            Section {
+                if isAdmin {
+                    Text("운영자 계정은 탈퇴할 수 없습니다. 먼저 운영자 역할을 해제해 주세요.")
+                        .foregroundStyle(.secondary)
+                } else {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("탈퇴하면 아래 것들이 바로 지워지고 되돌릴 수 없습니다.")
+                        Group {
+                            Text("• 계정(이메일, 닉네임). 같은 이메일로 다시 가입할 수는 있습니다")
+                            Text("• 올린 동영상과 영상 파일, 내 방송 기록")
+                            Text("• 내가 쓴 댓글, 그리고 내 동영상·방송에 다른 사람이 단 댓글")
+                            Text("• 보내거나 받은 후원 기록 (상대방의 후원 내역에서도 사라집니다)")
+                            Text("• 팔로우한 채널과 나를 팔로우한 기록, 차단한 회원 목록")
+                            Text("• 내가 한 신고, 등록한 유튜브 키")
+                            Text("• 모든 기기의 로그인")
+                        }
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    }
+                    Link("개인정보처리방침 보기", destination: links.privacy)
+                    SecureField("비밀번호 확인", text: $controller.withdrawPassword)
+                        .textContentType(.password)
+                        .focused($passwordFocused)
+                        .submitLabel(.done)
+                    Toggle("위 내용이 모두 지워지고 되돌릴 수 없다는 것을 확인했습니다.", isOn: $controller.confirmsWithdrawal)
+                        .toggleStyle(CheckboxToggleStyle())
+                }
+            } footer: {
+                if let error = controller.withdrawError {
+                    Text(error).foregroundStyle(.red)
+                } else if !isAdmin {
+                    Text("로그인할 수 없다면 \(links.contactEmail)로 요청해 주세요.")
+                }
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if !isAdmin {
+                BottomButton(
+                    title: controller.isWithdrawing ? "탈퇴하는 중…" : "탈퇴하기", role: .destructive,
+                    isEnabled: controller.canWithdraw
+                ) {
+                    passwordFocused = false
+                    Task { await controller.withdraw() }
+                }
             }
         }
     }
 }
 
-private struct WithdrawSection: View {
-    @Bindable var controller: AccountController
-    let isAdmin: Bool
-    let links: WebLinks
+/// 화면 아래에 붙는 큰 버튼. 키보드가 올라오면 키보드 위로 따라 올라간다
+private struct BottomButton: View {
+    let title: String
+    let role: ButtonRole?
+    let isEnabled: Bool
+    let action: () -> Void
 
     var body: some View {
-        Section {
-            if isAdmin {
-                Text("운영자 계정은 탈퇴할 수 없습니다. 먼저 운영자 역할을 해제해 주세요.")
-                    .foregroundStyle(.secondary)
-            } else {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("탈퇴하면 아래 것들이 바로 지워지고 되돌릴 수 없습니다.")
-                    Group {
-                        Text("• 계정(이메일, 닉네임). 같은 이메일로 다시 가입할 수는 있습니다")
-                        Text("• 올린 동영상과 영상 파일, 내 방송 기록")
-                        Text("• 내가 쓴 댓글, 그리고 내 동영상·방송에 다른 사람이 단 댓글")
-                        Text("• 보내거나 받은 후원 기록 (상대방의 후원 내역에서도 사라집니다)")
-                        Text("• 내가 한 신고, 등록한 유튜브 키")
-                        Text("• 모든 기기의 로그인")
-                    }
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                }
-                Link("개인정보처리방침 보기", destination: links.privacy)
-                SecureField("비밀번호 확인", text: $controller.withdrawPassword)
-                    .textContentType(.password)
-                Toggle("위 내용이 모두 지워지고 되돌릴 수 없다는 것을 확인했습니다.", isOn: $controller.confirmsWithdrawal)
-                    .toggleStyle(CheckboxToggleStyle())
-                Button(controller.isWithdrawing ? "탈퇴하는 중…" : "탈퇴하기", role: .destructive) {
-                    Task { await controller.withdraw() }
-                }
-                .disabled(!controller.canWithdraw)
-            }
-        } header: {
-            Text("회원 탈퇴")
-        } footer: {
-            if let error = controller.withdrawError {
-                Text(error).foregroundStyle(.red)
-            } else if !isAdmin {
-                Text("로그인할 수 없다면 \(links.contactEmail)로 요청해 주세요.")
-            }
+        Button(role: role, action: action) {
+            Text(title)
+                .font(.headline)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 6)
         }
+        .buttonStyle(.borderedProminent)
+        .tint(role == .destructive ? .red : .accentColor)
+        .disabled(!isEnabled)
+        .padding(.horizontal)
+        .padding(.vertical, 10)
+        .background(.bar)
     }
 }
 

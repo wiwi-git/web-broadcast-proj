@@ -50,9 +50,7 @@ struct LoginView: View {
 
             Section {
                 Link("비밀번호를 잊으셨나요?", destination: links.forgotPassword)
-                NavigationLink("아직 회원이 아니신가요? 회원가입") {
-                    SignUpView(session: session, links: links)
-                }
+                NavigationLink("아직 회원이 아니신가요? 회원가입", value: SignUpRoute())
             }
         }
         .navigationTitle("로그인")
