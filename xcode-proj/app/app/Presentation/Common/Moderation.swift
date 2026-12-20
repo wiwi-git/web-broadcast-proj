@@ -43,7 +43,7 @@ private struct PendingBlock: Identifiable {
     var id: String { user.id }
 }
 
-/// 탭의 NavigationStack에 한 번 붙인다
+/// 탭의 NavigationStack 루트에 한 번 붙인다 (contentDestinations)
 private struct ModerationProvider: ViewModifier {
     let dependencies: AppDependencies
     let session: SessionController
@@ -59,11 +59,26 @@ private struct ModerationProvider: ViewModifier {
     }
 
     func body(content: Content) -> some View {
+        let moderation = Moderation(
+            canModerate: { [blocker] owner in blocker.canModerate(owner) },
+            report: { target in reporting = target },
+            block: { user, then in pending = PendingBlock(user: user, then: then) })
+        // 루트에 건 environment는 NavigationStack으로 밀어 넣은 화면에 전해지지 않는다(실기기 12-20: 남의 동영상에 신고가 없었다).
+        // 그래서 방송·동영상·채널 화면을 여기서 만들고 각각에 직접 건다
         content
-            .environment(\.moderation, Moderation(
-                canModerate: { [blocker] owner in blocker.canModerate(owner) },
-                report: { target in reporting = target },
-                block: { user, then in pending = PendingBlock(user: user, then: then) }))
+            .navigationDestination(for: LiveRoute.self) { route in
+                LiveWatchView(broadcastID: route.id, dependencies: dependencies, session: session)
+                    .environment(\.moderation, moderation)
+            }
+            .navigationDestination(for: VideoRoute.self) { route in
+                VideoDetailView(videoID: route.id, dependencies: dependencies, session: session)
+                    .environment(\.moderation, moderation)
+            }
+            .navigationDestination(for: ChannelRoute.self) { route in
+                ChannelView(nickname: route.nickname, dependencies: dependencies, session: session)
+                    .environment(\.moderation, moderation)
+            }
+            .environment(\.moderation, moderation)
             .sheet(item: $reporting) { target in
                 ReportSheet(target: target, moderation: dependencies.moderation, session: session)
             }

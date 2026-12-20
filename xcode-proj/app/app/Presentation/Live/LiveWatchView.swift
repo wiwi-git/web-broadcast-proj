@@ -50,9 +50,10 @@ struct LiveWatchView: View {
                         // 차단하면 그 회원의 방송이 보이지 않으므로 시청 화면을 닫는다
                         ModerationButtons(target: .broadcast(id: broadcast.id), owner: broadcast.owner) { dismiss() }
                     } label: {
-                        Image(systemName: "square.and.arrow.up")
+                        // 공유 아이콘이면 신고·차단이 그 안에 있는 줄 모른다 (실기기 확인 12-20)
+                        Image(systemName: "ellipsis.circle")
                     }
-                    .accessibilityLabel("공유·신고")
+                    .accessibilityLabel("더보기: 공유·신고·차단")
                 }
             }
         }
