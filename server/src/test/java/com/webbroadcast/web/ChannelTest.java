@@ -177,6 +177,28 @@ class ChannelTest {
 			.andExpect(status().isUnauthorized());
 	}
 
+	@Test
+	void myVideosIncludeProcessingAndFailedButOnlyMine() throws Exception {
+		Cookie owner = signUp("내영상주인");
+		UUID ownerId = userId("내영상주인");
+		UUID published = insertVideo(ownerId, "PUBLISHED", Instant.now().minus(3, ChronoUnit.HOURS), false);
+		UUID failed = insertVideo(ownerId, "FAILED", Instant.now().minus(2, ChronoUnit.HOURS), false);
+		UUID processing = insertVideo(ownerId, "PROCESSING", Instant.now().minus(1, ChronoUnit.HOURS), false);
+		insertVideo(ownerId, "PUBLISHED", Instant.now(), true);
+		signUp("남의영상");
+		insertVideo(userId("남의영상"), "PROCESSING", Instant.now(), false);
+
+		mvc.perform(get("/api/videos/mine").cookie(owner))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.totalItems").value(3))
+			.andExpect(jsonPath("$.items[0].id").value(processing.toString()))
+			.andExpect(jsonPath("$.items[0].status").value("PROCESSING"))
+			.andExpect(jsonPath("$.items[1].id").value(failed.toString()))
+			.andExpect(jsonPath("$.items[2].id").value(published.toString()));
+
+		mvc.perform(get("/api/videos/mine")).andExpect(status().isUnauthorized());
+	}
+
 	private Cookie signUp(String nickname) throws Exception {
 		String email = "channel" + users.incrementAndGet() + "@example.com";
 		MvcResult result = mvc.perform(json(post("/api/auth/signup"),

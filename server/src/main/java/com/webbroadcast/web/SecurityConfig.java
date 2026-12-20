@@ -80,6 +80,7 @@ class SecurityConfig {
 				// 후원 내역은 본인 것만 보므로 조회도 로그인이 필요하다
 				.requestMatchers(HttpMethod.GET, DonationController.DONATIONS_PATH).authenticated()
 				.requestMatchers(HttpMethod.GET, FollowController.PATH).authenticated()
+				.requestMatchers(HttpMethod.GET, "/api/videos/mine").authenticated()
 				// YouTube Key는 본인 것만 다룬다
 				.requestMatchers(SimulcastController.PATH, SimulcastController.PATH + "/**").authenticated()
 				// 차단 목록도 본인 것만 본다 (BlockController)
