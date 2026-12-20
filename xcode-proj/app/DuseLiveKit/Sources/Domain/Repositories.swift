@@ -16,8 +16,10 @@ public enum RepositoryError: Error, Equatable, Sendable {
 public protocol BroadcastRepository: Sendable {
     /// 라이브 탭의 방송 목록 (GET /api/broadcasts)
     func fetchLiveBoard() async throws(RepositoryError) -> LiveBoard
-    /// 시청 화면이 몇 초마다 다시 읽는다 (GET /api/broadcasts/{id})
+    /// 방송 하나 (GET /api/broadcasts/{id}). 방송 id로 연 시청 화면이 그 방송의 계정을 찾을 때
     func fetchBroadcast(id: String) async throws(RepositoryError) -> Broadcast
+    /// 계정의 라이브 주소가 지금 보여 줄 것. 시청 화면이 몇 초마다 다시 읽는다 (GET /api/channels/{nickname}/live)
+    func fetchChannelLive(nickname: String) async throws(RepositoryError) -> ChannelLive
     /// 아래 셋은 Owner만 할 수 있다 (아니면 403)
     func rename(id: String, title: String) async throws(RepositoryError) -> Broadcast
     func end(id: String) async throws(RepositoryError)

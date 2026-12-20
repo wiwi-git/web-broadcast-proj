@@ -67,6 +67,34 @@ public struct Broadcast: Identifiable, Equatable, Sendable {
     public var isLive: Bool { status == .live }
 }
 
+/// 계정마다 하나인 라이브 주소(/live/@닉네임)가 지금 보여 줄 것. broadcast가 없으면 오프라인이다
+public struct ChannelLive: Equatable, Sendable {
+    public let owner: UserSummary
+    /// 준비 중이거나 방송 중인 방송
+    public let broadcast: Broadcast?
+    /// 마지막으로 방송을 끝낸 시각
+    public let lastEndedAt: Date?
+    /// 내가 차단한 회원이면 방송을 주지 않는다
+    public let blocked: Bool
+
+    public init(owner: UserSummary, broadcast: Broadcast? = nil, lastEndedAt: Date? = nil, blocked: Bool = false) {
+        self.owner = owner
+        self.broadcast = broadcast
+        self.lastEndedAt = lastEndedAt
+        self.blocked = blocked
+    }
+
+    public func replacing(broadcast: Broadcast?) -> ChannelLive {
+        ChannelLive(owner: owner, broadcast: broadcast, lastEndedAt: lastEndedAt, blocked: blocked)
+    }
+}
+
+/// 시청 화면을 여는 곳. 목록·채널은 닉네임으로, 알림·예전 링크는 방송 id로 연다(그 방송을 한 계정의 주소로 옮긴다)
+public enum LiveTarget: Hashable, Sendable {
+    case channel(nickname: String)
+    case broadcast(id: String)
+}
+
 /// 라이브 탭에 보이는 방송: 지금 방송 중인 것과 최근 끝난 것
 public struct LiveBoard: Equatable, Sendable {
     public let live: [Broadcast]

@@ -15,6 +15,7 @@ private final class FakeBroadcastRepository: BroadcastRepository, @unchecked Sen
         try results.removeFirst().get()
     }
     func fetchBroadcast(id: String) async throws(RepositoryError) -> Broadcast { throw .unreachable }
+    func fetchChannelLive(nickname: String) async throws(RepositoryError) -> ChannelLive { throw .unreachable }
     func rename(id: String, title: String) async throws(RepositoryError) -> Broadcast { throw .unreachable }
     func end(id: String) async throws(RepositoryError) {}
     func delete(id: String) async throws(RepositoryError) {}

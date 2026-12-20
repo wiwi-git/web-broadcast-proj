@@ -46,6 +46,7 @@ final class FakeBroadcasts: BroadcastRepository, @unchecked Sendable {
 
     func fetchLiveBoard() async throws(RepositoryError) -> LiveBoard { LiveBoard(live: [], recentlyEnded: []) }
     func fetchBroadcast(id: String) async throws(RepositoryError) -> Broadcast { current }
+    func fetchChannelLive(nickname: String) async throws(RepositoryError) -> ChannelLive { ChannelLive(owner: current.owner, broadcast: current) }
     func rename(id: String, title: String) async throws(RepositoryError) -> Broadcast { current }
     func end(id: String) async throws(RepositoryError) {
         await MainActor.run { journal.lines.append("end \(id)") }

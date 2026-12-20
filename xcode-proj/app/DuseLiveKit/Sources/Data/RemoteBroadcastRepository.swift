@@ -21,6 +21,13 @@ public struct RemoteBroadcastRepository: BroadcastRepository {
         try await client.get("/api/broadcasts/\(id.pathEncoded)", as: BroadcastDTO.self).toEntity(client)
     }
 
+    public func fetchChannelLive(nickname: String) async throws(RepositoryError) -> ChannelLive {
+        let dto = try await client.get("/api/channels/\(nickname.pathEncoded)/live", as: ChannelLiveDTO.self)
+        return ChannelLive(
+            owner: dto.owner.entity, broadcast: dto.broadcast?.toEntity(client), lastEndedAt: dto.lastEndedAt,
+            blocked: dto.blocked)
+    }
+
     public func rename(id: String, title: String) async throws(RepositoryError) -> Broadcast {
         try await client.send(.patch, "/api/broadcasts/\(id.pathEncoded)", json: TitleDTO(title: title), as: BroadcastDTO.self)
             .toEntity(client)
@@ -37,6 +44,13 @@ public struct RemoteBroadcastRepository: BroadcastRepository {
     public func sendViewerHeartbeat(id: String, viewerID: String) async throws(RepositoryError) {
         try await client.send(.post, "/api/broadcasts/\(id.pathEncoded)/viewers", json: HeartbeatDTO(viewerId: viewerID))
     }
+}
+
+struct ChannelLiveDTO: Decodable {
+    let owner: UserSummaryDTO
+    let broadcast: BroadcastDTO?
+    let lastEndedAt: Date?
+    let blocked: Bool
 }
 
 struct HeartbeatDTO: Encodable {

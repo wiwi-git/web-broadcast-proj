@@ -123,13 +123,19 @@ public final class PushController {
     }
 }
 
-/// 앱 밖에서 앱을 여는 주소. 알림을 누르거나 웹이 webbroadcast://live/{방송 id}로 앱을 열면 그 방송을 연다
+/// 앱 밖에서 앱을 여는 주소. webbroadcast://live/@{닉네임}이면 그 계정의 라이브 주소를,
+/// webbroadcast://live/{방송 id}(웹의 "앱에서 보기", 예전 링크)면 그 방송을 한 계정의 라이브 주소를 연다
 public enum AppLink {
-    public static func liveBroadcastID(from url: URL) -> String? {
+    public static func liveTarget(from url: URL) -> LiveTarget? {
         guard url.scheme == "webbroadcast", url.host() == "live" else { return nil }
-        let parts = url.path().split(separator: "/")
-        guard parts.count == 1, let id = parts.first, id.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" })
-        else { return nil }
-        return String(id)
+        let parts = url.path(percentEncoded: false).split(separator: "/")
+        guard parts.count == 1, let key = parts.first else { return nil }
+        if key.hasPrefix("@") {
+            let nickname = key.dropFirst()
+            guard !nickname.isEmpty else { return nil }
+            return .channel(nickname: String(nickname))
+        }
+        guard key.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" }) else { return nil }
+        return .broadcast(id: String(key))
     }
 }

@@ -112,11 +112,14 @@ fileprivate final class LogOutAuth: AuthRepository, @unchecked Sendable {
 }
 
 @Suite struct AppLinkTests {
-    @Test func opensOnlyLiveBroadcastLinks() {
-        #expect(AppLink.liveBroadcastID(from: URL(string: "webbroadcast://live/abc-123")!) == "abc-123")
-        #expect(AppLink.liveBroadcastID(from: URL(string: "webbroadcast://donations?tab=received")!) == nil)
-        #expect(AppLink.liveBroadcastID(from: URL(string: "webbroadcast:////evil.example")!) == nil)
-        #expect(AppLink.liveBroadcastID(from: URL(string: "https://live.duse.dev/live/abc")!) == nil)
-        #expect(AppLink.liveBroadcastID(from: URL(string: "webbroadcast://live/a/b")!) == nil)
+    @Test func opensOnlyLiveLinks() {
+        #expect(AppLink.liveTarget(from: URL(string: "webbroadcast://live/abc-123")!) == .broadcast(id: "abc-123"))
+        #expect(AppLink.liveTarget(from: URL(string: "webbroadcast://live/@duse_viewer")!) == .channel(nickname: "duse_viewer"))
+        #expect(AppLink.liveTarget(from: URL(string: "webbroadcast://live/@%ED%95%9C%EA%B8%80")!) == .channel(nickname: "한글"))
+        #expect(AppLink.liveTarget(from: URL(string: "webbroadcast://live/@")!) == nil)
+        #expect(AppLink.liveTarget(from: URL(string: "webbroadcast://donations?tab=received")!) == nil)
+        #expect(AppLink.liveTarget(from: URL(string: "webbroadcast:////evil.example")!) == nil)
+        #expect(AppLink.liveTarget(from: URL(string: "https://live.duse.dev/live/abc")!) == nil)
+        #expect(AppLink.liveTarget(from: URL(string: "webbroadcast://live/a/b")!) == nil)
     }
 }

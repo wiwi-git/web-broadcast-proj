@@ -55,7 +55,7 @@ private struct ModerationProvider: ViewModifier {
     func body(content: Content) -> some View {
         content
             .navigationDestination(for: LiveRoute.self) { route in
-                LiveWatchView(broadcastID: route.id, dependencies: dependencies, session: session)
+                LiveWatchView(target: route.target, dependencies: dependencies, session: session)
                     .modifier(ModerationPresenter(dependencies: dependencies, session: session))
             }
             .navigationDestination(for: VideoRoute.self) { route in

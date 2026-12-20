@@ -18,6 +18,7 @@ extension View {
 /// 공유 주소 (웹 화면). 앱이 없는 사람도 열 수 있다
 extension WebLinks {
     func share(video id: String) -> URL { web.appending(path: "videos/\(id)") }
-    func share(broadcast id: String) -> URL { web.appending(path: "live/\(id)") }
+    /// 계정마다 하나인 라이브 주소 (/live/@닉네임)
+    func share(live nickname: String) -> URL { web.appending(path: "live/@\(nickname)") }
     func share(channel nickname: String) -> URL { web.appending(path: "@\(nickname)") }
 }

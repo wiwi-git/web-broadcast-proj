@@ -2,22 +2,24 @@ import Domain
 import Foundation
 import Observation
 
-/// 라이브 시청 화면: 방송 상태를 몇 초마다 다시 읽고, 방송 중이면 WHEP로 재생한다 (ADR-0006).
-/// Owner에게는 제목 변경·종료·삭제를 준다. 후원 알림과 후원하기는 08에서 붙인다
+/// 라이브 시청 화면. 주소는 계정마다 하나(/live/@닉네임)이고, 그 계정이 지금 하는 방송을 몇 초마다 다시 읽어
+/// 방송 중이면 WHEP로 재생한다 (ADR-0006). 방송하지 않을 때는 오프라인이고, 방송을 켜면 같은 화면에서 재생된다.
+/// Owner에게는 제목 변경·종료·삭제를 준다
 @MainActor
 @Observable
 public final class LiveWatchController {
     public enum Phase: Equatable {
         case loading
-        case loaded(Broadcast)
+        case loaded(ChannelLive)
         case failed(String)
     }
 
-    public let broadcastID: String
+    /// 방송 id로 열었으면 처음 읽을 때 그 방송의 계정으로 바뀐다
+    public private(set) var target: LiveTarget
     public private(set) var phase: Phase = .loading
-    /// 방송을 다시 읽다 실패했다. 보던 화면은 그대로 두고 알리기만 한다
+    /// 다시 읽다 실패했다. 보던 화면은 그대로 두고 알리기만 한다
     public private(set) var refreshError: String?
-    /// nil이면 재생하지 않는 중(준비 중, 종료)
+    /// nil이면 재생하지 않는 중(준비 중, 오프라인)
     public private(set) var playback: LivePlaybackState?
 
     public var isRenaming = false
@@ -33,8 +35,8 @@ public final class LiveWatchController {
     /// 지금 재생 중인 주소. 같은 주소로 다시 붙지 않게 한다
     @ObservationIgnored private var playingURL: URL?
 
-    public init(broadcastID: String, repository: any BroadcastRepository, player: any LivePlayer, session: SessionController) {
-        self.broadcastID = broadcastID
+    public init(target: LiveTarget, repository: any BroadcastRepository, player: any LivePlayer, session: SessionController) {
+        self.target = target
         self.repository = repository
         self.player = player
         self.session = session
@@ -43,26 +45,37 @@ public final class LiveWatchController {
         }
     }
 
-    public var broadcast: Broadcast? {
-        if case .loaded(let broadcast) = phase { broadcast } else { nil }
+    public var live: ChannelLive? {
+        if case .loaded(let live) = phase { live } else { nil }
     }
+
+    /// 지금 방송(준비 중이거나 방송 중). nil이면 오프라인
+    public var broadcast: Broadcast? { live?.broadcast }
 
     public var isOwner: Bool {
-        guard let broadcast, let member = session.member else { return false }
-        return broadcast.owner.id == member.id
+        guard let owner = live?.owner, let member = session.member else { return false }
+        return owner.id == member.id
     }
 
-    // MARK: 방송 읽기와 재생
+    // MARK: 읽기와 재생
 
     public func load() async {
         do {
-            apply(try await repository.fetchBroadcast(id: broadcastID))
+            if case .broadcast(let id) = target {
+                target = .channel(nickname: try await repository.fetchBroadcast(id: id).owner.nickname)
+            }
+            guard case .channel(let nickname) = target else { return }
+            apply(try await repository.fetchChannelLive(nickname: nickname))
             refreshError = nil
         } catch .server(status: 404, _) {
             stopPlaying()
-            phase = .failed("방송을 찾을 수 없습니다.")
+            if case .broadcast = target {
+                phase = .failed("방송을 찾을 수 없습니다.")
+            } else {
+                phase = .failed("채널을 찾을 수 없습니다.")
+            }
         } catch {
-            if broadcast == nil {
+            if live == nil {
                 phase = .failed(ErrorMessage.text(for: error))
             } else {
                 refreshError = ErrorMessage.text(for: error)
@@ -70,17 +83,20 @@ public final class LiveWatchController {
         }
     }
 
-    /// 화면이 열려 있는 동안 방송을 몇 초마다 다시 읽는다. 끝난 방송이면 멈춘다 (web/src/live/useBroadcast.ts와 같다).
-    /// 방송 중이면 heartbeatInterval마다 시청 인원 하트비트도 보낸다(Owner 본인은 세지 않는다, web/src/live/useViewerHeartbeat.ts)
+    /// 화면이 열려 있는 동안 몇 초마다 다시 읽는다. 오프라인이어도 계속 읽어 방송을 켜면 바로 재생한다
+    /// (web/src/live/useChannelLive.ts와 같다). 방송 중이면 heartbeatInterval마다 시청 인원 하트비트도 보낸다
+    /// (Owner 본인은 세지 않는다, web/src/live/useViewerHeartbeat.ts)
     public func watch(every interval: Duration = .seconds(3), heartbeatInterval: Duration = .seconds(20)) async {
         let clock = ContinuousClock()
-        var lastHeartbeat: ContinuousClock.Instant?
+        var lastHeartbeat: (broadcast: String, at: ContinuousClock.Instant)?
         await load()
-        while !Task.isCancelled, let broadcast, broadcast.status != .ended {
-            if broadcast.status == .live, !isOwner, lastHeartbeat.map({ clock.now - $0 >= heartbeatInterval }) ?? true {
-                lastHeartbeat = clock.now
+        while !Task.isCancelled, live != nil {
+            if let broadcast, broadcast.status == .live, !isOwner,
+               lastHeartbeat.map({ $0.broadcast != broadcast.id || clock.now - $0.at >= heartbeatInterval }) ?? true
+            {
+                lastHeartbeat = (broadcast.id, clock.now)
                 // 실패해도 시청에는 영향이 없다
-                try? await repository.sendViewerHeartbeat(id: broadcastID, viewerID: ViewerIdentity.current)
+                try? await repository.sendViewerHeartbeat(id: broadcast.id, viewerID: ViewerIdentity.current)
             }
             try? await Task.sleep(for: interval)
             if Task.isCancelled { break }
@@ -93,9 +109,9 @@ public final class LiveWatchController {
         stopPlaying()
     }
 
-    private func apply(_ broadcast: Broadcast) {
-        phase = .loaded(broadcast)
-        if broadcast.status == .live, let url = broadcast.webRTCURL {
+    private func apply(_ live: ChannelLive) {
+        phase = .loaded(live)
+        if let broadcast = live.broadcast, broadcast.status == .live, let url = broadcast.webRTCURL {
             guard url != playingURL else { return }
             playingURL = url
             playback = .connecting
@@ -132,23 +148,26 @@ public final class LiveWatchController {
     public func rename() async {
         guard canRename else { return }
         await run { () async throws(RepositoryError) in
+            guard let live = self.live, let id = live.broadcast?.id else { return }
             let saved = try await self.repository.rename(
-                id: self.broadcastID, title: self.draftTitle.trimmingCharacters(in: .whitespacesAndNewlines))
-            self.phase = .loaded(saved)
+                id: id, title: self.draftTitle.trimmingCharacters(in: .whitespacesAndNewlines))
+            self.phase = .loaded(live.replacing(broadcast: saved))
             self.isRenaming = false
         }
     }
 
     public func end() async {
         await run { () async throws(RepositoryError) in
-            try await self.repository.end(id: self.broadcastID)
+            guard let id = self.broadcast?.id else { return }
+            try await self.repository.end(id: id)
             await self.load()
         }
     }
 
     public func delete() async {
         await run { () async throws(RepositoryError) in
-            try await self.repository.delete(id: self.broadcastID)
+            guard let id = self.broadcast?.id else { return }
+            try await self.repository.delete(id: id)
             self.stopPlaying()
             self.isDeleted = true
         }

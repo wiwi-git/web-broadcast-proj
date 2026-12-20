@@ -14,31 +14,52 @@ private func broadcast(_ status: BroadcastStatus, title: String = "방송") -> B
         webRTCURL: status == .live ? whep : nil)
 }
 
-/// 차례로 정해 둔 방송을 준다. 마지막 것은 계속 준다
+/// 계정의 라이브 주소가 차례로 정해 둔 답을 준다. nil은 오프라인이다.
+/// 답을 다 쓰면 마지막 답을 주고 지금 Task를 취소해서 watch()의 반복을 끝낸다 (화면을 떠난 것과 같다)
 private final class FakeBroadcasts: BroadcastRepository, @unchecked Sendable {
-    var answers: [Result<Broadcast, RepositoryError>]
+    var answers: [Result<Broadcast?, RepositoryError>]
+    var byID: Result<Broadcast, RepositoryError> = .success(broadcast(.ended))
     var renameResult: Result<Broadcast, RepositoryError> = .failure(.unreachable)
     var endResult: Result<Void, RepositoryError> = .success(())
+    var lastEndedAt: Date?
+    var blocked = false
     private(set) var calls: [String] = []
 
-    init(_ answers: Result<Broadcast, RepositoryError>...) { self.answers = answers }
+    init(_ answers: Result<Broadcast?, RepositoryError>...) { self.answers = answers }
 
     func fetchLiveBoard() async throws(RepositoryError) -> LiveBoard { LiveBoard(live: [], recentlyEnded: []) }
     func fetchBroadcast(id: String) async throws(RepositoryError) -> Broadcast {
-        calls.append("fetch")
-        return try (answers.count > 1 ? answers.removeFirst() : answers[0]).get()
+        calls.append("fetch \(id)")
+        return try byID.get()
+    }
+    func fetchChannelLive(nickname: String) async throws(RepositoryError) -> ChannelLive {
+        calls.append("live @\(nickname)")
+        let answer: Result<Broadcast?, RepositoryError>
+        if answers.count > 1 {
+            answer = answers.removeFirst()
+        } else {
+            answer = answers[0]
+            withUnsafeCurrentTask { $0?.cancel() }
+        }
+        return ChannelLive(owner: host, broadcast: try answer.get(), lastEndedAt: lastEndedAt, blocked: blocked)
     }
     func rename(id: String, title: String) async throws(RepositoryError) -> Broadcast {
-        calls.append("rename \(title)")
+        calls.append("rename \(id) \(title)")
         return try renameResult.get()
     }
     func end(id: String) async throws(RepositoryError) {
-        calls.append("end")
+        calls.append("end \(id)")
         try endResult.get()
-        answers = [.success(broadcast(.ended))]
+        answers = [.success(nil)]
     }
-    func delete(id: String) async throws(RepositoryError) { calls.append("delete") }
-    func sendViewerHeartbeat(id: String, viewerID: String) async throws(RepositoryError) { calls.append("heartbeat") }
+    func delete(id: String) async throws(RepositoryError) { calls.append("delete \(id)") }
+    func sendViewerHeartbeat(id: String, viewerID: String) async throws(RepositoryError) { calls.append("heartbeat \(id)") }
+}
+
+private func second(_ status: BroadcastStatus) -> Broadcast {
+    Broadcast(
+        id: "b2", title: "다음 방송", status: status, owner: host, createdAt: .now, startedAt: .now, endedAt: nil,
+        webRTCURL: URL(string: "https://live.duse.dev/whip/live/b2/whep")!)
 }
 
 @MainActor
@@ -68,55 +89,88 @@ private func session(_ member: Member?) -> SessionController {
 
 @MainActor
 @Suite struct LiveWatchControllerTests {
-    @Test func startsPlayingWhenTheBroadcastGoesLiveAndStopsWhenItEnds() async {
-        let repository = FakeBroadcasts(.success(broadcast(.pending)), .success(broadcast(.live)), .success(broadcast(.live)), .success(broadcast(.ended)))
+    private let channel = LiveTarget.channel(nickname: "duse")
+
+    @Test func playsWhileLiveStopsWhenOfflineAndKeepsWatchingForTheNextBroadcast() async {
+        let repository = FakeBroadcasts(
+            .success(nil), .success(broadcast(.pending)), .success(broadcast(.live)), .success(broadcast(.live)),
+            .success(nil), .success(second(.live)))
         let player = FakePlayer()
-        let watch = LiveWatchController(broadcastID: "b1", repository: repository, player: player, session: session(nil))
+        let watch = LiveWatchController(target: channel, repository: repository, player: player, session: session(nil))
 
-        await watch.watch(every: .milliseconds(1))
+        await watch.watch(every: .milliseconds(1), heartbeatInterval: .seconds(60))
 
-        // 방송 중에 여러 번 읽어도 한 번만 붙는다. 끝나면 멈추고 더 읽지 않는다
-        #expect(player.calls == ["play whep", "stop"])
-        #expect(repository.calls.filter { $0 == "fetch" }.count == 4)
-        #expect(watch.broadcast?.status == .ended)
-        #expect(watch.playback == nil)
+        // 방송 중에 여러 번 읽어도 한 번만 붙고, 오프라인이 돼도 계속 읽다가 다음 방송에 다시 붙는다
+        #expect(player.calls == ["play whep", "stop", "play whep"])
+        #expect(repository.calls.filter { $0 == "live @duse" }.count == 6)
+        #expect(watch.broadcast?.id == "b2")
+    }
+
+    @Test func showsOfflineWithTheLastBroadcastTime() async {
+        let repository = FakeBroadcasts(.success(nil))
+        let ended = Date(timeIntervalSince1970: 1_000)
+        repository.lastEndedAt = ended
+        let player = FakePlayer()
+        let watch = LiveWatchController(target: channel, repository: repository, player: player, session: session(nil))
+
+        await watch.load()
+
+        #expect(watch.broadcast == nil)
+        #expect(watch.live?.lastEndedAt == ended)
+        #expect(watch.live?.owner == host)
+        #expect(player.calls.isEmpty)
+    }
+
+    @Test func aBroadcastLinkOpensItsOwnersAddress() async {
+        let repository = FakeBroadcasts(.success(broadcast(.live)))
+        repository.byID = .success(broadcast(.ended))
+        let watch = LiveWatchController(
+            target: .broadcast(id: "old"), repository: repository, player: FakePlayer(), session: session(nil))
+
+        await watch.load()
+        await watch.load()
+
+        // 방송 id는 처음 한 번만 읽고, 그다음부터는 그 계정의 주소를 읽는다
+        #expect(repository.calls == ["fetch old", "live @duse", "live @duse"])
+        #expect(watch.target == channel)
+        #expect(watch.broadcast?.status == .live)
     }
 
     @Test func sendsViewerHeartbeatsOnlyWhileLive() async {
         let repository = FakeBroadcasts(
-            .success(broadcast(.pending)), .success(broadcast(.live)), .success(broadcast(.live)), .success(broadcast(.ended)))
-        let watch = LiveWatchController(broadcastID: "b1", repository: repository, player: FakePlayer(), session: session(nil))
+            .success(broadcast(.pending)), .success(broadcast(.live)), .success(broadcast(.live)), .success(nil))
+        let watch = LiveWatchController(target: channel, repository: repository, player: FakePlayer(), session: session(nil))
 
         await watch.watch(every: .milliseconds(1), heartbeatInterval: .zero)
 
-        // 준비 중·종료에는 보내지 않고, 방송 중에 읽은 두 번만 보낸다
-        #expect(repository.calls == ["fetch", "fetch", "heartbeat", "fetch", "heartbeat", "fetch"])
+        // 준비 중·오프라인에는 보내지 않고, 방송 중에 읽은 두 번만 보낸다
+        #expect(repository.calls == ["live @duse", "live @duse", "heartbeat b1", "live @duse", "heartbeat b1", "live @duse"])
     }
 
-    @Test func sendsAHeartbeatAtMostOncePerInterval() async {
+    @Test func sendsAHeartbeatAtMostOncePerIntervalButRightAwayForANewBroadcast() async {
         let repository = FakeBroadcasts(
-            .success(broadcast(.live)), .success(broadcast(.live)), .success(broadcast(.live)), .success(broadcast(.ended)))
-        let watch = LiveWatchController(broadcastID: "b1", repository: repository, player: FakePlayer(), session: session(nil))
+            .success(broadcast(.live)), .success(broadcast(.live)), .success(second(.live)), .success(second(.live)))
+        let watch = LiveWatchController(target: channel, repository: repository, player: FakePlayer(), session: session(nil))
 
         await watch.watch(every: .milliseconds(1), heartbeatInterval: .seconds(60))
 
-        #expect(repository.calls.filter { $0 == "heartbeat" }.count == 1)
+        #expect(repository.calls.filter { $0.hasPrefix("heartbeat") } == ["heartbeat b1", "heartbeat b2"])
     }
 
     @Test func theOwnerIsNotCountedAsAViewer() async {
-        let repository = FakeBroadcasts(.success(broadcast(.live)), .success(broadcast(.ended)))
+        let repository = FakeBroadcasts(.success(broadcast(.live)), .success(nil))
         let watch = LiveWatchController(
-            broadcastID: "b1", repository: repository, player: FakePlayer(), session: session(hostMember))
+            target: channel, repository: repository, player: FakePlayer(), session: session(hostMember))
 
         await watch.watch(every: .milliseconds(1), heartbeatInterval: .zero)
 
-        #expect(!repository.calls.contains("heartbeat"))
+        #expect(!repository.calls.contains { $0.hasPrefix("heartbeat") })
     }
 
     @Test func passesThePlayersStateToTheScreen() async {
         let player = FakePlayer()
         let watch = LiveWatchController(
-            broadcastID: "b1", repository: FakeBroadcasts(.success(broadcast(.live))), player: player, session: session(nil))
+            target: channel, repository: FakeBroadcasts(.success(broadcast(.live))), player: player, session: session(nil))
         await watch.load()
         #expect(watch.playback == .connecting)
 
@@ -124,15 +178,22 @@ private func session(_ member: Member?) -> SessionController {
         #expect(watch.playback == .playing)
     }
 
-    @Test func saysWhenTheBroadcastIsGoneAndKeepsTheScreenOnOtherFailures() async {
-        let gone = LiveWatchController(
-            broadcastID: "b1", repository: FakeBroadcasts(.failure(.server(status: 404, message: nil))), player: FakePlayer(),
+    @Test func saysWhenTheChannelOrBroadcastIsGoneAndKeepsTheScreenOnOtherFailures() async {
+        let noChannel = LiveWatchController(
+            target: channel, repository: FakeBroadcasts(.failure(.server(status: 404, message: nil))), player: FakePlayer(),
             session: session(nil))
-        await gone.load()
-        #expect(gone.phase == .failed("방송을 찾을 수 없습니다."))
+        await noChannel.load()
+        #expect(noChannel.phase == .failed("채널을 찾을 수 없습니다."))
+
+        let missing = FakeBroadcasts(.success(nil))
+        missing.byID = .failure(.server(status: 404, message: nil))
+        let noBroadcast = LiveWatchController(
+            target: .broadcast(id: "old"), repository: missing, player: FakePlayer(), session: session(nil))
+        await noBroadcast.load()
+        #expect(noBroadcast.phase == .failed("방송을 찾을 수 없습니다."))
 
         let flaky = LiveWatchController(
-            broadcastID: "b1", repository: FakeBroadcasts(.success(broadcast(.live)), .failure(.unreachable)),
+            target: channel, repository: FakeBroadcasts(.success(broadcast(.live)), .failure(.unreachable)),
             player: FakePlayer(), session: session(nil))
         await flaky.load()
         await flaky.load()
@@ -140,11 +201,19 @@ private func session(_ member: Member?) -> SessionController {
         #expect(flaky.refreshError != nil)
     }
 
-    @Test func theOwnerCanRenameAndEnd() async {
+    @Test func passesOnBlockedChannels() async {
+        let repository = FakeBroadcasts(.success(nil))
+        repository.blocked = true
+        let watch = LiveWatchController(target: channel, repository: repository, player: FakePlayer(), session: session(nil))
+        await watch.load()
+        #expect(watch.live?.blocked == true)
+    }
+
+    @Test func theOwnerCanRenameAndEndTheCurrentBroadcast() async {
         let repository = FakeBroadcasts(.success(broadcast(.live)))
         repository.renameResult = .success(broadcast(.live, title: "새 제목"))
         let player = FakePlayer()
-        let watch = LiveWatchController(broadcastID: "b1", repository: repository, player: player, session: session(hostMember))
+        let watch = LiveWatchController(target: channel, repository: repository, player: player, session: session(hostMember))
         await watch.load()
         #expect(watch.isOwner)
 
@@ -157,15 +226,17 @@ private func session(_ member: Member?) -> SessionController {
         #expect(!watch.isRenaming)
 
         await watch.end()
-        #expect(repository.calls.contains("end"))
-        #expect(watch.broadcast?.status == .ended)
+        #expect(repository.calls.contains("end b1"))
+        // 끝나면 오프라인이 된다
+        #expect(watch.live != nil)
+        #expect(watch.broadcast == nil)
         #expect(player.calls.last == "stop")
     }
 
     @Test func viewersAreNotOwners() async {
         let viewer = Member(id: "u2", email: "b@duse.dev", nickname: "시청자", isEmailVerified: true)
         let watch = LiveWatchController(
-            broadcastID: "b1", repository: FakeBroadcasts(.success(broadcast(.live))), player: FakePlayer(),
+            target: channel, repository: FakeBroadcasts(.success(broadcast(.live))), player: FakePlayer(),
             session: session(viewer))
         await watch.load()
         #expect(!watch.isOwner)

@@ -1,3 +1,4 @@
+import Domain
 import Controllers
 import Observation
 import SwiftUI
@@ -29,17 +30,17 @@ final class AppRouter {
     }
 
     var tab: Tab = .live
-    /// 라이브 탭이 열어야 할 방송. 열고 나면 nil로 돌린다
-    var pendingBroadcastID: String?
+    /// 라이브 탭이 열어야 할 시청 화면. 열고 나면 nil로 돌린다
+    var pendingLive: LiveTarget?
 
     func open(_ url: URL) {
-        guard let id = AppLink.liveBroadcastID(from: url) else { return }
-        openBroadcast(id)
+        guard let target = AppLink.liveTarget(from: url) else { return }
+        openLive(target)
     }
 
-    func openBroadcast(_ id: String) {
+    func openLive(_ target: LiveTarget) {
         tab = .live
-        pendingBroadcastID = id
+        pendingLive = target
     }
 }
 
@@ -103,6 +104,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
     ) async {
         guard let id = response.notification.request.content.userInfo["broadcastId"] as? String else { return }
-        await MainActor.run { AppModel.shared.router.openBroadcast(id) }
+        await MainActor.run { AppModel.shared.router.openLive(.broadcast(id: id)) }
     }
 }

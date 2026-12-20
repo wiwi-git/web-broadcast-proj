@@ -78,7 +78,7 @@ struct ChannelView: View {
                         .foregroundStyle(.secondary)
                 } else {
                     if let live = channel.live {
-                        NavigationLink(value: LiveRoute(id: live.id)) {
+                        NavigationLink(value: LiveRoute(nickname: live.owner.nickname)) {
                             BroadcastCard(broadcast: live)
                         }
                         .buttonStyle(.plain)

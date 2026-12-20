@@ -25,11 +25,11 @@ struct LiveListView: View {
                 .task { await controller.load() }
                 .contentDestinations(dependencies: dependencies, session: session)
         }
-        // 알림을 누르거나 webbroadcast://live/{id}로 들어오면 그 방송을 연다
-        .onChange(of: router.pendingBroadcastID, initial: true) { _, id in
-            guard let id else { return }
-            path = NavigationPath([LiveRoute(id: id)])
-            router.pendingBroadcastID = nil
+        // 알림을 누르거나 webbroadcast://live/@닉네임(또는 방송 id)으로 들어오면 그 시청 화면을 연다
+        .onChange(of: router.pendingLive, initial: true) { _, target in
+            guard let target else { return }
+            path = NavigationPath([LiveRoute(target: target)])
+            router.pendingLive = nil
         }
     }
 
@@ -88,7 +88,7 @@ private struct BroadcastGrid: View {
     var body: some View {
         LazyVGrid(columns: columns, spacing: 20) {
             ForEach(broadcasts) { broadcast in
-                NavigationLink(value: LiveRoute(id: broadcast.id)) {
+                NavigationLink(value: LiveRoute(nickname: broadcast.owner.nickname)) {
                     BroadcastCard(broadcast: broadcast)
                 }
                 .buttonStyle(.plain)
@@ -108,7 +108,10 @@ private struct NoLiveBroadcastView: View {
     }
 }
 
-/// 라이브 시청 화면으로 가는 길
+/// 라이브 시청 화면으로 가는 길. 계정마다 주소가 하나다(/live/@닉네임)
 struct LiveRoute: Hashable {
-    let id: String
+    let target: LiveTarget
+
+    init(target: LiveTarget) { self.target = target }
+    init(nickname: String) { target = .channel(nickname: nickname) }
 }

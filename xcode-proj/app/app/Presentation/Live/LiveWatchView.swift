@@ -4,24 +4,26 @@ import LiveMedia
 import SwiftUI
 
 /// 라이브 시청: 영상(WHEP), 제목과 방송 시간, Owner 조작, 댓글.
+/// 주소는 계정마다 하나(/live/@닉네임)라서 그 계정이 지금 하는 방송을 보여 주고, 방송하지 않을 때는 오프라인 안내를 보여 준다.
 /// 펼친 듀오처럼 넓으면 댓글을 오른쪽에 두고, 좁으면 아래에 둔다
 struct LiveWatchView: View {
     @State private var player: WHEPPlayer
     @State private var controller: LiveWatchController
-    @State private var comments: LiveCommentsController
     @State private var isFullscreen = false
     @Environment(\.dismiss) private var dismiss
     private let links: WebLinks
+    private let commentRepository: any CommentRepository
+    private let session: SessionController
 
-    init(broadcastID: String, dependencies: AppDependencies, session: SessionController) {
+    init(target: LiveTarget, dependencies: AppDependencies, session: SessionController) {
         let player = dependencies.makeLivePlayer()
         _player = State(initialValue: player)
         _controller = State(
             initialValue: LiveWatchController(
-                broadcastID: broadcastID, repository: dependencies.broadcasts, player: player, session: session))
-        _comments = State(
-            initialValue: LiveCommentsController(broadcastID: broadcastID, repository: dependencies.comments, session: session))
+                target: target, repository: dependencies.broadcasts, player: player, session: session))
         links = dependencies.links
+        commentRepository = dependencies.comments
+        self.session = session
     }
 
     var body: some View {
@@ -35,20 +37,31 @@ struct LiveWatchView: View {
                 } actions: {
                     Button("다시 시도") { Task { await controller.watch() } }
                 }
-            case .loaded(let broadcast):
-                layout(broadcast)
+            case .loaded(let live):
+                if live.blocked {
+                    ContentUnavailableView(
+                        "차단한 회원의 방송입니다", systemImage: "nosign",
+                        description: Text("내 정보 > 차단한 회원에서 차단을 풀 수 있습니다."))
+                } else if let broadcast = live.broadcast {
+                    layout(broadcast)
+                } else {
+                    OfflineView(live: live, refreshError: controller.refreshError)
+                }
             }
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if let broadcast = controller.broadcast {
+            if let live = controller.live, !live.blocked {
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
-                        ShareLink(item: links.share(broadcast: broadcast.id)) {
+                        // 계정마다 하나인 주소라서 다음 방송에도 그대로 쓸 수 있다
+                        ShareLink(item: links.share(live: live.owner.nickname)) {
                             Label("공유", systemImage: "square.and.arrow.up")
                         }
                         // 차단하면 그 회원의 방송이 보이지 않으므로 시청 화면을 닫는다
-                        ModerationButtons(target: .broadcast(id: broadcast.id), owner: broadcast.owner) { dismiss() }
+                        if let broadcast = live.broadcast {
+                            ModerationButtons(target: .broadcast(id: broadcast.id), owner: live.owner) { dismiss() }
+                        }
                     } label: {
                         // 공유 아이콘이면 신고·차단이 그 안에 있는 줄 모른다 (실기기 확인 12-20)
                         Image(systemName: "ellipsis.circle")
@@ -95,14 +108,18 @@ struct LiveWatchView: View {
                     }
                     .frame(width: stageWidth)
                     Divider()
-                    LiveCommentsView(controller: comments, active: broadcast.status != .ended)
+                    LiveCommentsPanel(broadcastID: broadcast.id, repository: commentRepository, session: session)
+                        // 다음 방송이 시작되면 그 방송의 댓글로 바뀐다
+                        .id(broadcast.id)
                 }
             } else {
                 VStack(alignment: .leading, spacing: 12) {
                     stage(broadcast).frame(height: stageHeight)
                     info(broadcast).padding(.horizontal)
                     Divider()
-                    LiveCommentsView(controller: comments, active: broadcast.status != .ended)
+                    LiveCommentsPanel(broadcastID: broadcast.id, repository: commentRepository, session: session)
+                        // 다음 방송이 시작되면 그 방송의 댓글로 바뀐다
+                        .id(broadcast.id)
                 }
             }
         }
@@ -180,6 +197,58 @@ struct LiveWatchView: View {
                 OwnerControls(controller: controller, status: broadcast.status)
             }
         }
+    }
+}
+
+/// 방송하지 않을 때. 몇 초마다 다시 읽다가 방송을 켜면 같은 화면에서 재생한다
+private struct OfflineView: View {
+    let live: ChannelLive
+    let refreshError: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ZStack {
+                Color.black
+                VStack(spacing: 6) {
+                    Text("지금은 방송 중이 아닙니다.").foregroundStyle(.white)
+                    if let ended = live.lastEndedAt {
+                        Text("마지막 방송 \(ended.formatted(date: .abbreviated, time: .shortened)) 종료")
+                            .font(.footnote)
+                            .foregroundStyle(.white.opacity(0.7))
+                    }
+                }
+            }
+            .aspectRatio(16 / 9, contentMode: .fit)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(live.owner.channelName).font(.title3.bold())
+                NavigationLink(value: ChannelRoute(nickname: live.owner.nickname)) {
+                    Text("@\(live.owner.nickname) 채널 보기")
+                }
+                Text("방송을 시작하면 이 화면에서 바로 재생됩니다. 채널을 팔로우하면 방송 시작 알림을 받습니다.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                if let refreshError {
+                    Text(refreshError).font(.footnote).foregroundStyle(.orange)
+                }
+            }
+            .padding(.horizontal)
+            Spacer(minLength: 0)
+        }
+    }
+}
+
+/// 방송 하나의 댓글. 방송이 바뀌면 .id로 새로 만든다
+private struct LiveCommentsPanel: View {
+    @State private var controller: LiveCommentsController
+
+    init(broadcastID: String, repository: any CommentRepository, session: SessionController) {
+        _controller = State(
+            initialValue: LiveCommentsController(broadcastID: broadcastID, repository: repository, session: session))
+    }
+
+    var body: some View {
+        // 시청 화면은 준비 중이거나 방송 중인 방송만 보여 준다
+        LiveCommentsView(controller: controller, active: true)
     }
 }
 
