@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { channelPath, type Broadcast, type UserSummary, type Video } from '../api.ts'
 import { formatDate, formatDuration, formatRelative } from '../format.ts'
+import { viewerCountText } from '../live/useViewerHeartbeat.ts'
 
 /** Content의 주인. Channel 이름을 보이고, 누르면 그 Channel로 간다 */
 export function ChannelLink({ owner }: { owner: UserSummary }) {
@@ -51,7 +52,7 @@ export function BroadcastCard({ broadcast, showOwner = true }: { broadcast: Broa
       )}
       <p className="meta">
         {live && broadcast.startedAt
-          ? `${formatRelative(broadcast.startedAt)} 시작`
+          ? [`${formatRelative(broadcast.startedAt)} 시작`, viewerCountText(broadcast.viewerCount)].filter(Boolean).join(' · ')
           : broadcast.endedAt && `${formatDate(broadcast.endedAt)} 종료`}
       </p>
     </div>

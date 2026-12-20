@@ -13,6 +13,7 @@ import { formatDate } from '../format.ts'
 import { useBroadcast } from '../live/useBroadcast.ts'
 import { useBroadcastDonations } from '../live/useBroadcastDonations.ts'
 import { useElapsed } from '../live/useElapsed.ts'
+import { useViewerHeartbeat, viewerCountText } from '../live/useViewerHeartbeat.ts'
 
 export default function LiveWatchPage() {
   const { id = '' } = useParams()
@@ -23,6 +24,8 @@ export default function LiveWatchPage() {
   const [renamed, setRenamed] = useState<Broadcast | null>(null)
   const broadcast = renamed && polled && renamed.id === polled.id && renamed.status === polled.status ? renamed : polled
   const elapsed = useElapsed(broadcast?.status === 'LIVE' ? broadcast.startedAt : null)
+  // 방송자 본인이 자기 방송을 열어 봐도 시청자로 세지 않는다
+  useViewerHeartbeat(broadcast?.id ?? null, broadcast?.status === 'LIVE' && me?.id !== broadcast.owner.id)
   const { donations, alert, dismissAlert } = useBroadcastDonations(
     broadcast?.id ?? null,
     !!broadcast && broadcast.status !== 'ENDED',
@@ -68,6 +71,7 @@ export default function LiveWatchPage() {
             <>
               {' · '}
               <span className="badge live inline">LIVE</span> {elapsed} 방송 중
+              {viewerCountText(broadcast.viewerCount) && ` · ${viewerCountText(broadcast.viewerCount)}`}
             </>
           )}
           {broadcast.status === 'ENDED' && broadcast.endedAt && ` · ${formatDate(broadcast.endedAt)} 종료`}

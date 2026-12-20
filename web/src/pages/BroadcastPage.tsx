@@ -11,6 +11,7 @@ import { useBroadcast } from '../live/useBroadcast.ts'
 import { useBroadcastDonations } from '../live/useBroadcastDonations.ts'
 import { useElapsed } from '../live/useElapsed.ts'
 import { useWakeLock } from '../live/useWakeLock.ts'
+import { viewerCountText } from '../live/useViewerHeartbeat.ts'
 
 type Facing = 'user' | 'environment'
 /** 송출할 대상. 화면 공유는 지원하는 기기(데스크톱)에서만 고를 수 있다 */
@@ -276,7 +277,9 @@ function Broadcaster() {
         {cameraError && <p className="camera-message error">{cameraError}</p>}
         {transmitting && (
           <span className={isLive ? 'badge live camera-badge' : 'badge camera-badge'}>
-            {isLive ? `LIVE ${elapsed}` : '연결 중…'}
+            {isLive
+              ? [`LIVE ${elapsed}`, viewerCountText(broadcast?.viewerCount)].filter(Boolean).join(' · ')
+              : '연결 중…'}
           </span>
         )}
         {isLive && alert && <DonationAlert key={alert.id} donation={alert} onDone={dismissAlert} />}

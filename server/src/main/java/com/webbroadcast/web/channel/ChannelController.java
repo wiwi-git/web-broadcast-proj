@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.webbroadcast.block.BlockService;
 import com.webbroadcast.broadcast.BroadcastService;
+import com.webbroadcast.broadcast.BroadcastViewers;
 import com.webbroadcast.follow.FollowService;
 import com.webbroadcast.user.CurrentUser;
 import com.webbroadcast.user.User;
@@ -48,9 +49,12 @@ class ChannelController {
 	private final FollowService followService;
 	private final BlockService blockService;
 
+	private final BroadcastViewers viewers;
+
 	ChannelController(UserService userService, BroadcastService broadcastService, VideoService videoService,
-			FollowService followService, BlockService blockService) {
+			FollowService followService, BlockService blockService, BroadcastViewers viewers) {
 		this.userService = userService;
+		this.viewers = viewers;
 		this.broadcastService = broadcastService;
 		this.videoService = videoService;
 		this.followService = followService;
@@ -70,7 +74,7 @@ class ChannelController {
 		return new ChannelResponse(
 				UserSummary.from(owner),
 				owner.getCreatedAt(),
-				broadcastService.findLiveOf(owner.getId()).map(BroadcastResponse::from).orElse(null),
+				broadcastService.findLiveOf(owner.getId()).map(b -> BroadcastResponse.from(b, viewers.count(b.getId()))).orElse(null),
 				VideoPageResponse.from(videoService.listPublishedBy(owner.getId(), page)),
 				followerCount,
 				followService.isFollowing(CurrentUser.idOf(user), owner.getId()),

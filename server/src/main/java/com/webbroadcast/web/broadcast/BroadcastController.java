@@ -2,6 +2,7 @@ package com.webbroadcast.web.broadcast;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -19,13 +20,15 @@ import org.springframework.web.bind.annotation.RestController;
 import com.webbroadcast.block.BlockService;
 import com.webbroadcast.broadcast.Broadcast;
 import com.webbroadcast.broadcast.BroadcastService;
+import com.webbroadcast.broadcast.BroadcastStatus;
+import com.webbroadcast.broadcast.BroadcastViewers;
 import com.webbroadcast.broadcast.MediaPath;
 import com.webbroadcast.user.CurrentUser;
 
 /** 목록·상세는 누구나, 시작은 로그인한 User, 그 밖의 제어는 Owner만 (SecurityConfig, BroadcastService). */
 @RestController
 @RequestMapping("/api/broadcasts")
-class BroadcastController {
+public class BroadcastController {
 
 	/** 미디어 서버의 WHIP 송출 주소. 웹 서버(개발 중에는 Vite)가 이 경로를 미디어 서버로 넘긴다. */
 	private static final String WHIP_PATH = "/whip/";
@@ -48,12 +51,21 @@ class BroadcastController {
 	record ListResponse(List<BroadcastResponse> live, List<BroadcastResponse> recentlyEnded) {
 	}
 
+	/** 시청 화면이 만든 기기 id. 앱을 다시 켜거나 페이지를 새로 열면 바뀌어도 된다 */
+	record HeartbeatRequest(UUID viewerId) {
+	}
+
+	/** 시청 인원 하트비트 주소. SecurityConfig가 로그인·CSRF 없이 받는다 */
+	public static final String VIEWERS_PATH = "/api/broadcasts/*/viewers";
+
 	private final BroadcastService broadcastService;
 	private final BlockService blockService;
+	private final BroadcastViewers viewers;
 
-	BroadcastController(BroadcastService broadcastService, BlockService blockService) {
+	BroadcastController(BroadcastService broadcastService, BlockService blockService, BroadcastViewers viewers) {
 		this.broadcastService = broadcastService;
 		this.blockService = blockService;
+		this.viewers = viewers;
 	}
 
 	@PostMapping
@@ -62,21 +74,24 @@ class BroadcastController {
 				Boolean.TRUE.equals(request.simulcast()));
 		UUID id = started.broadcast().getId();
 		return ResponseEntity.created(URI.create("/api/broadcasts/" + id))
-			.body(new StartResponse(BroadcastResponse.forOwner(started.broadcast()), started.streamKey(), whipUrl(id)));
+			.body(new StartResponse(BroadcastResponse.forOwner(started.broadcast(), 0), started.streamKey(), whipUrl(id)));
 	}
 
 	/** 로그인했으면 차단한 User의 Broadcast는 빠진다 */
 	@GetMapping
 	ListResponse list(@AuthenticationPrincipal CurrentUser user) {
 		Set<UUID> blocked = blockService.blockedBy(CurrentUser.idOf(user));
-		return new ListResponse(visible(broadcastService.listLive(), blocked),
-				visible(broadcastService.listRecentlyEnded(), blocked));
+		List<Broadcast> live = broadcastService.listLive();
+		Map<UUID, Integer> counts = viewers.count(live.stream().map(Broadcast::getId).toList());
+		return new ListResponse(visible(live, blocked, counts),
+				visible(broadcastService.listRecentlyEnded(), blocked, Map.of()));
 	}
 
-	private static List<BroadcastResponse> visible(List<Broadcast> broadcasts, Set<UUID> blockedOwners) {
+	private static List<BroadcastResponse> visible(List<Broadcast> broadcasts, Set<UUID> blockedOwners,
+			Map<UUID, Integer> viewerCounts) {
 		return broadcasts.stream()
 			.filter(b -> !blockedOwners.contains(b.getOwner().getId()))
-			.map(BroadcastResponse::from)
+			.map(b -> BroadcastResponse.from(b, viewerCounts.getOrDefault(b.getId(), 0)))
 			.toList();
 	}
 
@@ -85,13 +100,28 @@ class BroadcastController {
 	BroadcastResponse get(@AuthenticationPrincipal CurrentUser user, @PathVariable UUID id) {
 		Broadcast broadcast = broadcastService.get(id);
 		boolean owner = user != null && broadcast.getOwner().is(user.id());
-		return owner ? BroadcastResponse.forOwner(broadcast) : BroadcastResponse.from(broadcast);
+		int count = broadcast.getStatus() == BroadcastStatus.LIVE ? viewers.count(id) : 0;
+		return owner ? BroadcastResponse.forOwner(broadcast, count) : BroadcastResponse.from(broadcast, count);
+	}
+
+	/**
+	 * 시청 화면이 BroadcastViewers.HEARTBEAT_INTERVAL마다 보낸다. 로그인하지 않아도 된다.
+	 * 방송 중이 아니면 세지 않고 그냥 204를 준다(방송이 막 끝난 시청 화면이 오류를 보지 않게)
+	 */
+	@PostMapping("/{id}/viewers")
+	ResponseEntity<Void> heartbeat(@PathVariable UUID id, @RequestBody HeartbeatRequest request) {
+		if (request.viewerId() == null) {
+			return ResponseEntity.badRequest().build();
+		}
+		viewers.heartbeat(id, request.viewerId());
+		return ResponseEntity.noContent().build();
 	}
 
 	@PatchMapping("/{id}")
 	BroadcastResponse rename(@AuthenticationPrincipal CurrentUser user, @PathVariable UUID id,
 			@RequestBody TitleRequest request) {
-		return BroadcastResponse.forOwner(broadcastService.rename(id, user.id(), request.title()));
+		Broadcast renamed = broadcastService.rename(id, user.id(), request.title());
+		return BroadcastResponse.forOwner(renamed, renamed.getStatus() == BroadcastStatus.LIVE ? viewers.count(id) : 0);
 	}
 
 	@PostMapping("/{id}/end")
