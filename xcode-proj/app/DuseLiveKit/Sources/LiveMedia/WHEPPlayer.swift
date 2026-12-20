@@ -1,4 +1,3 @@
-import AVFAudio
 import Domain
 import Foundation
 import Observation
@@ -33,7 +32,6 @@ public final class WHEPPlayer: NSObject, LivePlayer {
         stop()
         self.url = url
         hasPlayed = false
-        Self.useSpeaker()
         connect()
     }
 
@@ -57,7 +55,7 @@ public final class WHEPPlayer: NSObject, LivePlayer {
         // 송출(whip.ts)처럼 STUN/TURN 없이 미디어 서버가 SDP에 적어 준 주소로 바로 붙는다
         configuration.iceServers = []
         let constraints = RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)
-        guard let connection = MediaFactory.shared.peerConnection(with: configuration, constraints: constraints, delegate: self)
+        guard let connection = MediaFactory.viewer.peerConnection(with: configuration, constraints: constraints, delegate: self)
         else { return retry() }
         self.connection = connection
 
@@ -124,18 +122,6 @@ public final class WHEPPlayer: NSObject, LivePlayer {
         while connection.iceGatheringState != .complete, ContinuousClock.now < deadline, !Task.isCancelled {
             try? await Task.sleep(for: .milliseconds(50))
         }
-    }
-
-    /// libwebrtc는 받기만 해도 소리를 통화용(수화부 스피커)으로 내려 한다. 아래쪽 스피커로 내고 다른 앱 소리와 섞지 않는다.
-    /// 마이크는 쓰지 않으므로 녹음 권한을 묻지 않는다
-    private static func useSpeaker() {
-        #if os(iOS)
-        let configuration = RTCAudioSessionConfiguration.webRTC()
-        configuration.category = AVAudioSession.Category.playAndRecord.rawValue
-        configuration.categoryOptions = [.defaultToSpeaker, .allowBluetoothA2DP]
-        configuration.mode = AVAudioSession.Mode.default.rawValue
-        RTCAudioSessionConfiguration.setWebRTC(configuration)
-        #endif
     }
 }
 

@@ -9,6 +9,7 @@ struct LiveWatchView: View {
     @State private var player: WHEPPlayer
     @State private var controller: LiveWatchController
     @State private var comments: LiveCommentsController
+    @State private var isFullscreen = false
     @Environment(\.dismiss) private var dismiss
     private let links: WebLinks
 
@@ -63,6 +64,11 @@ struct LiveWatchView: View {
         // 보는 동안 화면이 꺼지지 않게 한다
         .onChange(of: controller.playback == .playing) { _, playing in
             UIApplication.shared.isIdleTimerDisabled = playing
+            // 방송이 끊기거나 끝나면 전체화면을 닫는다
+            if !playing { isFullscreen = false }
+        }
+        .fullScreenCover(isPresented: $isFullscreen) {
+            LiveFullscreenView(player: player)
         }
         .sheet(isPresented: $controller.isRenaming) {
             RenameSheet(controller: controller)
@@ -110,6 +116,19 @@ struct LiveWatchView: View {
                 if controller.playback != .playing {
                     StageNotice(
                         text: controller.playback == .reconnecting ? "다시 연결하는 중…" : "연결하는 중…", spinner: true)
+                } else {
+                    Button {
+                        isFullscreen = true
+                    } label: {
+                        Image(systemName: "arrow.up.left.and.arrow.down.right")
+                            .font(.body.bold())
+                            .foregroundStyle(.white)
+                            .padding(10)
+                            .background(.black.opacity(0.5), in: .circle)
+                    }
+                    .accessibilityLabel("전체화면")
+                    .padding(8)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 }
             case .pending:
                 StageNotice(text: "방송 준비 중입니다.", spinner: true)

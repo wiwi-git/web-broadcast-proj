@@ -198,11 +198,24 @@ extension WHIPPublisher: RTCPeerConnectionDelegate {
     nonisolated public func peerConnection(_ peerConnection: RTCPeerConnection, didOpen dataChannel: RTCDataChannel) {}
 }
 
-/// libwebrtc의 공장은 앱에 하나만 둔다 (시청과 송출이 같이 쓴다)
+/// libwebrtc의 공장. 송출과 시청은 소리 장치가 달라 공장을 따로 둔다
 enum MediaFactory {
+    /// 송출용. 기본 소리 장치(통화용, 에코 제거)로 마이크를 연다
     @MainActor static let shared: RTCPeerConnectionFactory = {
         RTCInitializeSSL()
         return RTCPeerConnectionFactory(
             encoderFactory: RTCDefaultVideoEncoderFactory(), decoderFactory: RTCDefaultVideoDecoderFactory())
+    }()
+
+    /// 시청용. 받은 소리를 미디어 재생으로만 낸다(음량 버튼이 미디어 음량을 바꾼다, PlaybackAudioDevice)
+    @MainActor static let viewer: RTCPeerConnectionFactory = {
+        RTCInitializeSSL()
+        #if os(iOS)
+        return RTCPeerConnectionFactory(
+            encoderFactory: RTCDefaultVideoEncoderFactory(), decoderFactory: RTCDefaultVideoDecoderFactory(),
+            audioDevice: PlaybackAudioDevice())
+        #else
+        return shared
+        #endif
     }()
 }
