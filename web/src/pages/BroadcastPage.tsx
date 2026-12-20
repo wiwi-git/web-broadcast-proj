@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/useAuth.ts'
-import { ApiError, BROADCAST_TITLE_MAX_LENGTH, endBroadcast, startBroadcast, type StartedBroadcast } from '../api.ts'
+import {
+  ApiError,
+  BROADCAST_TITLE_MAX_LENGTH,
+  endBroadcast,
+  renameBroadcast,
+  startBroadcast,
+  type StartedBroadcast,
+} from '../api.ts'
 import { publish, type WhipSession } from '../live/whip.ts'
 import ConfirmButton from '../components/ConfirmButton.tsx'
 import DonationAlert from '../components/DonationAlert.tsx'
@@ -297,7 +304,7 @@ function Broadcaster() {
       {phase.kind === 'on-air' ? (
         <>
           <div className="broadcaster-controls">
-            <p className="broadcaster-title">{title.trim()}</p>
+            <OnAirTitle id={phase.id} polledTitle={broadcast?.title ?? title.trim()} />
             {broadcast?.simulcastStatus && <SimulcastStatusLine status={broadcast.simulcastStatus} />}
             {error && <p className="hint error">{error}</p>}
             <ConfirmButton className="button danger" message="방송을 종료할까요?" confirmLabel="종료" onConfirm={handleEnd}>
@@ -354,6 +361,75 @@ function Broadcaster() {
           </button>
         </form>
       )}
+    </div>
+  )
+}
+
+/**
+ * 송출 중인 방송 제목과 제목 수정. 시청 화면(LiveWatchPage)의 Owner 제목 수정과 같은 API를 쓴다.
+ * 앱 등 다른 곳에서 바꾼 제목도 3초 조회(polledTitle)로 따라간다
+ */
+function OnAirTitle({ id, polledTitle }: { id: string; polledTitle: string }) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+  // 저장한 제목을 다음 조회가 따라올 때까지 보여 준다. 조회한 제목이 저장할 때와 달라지면 조회한 쪽을 따른다
+  const [saved, setSaved] = useState<{ title: string; before: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const shown = saved && polledTitle === saved.before ? saved.title : polledTitle
+
+  async function handleSave(event: FormEvent) {
+    event.preventDefault()
+    setBusy(true)
+    setError(null)
+    try {
+      const renamed = await renameBroadcast(id, draft.trim())
+      setSaved({ title: renamed.title, before: polledTitle })
+      setEditing(false)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (editing) {
+    return (
+      <form className="owner-actions" onSubmit={handleSave}>
+        <input
+          type="text"
+          className="text-input"
+          aria-label="방송 제목"
+          maxLength={BROADCAST_TITLE_MAX_LENGTH}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          autoFocus
+        />
+        <button type="button" className="button small" onClick={() => setEditing(false)}>
+          취소
+        </button>
+        <button type="submit" className="button primary small" disabled={busy || !draft.trim()}>
+          저장
+        </button>
+        {error && <p className="hint error">{error}</p>}
+      </form>
+    )
+  }
+
+  return (
+    <div className="owner-actions">
+      <p className="broadcaster-title">{shown}</p>
+      <button
+        type="button"
+        className="button small"
+        onClick={() => {
+          setDraft(shown)
+          setError(null)
+          setEditing(true)
+        }}
+      >
+        제목 수정
+      </button>
     </div>
   )
 }

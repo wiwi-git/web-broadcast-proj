@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { channelPath, type Broadcast, type UserSummary, type Video } from '../api.ts'
+import { channelPath, livePath, type Broadcast, type UserSummary, type Video } from '../api.ts'
 import { formatDate, formatDuration, formatRelative } from '../format.ts'
 import { viewerCountText } from '../live/useViewerHeartbeat.ts'
 
@@ -39,7 +39,7 @@ export function BroadcastCard({ broadcast, showOwner = true }: { broadcast: Broa
   const live = broadcast.status === 'LIVE'
   return (
     <div className={live ? 'video-card' : 'video-card ended'}>
-      <Link to={`/live/${broadcast.id}`} className="video-card-link">
+      <Link to={livePath(broadcast.owner.nickname)} className="video-card-link">
         <div className="thumbnail live-thumbnail">
           <span className={live ? 'badge live' : 'badge'}>{live ? 'LIVE' : '종료'}</span>
         </div>

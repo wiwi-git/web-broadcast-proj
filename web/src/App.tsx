@@ -69,7 +69,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/live" element={<LiveListPage />} />
-          <Route path="/live/:id" element={<LiveWatchPage />} />
+          <Route path="/live/:key" element={<LiveWatchPage />} />
           <Route
             path="/live/:id/donate"
             element={

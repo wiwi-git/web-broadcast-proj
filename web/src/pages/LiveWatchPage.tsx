@@ -1,6 +1,17 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { BROADCAST_TITLE_MAX_LENGTH, deleteBroadcast, endBroadcast, renameBroadcast, type Broadcast } from '../api.ts'
+import {
+  ApiError,
+  BROADCAST_TITLE_MAX_LENGTH,
+  channelPath,
+  deleteBroadcast,
+  endBroadcast,
+  fetchBroadcast,
+  livePath,
+  renameBroadcast,
+  type Broadcast,
+  type UserSummary,
+} from '../api.ts'
 import { loginPath, useAuth } from '../auth/useAuth.ts'
 import ConfirmButton from '../components/ConfirmButton.tsx'
 import DonationAlert from '../components/DonationAlert.tsx'
@@ -10,28 +21,91 @@ import BlockButton from '../components/BlockButton.tsx'
 import ReportButton from '../components/ReportButton.tsx'
 import { ChannelLink } from '../components/ContentCards.tsx'
 import { formatDate } from '../format.ts'
-import { useBroadcast } from '../live/useBroadcast.ts'
+import { useChannelLive } from '../live/useChannelLive.ts'
 import { useBroadcastDonations } from '../live/useBroadcastDonations.ts'
 import { useElapsed } from '../live/useElapsed.ts'
 import { useViewerHeartbeat, viewerCountText } from '../live/useViewerHeartbeat.ts'
 
+/**
+ * 라이브 시청 화면. 주소는 계정마다 하나(/live/@닉네임)이고, 그 계정이 지금 하는 방송을 보여 준다.
+ * 방송하지 않을 때는 오프라인 안내를 보여 주고, 방송을 켜면 같은 화면에서 바로 재생된다.
+ * /live/{방송 id}는 그 방송을 한 계정의 주소로 옮긴다(후원 기록·운영자 화면·앱 결제 뒤 돌아오기 등이 방송 id로 연다)
+ */
 export default function LiveWatchPage() {
-  const { id = '' } = useParams()
+  const { key = '' } = useParams()
+  if (key.startsWith('@')) return <ChannelLiveView nickname={key.slice(1)} />
+  return <BroadcastIdRedirect id={key} />
+}
+
+function BroadcastIdRedirect({ id }: { id: string }) {
+  const navigate = useNavigate()
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    fetchBroadcast(id)
+      .then((b) => {
+        if (!cancelled) navigate(livePath(b.owner.nickname), { replace: true })
+      })
+      .catch((e: Error) => {
+        if (!cancelled) setError(e instanceof ApiError && e.status === 404 ? '방송을 찾을 수 없습니다.' : e.message)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [id, navigate])
+
+  return <p className={error ? 'notice error' : 'notice'}>{error ?? '불러오는 중…'}</p>
+}
+
+function ChannelLiveView({ nickname }: { nickname: string }) {
+  const { live, error } = useChannelLive(nickname)
+
+  if (!live) return <p className={error ? 'notice error' : 'notice'}>{error ?? '불러오는 중…'}</p>
+  if (live.blocked) {
+    return (
+      <p className="notice">
+        차단한 회원의 방송입니다. <Link to="/account">내 계정</Link>에서 차단을 풀 수 있습니다.
+      </p>
+    )
+  }
+  if (!live.broadcast) return <OfflineView owner={live.owner} lastEndedAt={live.lastEndedAt} />
+  return <BroadcastView polled={live.broadcast} />
+}
+
+/** 방송하지 않을 때. 방송을 켜면 useChannelLive가 다시 읽어 BroadcastView로 바뀐다 */
+function OfflineView({ owner, lastEndedAt }: { owner: UserSummary; lastEndedAt: string | null }) {
+  return (
+    <div className="live-layout">
+      <article className="live-main">
+        <div className="stage">
+          <div className="player-placeholder">
+            <p>지금은 방송 중이 아닙니다.</p>
+            {lastEndedAt && <p className="meta">마지막 방송 {formatDate(lastEndedAt)} 종료</p>}
+          </div>
+        </div>
+        <div className="title-row">
+          <h1 className="video-title">{owner.channelName}</h1>
+        </div>
+        <p className="meta">
+          <ChannelLink owner={owner} /> · 방송을 시작하면 이 화면에서 바로 재생됩니다.{' '}
+          <Link to={channelPath(owner.nickname)}>채널에서 팔로우</Link>하면 방송 시작 알림을 받을 수 있습니다(앱).
+        </p>
+      </article>
+    </div>
+  )
+}
+
+function BroadcastView({ polled }: { polled: Broadcast }) {
   const { me } = useAuth()
   const navigate = useNavigate()
-  const { broadcast: polled, error } = useBroadcast(id)
   // Owner가 방금 바꾼 제목을 다음 조회 전까지 보여 준다
   const [renamed, setRenamed] = useState<Broadcast | null>(null)
-  const broadcast = renamed && polled && renamed.id === polled.id && renamed.status === polled.status ? renamed : polled
-  const elapsed = useElapsed(broadcast?.status === 'LIVE' ? broadcast.startedAt : null)
+  const broadcast = renamed && renamed.id === polled.id && renamed.status === polled.status ? renamed : polled
+  const elapsed = useElapsed(broadcast.status === 'LIVE' ? broadcast.startedAt : null)
   // 방송자 본인이 자기 방송을 열어 봐도 시청자로 세지 않는다
-  useViewerHeartbeat(broadcast?.id ?? null, broadcast?.status === 'LIVE' && me?.id !== broadcast.owner.id)
-  const { donations, alert, dismissAlert } = useBroadcastDonations(
-    broadcast?.id ?? null,
-    !!broadcast && broadcast.status !== 'ENDED',
-  )
-
-  if (!broadcast) return <p className={error ? 'notice error' : 'notice'}>{error ?? '불러오는 중…'}</p>
+  useViewerHeartbeat(broadcast.id, broadcast.status === 'LIVE' && me?.id !== broadcast.owner.id)
+  const { donations, alert, dismissAlert } = useBroadcastDonations(broadcast.id, broadcast.status !== 'ENDED')
 
   return (
     <div className="live-layout">
@@ -41,14 +115,8 @@ export default function LiveWatchPage() {
           <HlsPlayer src={broadcast.playbackUrl} webrtcUrl={broadcast.webrtcUrl ?? undefined} autoPlay />
         ) : (
           <div className="player-placeholder">
-            {broadcast.status === 'PENDING' ? (
-              <>
-                <div className="spinner" />
-                <p>방송 준비 중입니다.</p>
-              </>
-            ) : (
-              <p>방송이 종료되었습니다.</p>
-            )}
+            <div className="spinner" />
+            <p>방송 준비 중입니다.</p>
           </div>
         )}
         {alert && broadcast.status === 'LIVE' && <DonationAlert key={alert.id} donation={alert} onDone={dismissAlert} />}
@@ -74,7 +142,6 @@ export default function LiveWatchPage() {
               {viewerCountText(broadcast.viewerCount) && ` · ${viewerCountText(broadcast.viewerCount)}`}
             </>
           )}
-          {broadcast.status === 'ENDED' && broadcast.endedAt && ` · ${formatDate(broadcast.endedAt)} 종료`}
         </p>
         <div className="report-row">
           <ReportButton targetType="BROADCAST" targetId={broadcast.id} ownerId={broadcast.owner.id} />
@@ -88,12 +155,7 @@ export default function LiveWatchPage() {
         {me?.id === broadcast.owner.id && <OwnerControls broadcast={broadcast} onRenamed={setRenamed} />}
       </article>
 
-      <LiveComments
-        key={broadcast.id}
-        broadcastId={broadcast.id}
-        active={broadcast.status !== 'ENDED'}
-        donations={donations}
-      />
+      <LiveComments key={broadcast.id} broadcastId={broadcast.id} active donations={donations} />
     </div>
   )
 }

@@ -4,11 +4,14 @@ import {
   changePassword,
   channelPath,
   fetchBlocks,
+  fetchFollows,
+  setFollowing,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   resendVerification,
   unblockUser,
   type BlockedUser,
+  type FollowedChannel,
 } from '../api.ts'
 import { loginPath, useAuth } from '../auth/useAuth.ts'
 import { CONTACT_EMAIL } from '../legal.ts'
@@ -74,6 +77,8 @@ export default function AccountPage() {
       {!me.emailVerified && <ResendVerification />}
 
       <ChangePasswordForm />
+
+      <FollowedChannels />
 
       <BlockedUsers />
 
@@ -231,6 +236,74 @@ function ChangePasswordForm() {
           {busy ? '바꾸는 중…' : '비밀번호 바꾸기'}
         </button>
       </form>
+    </section>
+  )
+}
+
+/** 내가 팔로우한 Channel. 방송 중이면 LIVE, 여기서 팔로우를 끊을 수 있다 */
+function FollowedChannels() {
+  const [follows, setFollows] = useState<FollowedChannel[] | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    fetchFollows()
+      .then((data) => {
+        if (!cancelled) setFollows(data)
+      })
+      .catch((e: Error) => {
+        if (!cancelled) setError(e.message)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  async function handleUnfollow(nickname: string) {
+    setBusy(nickname)
+    setError(null)
+    try {
+      await setFollowing(nickname, false)
+      setFollows((current) => current!.filter((f) => f.channel.nickname !== nickname))
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <section className="account-section">
+      <h2>팔로우한 채널</h2>
+      {follows?.length === 0 && <p className="meta">팔로우한 채널이 없습니다. 채널 화면에서 팔로우할 수 있습니다.</p>}
+      {follows && follows.length > 0 && (
+        <ul className="blocked-list">
+          {follows.map((f) => (
+            <li key={f.channel.id} className="blocked-item">
+              <span>
+                <Link to={channelPath(f.channel.nickname)}>{f.channel.channelName}</Link>{' '}
+                <span className="meta">@{f.channel.nickname}</span>
+                {f.live && (
+                  <>
+                    {' '}
+                    <span className="badge live inline">LIVE</span>
+                  </>
+                )}
+              </span>
+              <button
+                type="button"
+                className="button small"
+                disabled={busy === f.channel.nickname}
+                onClick={() => handleUnfollow(f.channel.nickname)}
+              >
+                팔로우 취소
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {error && <p className="hint error">{error}</p>}
     </section>
   )
 }

@@ -10,6 +10,7 @@ import {
   DONATION_PRESETS,
   fetchBroadcast,
   fetchPaymentClientKey,
+  livePath,
   startDonation,
   type Broadcast,
 } from '../api.ts'
@@ -47,7 +48,7 @@ export default function DonatePage() {
   if (loadError) return <p className="notice error">{loadError}</p>
   if (!broadcast || !me) return <p className="notice">불러오는 중…</p>
   const back = (
-    <Link to={`/live/${broadcast.id}`} className="button">
+    <Link to={livePath(broadcast.owner.nickname)} className="button">
       방송으로 돌아가기
     </Link>
   )
@@ -199,7 +200,7 @@ function DonateForm({
       {canceled && <p className="hint">후원을 취소했습니다. 결제되지 않았습니다.</p>}
       <p className="hint">결제수단은 다음에 열리는 토스페이먼츠 결제창에서 고릅니다. 테스트 결제라 실제로 돈이 빠져나가지 않습니다.</p>
       <div className="actions">
-        <Link to={`/live/${broadcast.id}`} className="button">
+        <Link to={livePath(broadcast.owner.nickname)} className="button">
           취소
         </Link>
         <button type="submit" className="button primary" disabled={!payment || !!invalidAmount || busy}>

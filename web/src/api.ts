@@ -250,11 +250,42 @@ export function channelPath(nickname: string): string {
   return `/@${encodeURIComponent(nickname)}`
 }
 
+/** 계정마다 하나인 라이브 주소. 방송할 때마다 바뀌지 않는다 */
+export function livePath(nickname: string): string {
+  return `/live/@${encodeURIComponent(nickname)}`
+}
+
+/** 계정의 라이브 주소가 지금 보여 줄 것. broadcast가 없으면 오프라인이다 */
+export interface ChannelLive {
+  owner: UserSummary
+  /** 준비 중이거나 방송 중인 방송 */
+  broadcast: Broadcast | null
+  /** 마지막으로 방송을 끝낸 시각 */
+  lastEndedAt: string | null
+  /** 내가 차단한 회원이면 방송을 주지 않는다 */
+  blocked: boolean
+}
+
+export function fetchChannelLive(nickname: string): Promise<ChannelLive> {
+  return getJson(`/api/channels/${encodeURIComponent(nickname)}/live`)
+}
+
 export function fetchChannel(nickname: string, page = 0): Promise<Channel> {
   return getJson(`/api/channels/${encodeURIComponent(nickname)}?page=${page}`)
 }
 
 /** 로그인한 회원이 남의 Channel을 팔로우하거나 취소한다. 팔로우한 Channel이 방송을 시작하면 앱으로 알림이 간다 */
+/** 내가 팔로우한 Channel. live면 지금 방송 중이다 */
+export interface FollowedChannel {
+  channel: UserSummary
+  live: boolean
+}
+
+/** 최근에 팔로우한 순. 로그인해야 한다 */
+export function fetchFollows(): Promise<FollowedChannel[]> {
+  return getJson('/api/follows')
+}
+
 export function setFollowing(nickname: string, follow: boolean): Promise<FollowState> {
   return sendJson(follow ? 'PUT' : 'DELETE', `/api/channels/${encodeURIComponent(nickname)}/follow`)
 }
