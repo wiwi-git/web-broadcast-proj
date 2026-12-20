@@ -17,8 +17,18 @@ public interface BroadcastRepository extends JpaRepository<Broadcast, UUID> {
 	@EntityGraph(attributePaths = "owner")
 	List<Broadcast> findByStatusAndHiddenAtIsNullOrderByStartedAtDesc(BroadcastStatus status);
 
+	/** 최근 종료 목록을 계정마다 하나로 줄이기 전의 후보 */
 	@EntityGraph(attributePaths = "owner")
-	List<Broadcast> findTop20ByStatusAndHiddenAtIsNullOrderByEndedAtDesc(BroadcastStatus status);
+	List<Broadcast> findTop200ByStatusAndHiddenAtIsNullOrderByEndedAtDesc(BroadcastStatus status);
+
+	/** 계정의 고정 라이브 주소(/live/@닉네임)에 띄울 지금 방송(준비 중이거나 방송 중) */
+	@EntityGraph(attributePaths = "owner")
+	Optional<Broadcast> findFirstByOwnerIdAndStatusInAndHiddenAtIsNullOrderByCreatedAtDesc(UUID ownerId,
+			Collection<BroadcastStatus> statuses);
+
+	/** 계정의 마지막으로 끝난 방송. 오프라인 안내에 그 시각을 보여 준다 */
+	Optional<Broadcast> findFirstByOwnerIdAndStatusAndHiddenAtIsNullOrderByEndedAtDesc(UUID ownerId,
+			BroadcastStatus status);
 
 	/** 운영자 화면용. 정렬은 pageable로 준다 */
 	@EntityGraph(attributePaths = "owner")

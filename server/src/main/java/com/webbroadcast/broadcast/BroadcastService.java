@@ -1,5 +1,11 @@
 package com.webbroadcast.broadcast;
 
+import java.time.Instant;
+
+import java.util.stream.Collectors;
+
+import java.util.HashSet;
+
 import java.time.Clock;
 import java.util.EnumSet;
 import java.util.List;
@@ -121,9 +127,32 @@ public class BroadcastService {
 				BroadcastStatus.LIVE);
 	}
 
-	/** 최근 종료된 Broadcast 20개. */
+	public static final int RECENTLY_ENDED_LIMIT = 20;
+
+	/**
+	 * 최근 종료된 Broadcast를 계정마다 하나(가장 최근)씩 20개까지. 라이브 주소가 계정마다 하나(/live/@닉네임)라서
+	 * 목록에도 계정마다 하나만 둔다. 지금 방송 중인 계정은 방송 중 목록에 있으므로 뺀다
+	 */
 	public List<Broadcast> listRecentlyEnded() {
-		return repository.findTop20ByStatusAndHiddenAtIsNullOrderByEndedAtDesc(BroadcastStatus.ENDED);
+		Set<UUID> live = listLive().stream().map(b -> b.getOwner().getId()).collect(Collectors.toSet());
+		Set<UUID> seen = new HashSet<>();
+		return repository.findTop200ByStatusAndHiddenAtIsNullOrderByEndedAtDesc(BroadcastStatus.ENDED)
+			.stream()
+			.filter(b -> !live.contains(b.getOwner().getId()) && seen.add(b.getOwner().getId()))
+			.limit(RECENTLY_ENDED_LIMIT)
+			.toList();
+	}
+
+	/** 그 계정의 지금 방송(준비 중이거나 방송 중). 없으면 오프라인이다 */
+	public Optional<Broadcast> findCurrentOf(UUID ownerId) {
+		return repository.findFirstByOwnerIdAndStatusInAndHiddenAtIsNullOrderByCreatedAtDesc(ownerId,
+				List.of(BroadcastStatus.PENDING, BroadcastStatus.LIVE));
+	}
+
+	/** 그 계정이 마지막으로 방송을 끝낸 시각 */
+	public Optional<Instant> lastEndedAtOf(UUID ownerId) {
+		return repository.findFirstByOwnerIdAndStatusAndHiddenAtIsNullOrderByEndedAtDesc(ownerId, BroadcastStatus.ENDED)
+			.map(Broadcast::getEndedAt);
 	}
 
 	public Broadcast rename(UUID id, UUID userId, String rawTitle) {

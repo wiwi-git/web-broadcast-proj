@@ -40,7 +40,7 @@ public record BroadcastResponse(
 	}
 
 	/** Owner가 보는 응답. 유튜브 동시 송출 상태가 담긴다 */
-	static BroadcastResponse forOwner(Broadcast broadcast, int viewers) {
+	public static BroadcastResponse forOwner(Broadcast broadcast, int viewers) {
 		return from(broadcast, true, viewers);
 	}
 

@@ -250,6 +250,26 @@ export function channelPath(nickname: string): string {
   return `/@${encodeURIComponent(nickname)}`
 }
 
+/** 계정마다 하나인 라이브 주소. 방송할 때마다 바뀌지 않는다 */
+export function livePath(nickname: string): string {
+  return `/live/@${encodeURIComponent(nickname)}`
+}
+
+/** 계정의 라이브 주소가 지금 보여 줄 것. broadcast가 없으면 오프라인이다 */
+export interface ChannelLive {
+  owner: UserSummary
+  /** 준비 중이거나 방송 중인 방송 */
+  broadcast: Broadcast | null
+  /** 마지막으로 방송을 끝낸 시각 */
+  lastEndedAt: string | null
+  /** 내가 차단한 회원이면 방송을 주지 않는다 */
+  blocked: boolean
+}
+
+export function fetchChannelLive(nickname: string): Promise<ChannelLive> {
+  return getJson(`/api/channels/${encodeURIComponent(nickname)}/live`)
+}
+
 export function fetchChannel(nickname: string, page = 0): Promise<Channel> {
   return getJson(`/api/channels/${encodeURIComponent(nickname)}?page=${page}`)
 }

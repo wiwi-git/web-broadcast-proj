@@ -1,5 +1,9 @@
 package com.webbroadcast.web.channel;
 
+import com.webbroadcast.broadcast.BroadcastStatus;
+
+import java.time.Instant;
+
 import java.util.List;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -37,6 +41,13 @@ class ChannelController {
 	static final String PATH = "/api/channels";
 
 	record RenameRequest(String name) {
+	}
+
+	/**
+	 * 계정의 고정 라이브 주소(/live/@닉네임). broadcast: 지금 방송(준비 중이거나 방송 중), 없으면 null(오프라인).
+	 * lastEndedAt: 마지막으로 방송을 끝낸 시각. blocked: 내가 차단한 회원이면 방송을 주지 않는다
+	 */
+	record LiveResponse(UserSummary owner, BroadcastResponse broadcast, Instant lastEndedAt, boolean blocked) {
 	}
 
 	/** 팔로우·팔로우 취소 뒤의 상태 */
@@ -79,6 +90,22 @@ class ChannelController {
 				followerCount,
 				followService.isFollowing(CurrentUser.idOf(user), owner.getId()),
 				false);
+	}
+
+	/** 누구나 볼 수 있다. 시청 화면이 몇 초마다 다시 읽는다 */
+	@GetMapping("/{nickname}/live")
+	LiveResponse live(@AuthenticationPrincipal CurrentUser user, @PathVariable String nickname) {
+		User owner = find(nickname);
+		Instant lastEndedAt = broadcastService.lastEndedAtOf(owner.getId()).orElse(null);
+		if (blockService.isBlocked(CurrentUser.idOf(user), owner.getId())) {
+			return new LiveResponse(UserSummary.from(owner), null, lastEndedAt, true);
+		}
+		boolean isOwner = user != null && owner.getId().equals(user.id());
+		BroadcastResponse broadcast = broadcastService.findCurrentOf(owner.getId()).map(b -> {
+			int count = b.getStatus() == BroadcastStatus.LIVE ? viewers.count(b.getId()) : 0;
+			return isOwner ? BroadcastResponse.forOwner(b, count) : BroadcastResponse.from(b, count);
+		}).orElse(null);
+		return new LiveResponse(UserSummary.from(owner), broadcast, lastEndedAt, false);
 	}
 
 	@PutMapping("/{nickname}/follow")
