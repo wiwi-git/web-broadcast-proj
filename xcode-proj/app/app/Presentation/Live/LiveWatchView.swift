@@ -113,7 +113,7 @@ struct LiveWatchView: View {
             Color.black
             switch broadcast.status {
             case .live:
-                LiveVideoView(player: player)
+                LiveVideoView(player: player, allowsPictureInPicture: true)
                 if controller.playback != .playing {
                     StageNotice(
                         text: controller.playback == .reconnecting ? "다시 연결하는 중…" : "연결하는 중…", spinner: true)
