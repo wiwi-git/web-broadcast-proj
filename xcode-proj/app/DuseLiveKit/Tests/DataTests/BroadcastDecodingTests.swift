@@ -16,7 +16,8 @@ import Testing
             "startedAt": "2026-12-19T07:00:05Z",
             "endedAt": null,
             "playbackUrl": "/hls/live/b1/index.m3u8",
-            "webrtcUrl": "/whip/live/b1/whep"
+            "webrtcUrl": "/whip/live/b1/whep",
+            "viewerCount": 12
           }],
           "recentlyEnded": []
         }
@@ -29,6 +30,19 @@ import Testing
         #expect(broadcast.startedAt != nil)
         #expect(broadcast.playbackURL?.absoluteString == "https://live.duse.dev/hls/live/b1/index.m3u8")
         #expect(broadcast.webRTCURL?.absoluteString == "https://live.duse.dev/whip/live/b1/whep")
+        #expect(broadcast.viewerCount == 12)
+    }
+
+    @Test func viewerCountIsMissingFromOlderServersAndEndedBroadcasts() throws {
+        // 시청 인원이 없는 서버(배포 전)나 끝난 방송의 응답도 읽는다
+        let json = """
+        {"id": "b2", "title": "끝난 방송", "status": "ENDED",
+         "owner": { "id": "u1", "nickname": "duse", "channelName": "duse" },
+         "createdAt": "2026-12-19T07:00:00Z", "startedAt": null, "endedAt": "2026-12-19T08:00:00Z",
+         "playbackUrl": null, "webrtcUrl": null}
+        """
+        let broadcast = try JSONDecoder.api.decode(BroadcastDTO.self, from: Data(json.utf8)).toEntity(client)
+        #expect(broadcast.viewerCount == nil)
     }
 
     @Test func readsTheProblemDetailMessage() {

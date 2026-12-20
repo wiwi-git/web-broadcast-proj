@@ -33,6 +33,14 @@ public struct RemoteBroadcastRepository: BroadcastRepository {
     public func delete(id: String) async throws(RepositoryError) {
         try await client.send(.delete, "/api/broadcasts/\(id.pathEncoded)", json: Optional<TitleDTO>.none)
     }
+
+    public func sendViewerHeartbeat(id: String, viewerID: String) async throws(RepositoryError) {
+        try await client.send(.post, "/api/broadcasts/\(id.pathEncoded)/viewers", json: HeartbeatDTO(viewerId: viewerID))
+    }
+}
+
+struct HeartbeatDTO: Encodable {
+    let viewerId: String
 }
 
 // MARK: - DTO (서버 JSON 그대로)
@@ -60,6 +68,7 @@ struct BroadcastDTO: Decodable {
     let playbackUrl: String?
     let webrtcUrl: String?
     let simulcastStatus: String?
+    let viewerCount: Int?
 
     func toEntity(_ client: APIClient) -> Broadcast {
         Broadcast(
@@ -72,7 +81,8 @@ struct BroadcastDTO: Decodable {
             endedAt: endedAt,
             playbackURL: playbackUrl.flatMap(client.config.resolve),
             webRTCURL: webrtcUrl.flatMap(client.config.resolve),
-            simulcastStatus: simulcastStatus.flatMap(Self.simulcast)
+            simulcastStatus: simulcastStatus.flatMap(Self.simulcast),
+            viewerCount: viewerCount
         )
     }
 

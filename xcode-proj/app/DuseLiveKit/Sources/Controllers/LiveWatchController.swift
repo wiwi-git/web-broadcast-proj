@@ -70,10 +70,18 @@ public final class LiveWatchController {
         }
     }
 
-    /// 화면이 열려 있는 동안 방송을 몇 초마다 다시 읽는다. 끝난 방송이면 멈춘다 (web/src/live/useBroadcast.ts와 같다)
-    public func watch(every interval: Duration = .seconds(3)) async {
+    /// 화면이 열려 있는 동안 방송을 몇 초마다 다시 읽는다. 끝난 방송이면 멈춘다 (web/src/live/useBroadcast.ts와 같다).
+    /// 방송 중이면 heartbeatInterval마다 시청 인원 하트비트도 보낸다(Owner 본인은 세지 않는다, web/src/live/useViewerHeartbeat.ts)
+    public func watch(every interval: Duration = .seconds(3), heartbeatInterval: Duration = .seconds(20)) async {
+        let clock = ContinuousClock()
+        var lastHeartbeat: ContinuousClock.Instant?
         await load()
         while !Task.isCancelled, let broadcast, broadcast.status != .ended {
+            if broadcast.status == .live, !isOwner, lastHeartbeat.map({ clock.now - $0 >= heartbeatInterval }) ?? true {
+                lastHeartbeat = clock.now
+                // 실패해도 시청에는 영향이 없다
+                try? await repository.sendViewerHeartbeat(id: broadcastID, viewerID: ViewerIdentity.current)
+            }
             try? await Task.sleep(for: interval)
             if Task.isCancelled { break }
             await load()

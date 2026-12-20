@@ -22,6 +22,13 @@ public protocol BroadcastRepository: Sendable {
     func rename(id: String, title: String) async throws(RepositoryError) -> Broadcast
     func end(id: String) async throws(RepositoryError)
     func delete(id: String) async throws(RepositoryError)
+    /// 시청 인원 하트비트 (POST /api/broadcasts/{id}/viewers). 로그인하지 않아도 된다. viewerID는 이 앱 실행의 임의 id
+    func sendViewerHeartbeat(id: String, viewerID: String) async throws(RepositoryError)
+}
+
+/// 시청 인원을 셀 때 이 앱 실행을 가리키는 임의의 id. 사람을 가리지 않고, 앱을 다시 켜면 바뀐다
+public enum ViewerIdentity {
+    public static let current = UUID().uuidString.lowercased()
 }
 
 /// 방송 주인(Owner)이 바꿀 수 있는 것의 제약 (서버 Broadcast와 같다)

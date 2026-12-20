@@ -38,6 +38,7 @@ private final class FakeBroadcasts: BroadcastRepository, @unchecked Sendable {
         answers = [.success(broadcast(.ended))]
     }
     func delete(id: String) async throws(RepositoryError) { calls.append("delete") }
+    func sendViewerHeartbeat(id: String, viewerID: String) async throws(RepositoryError) { calls.append("heartbeat") }
 }
 
 @MainActor
@@ -76,9 +77,40 @@ private func session(_ member: Member?) -> SessionController {
 
         // 방송 중에 여러 번 읽어도 한 번만 붙는다. 끝나면 멈추고 더 읽지 않는다
         #expect(player.calls == ["play whep", "stop"])
-        #expect(repository.calls.count == 4)
+        #expect(repository.calls.filter { $0 == "fetch" }.count == 4)
         #expect(watch.broadcast?.status == .ended)
         #expect(watch.playback == nil)
+    }
+
+    @Test func sendsViewerHeartbeatsOnlyWhileLive() async {
+        let repository = FakeBroadcasts(
+            .success(broadcast(.pending)), .success(broadcast(.live)), .success(broadcast(.live)), .success(broadcast(.ended)))
+        let watch = LiveWatchController(broadcastID: "b1", repository: repository, player: FakePlayer(), session: session(nil))
+
+        await watch.watch(every: .milliseconds(1), heartbeatInterval: .zero)
+
+        // 준비 중·종료에는 보내지 않고, 방송 중에 읽은 두 번만 보낸다
+        #expect(repository.calls == ["fetch", "fetch", "heartbeat", "fetch", "heartbeat", "fetch"])
+    }
+
+    @Test func sendsAHeartbeatAtMostOncePerInterval() async {
+        let repository = FakeBroadcasts(
+            .success(broadcast(.live)), .success(broadcast(.live)), .success(broadcast(.live)), .success(broadcast(.ended)))
+        let watch = LiveWatchController(broadcastID: "b1", repository: repository, player: FakePlayer(), session: session(nil))
+
+        await watch.watch(every: .milliseconds(1), heartbeatInterval: .seconds(60))
+
+        #expect(repository.calls.filter { $0 == "heartbeat" }.count == 1)
+    }
+
+    @Test func theOwnerIsNotCountedAsAViewer() async {
+        let repository = FakeBroadcasts(.success(broadcast(.live)), .success(broadcast(.ended)))
+        let watch = LiveWatchController(
+            broadcastID: "b1", repository: repository, player: FakePlayer(), session: session(hostMember))
+
+        await watch.watch(every: .milliseconds(1), heartbeatInterval: .zero)
+
+        #expect(!repository.calls.contains("heartbeat"))
     }
 
     @Test func passesThePlayersStateToTheScreen() async {

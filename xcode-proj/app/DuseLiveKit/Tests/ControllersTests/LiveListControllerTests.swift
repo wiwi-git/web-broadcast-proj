@@ -18,6 +18,7 @@ private final class FakeBroadcastRepository: BroadcastRepository, @unchecked Sen
     func rename(id: String, title: String) async throws(RepositoryError) -> Broadcast { throw .unreachable }
     func end(id: String) async throws(RepositoryError) {}
     func delete(id: String) async throws(RepositoryError) {}
+    func sendViewerHeartbeat(id: String, viewerID: String) async throws(RepositoryError) {}
 }
 
 private let owner = UserSummary(id: "u1", nickname: "duse", channelName: "DuseLive 공식")

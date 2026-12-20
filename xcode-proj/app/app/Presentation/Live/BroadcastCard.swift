@@ -27,7 +27,8 @@ struct BroadcastCard: View {
 
     private var when: String? {
         if broadcast.isLive, let started = broadcast.startedAt {
-            return "\(started.formatted(.relative(presentation: .named))) 시작"
+            let start = "\(started.formatted(.relative(presentation: .named))) 시작"
+            return broadcast.viewerCount.map { "\(start) · \(ViewerCountText.text($0))" } ?? start
         }
         if let ended = broadcast.endedAt {
             return "\(ended.formatted(date: .numeric, time: .shortened)) 종료"
@@ -52,5 +53,12 @@ private struct LiveThumbnail: View {
                     .background(isLive ? Color.red : Color.black.opacity(0.6), in: .rect(cornerRadius: 4))
                     .padding(8)
             }
+    }
+}
+
+/// 시청 인원 글. 웹(web/src/live/useViewerHeartbeat.ts의 viewerCountText)과 같다
+enum ViewerCountText {
+    static func text(_ count: Int) -> String {
+        "\(count.formatted())명 시청 중"
     }
 }

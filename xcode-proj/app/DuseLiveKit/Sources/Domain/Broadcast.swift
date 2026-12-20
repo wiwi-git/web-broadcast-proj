@@ -35,6 +35,8 @@ public struct Broadcast: Identifiable, Equatable, Sendable {
     public let webRTCURL: URL?
     /// Owner에게만, 유튜브 동시 송출을 켠 방송일 때만 있다 (ADR-0007)
     public let simulcastStatus: SimulcastStatus?
+    /// 방송 중일 때만 있다. 최근 45초 안에 시청 화면을 연 기기 수 (서버 BroadcastViewers)
+    public let viewerCount: Int?
 
     public init(
         id: String,
@@ -46,7 +48,8 @@ public struct Broadcast: Identifiable, Equatable, Sendable {
         endedAt: Date? = nil,
         playbackURL: URL? = nil,
         webRTCURL: URL? = nil,
-        simulcastStatus: SimulcastStatus? = nil
+        simulcastStatus: SimulcastStatus? = nil,
+        viewerCount: Int? = nil
     ) {
         self.id = id
         self.title = title
@@ -58,6 +61,7 @@ public struct Broadcast: Identifiable, Equatable, Sendable {
         self.playbackURL = playbackURL
         self.webRTCURL = webRTCURL
         self.simulcastStatus = simulcastStatus
+        self.viewerCount = viewerCount
     }
 
     public var isLive: Bool { status == .live }

@@ -160,6 +160,11 @@ struct LiveWatchView: View {
                                 .monospacedDigit()
                         }
                     }
+                    if let viewers = broadcast.viewerCount {
+                        Text("· \(ViewerCountText.text(viewers))")
+                            .monospacedDigit()
+                            .contentTransition(.numericText())
+                    }
                 } else if broadcast.status == .ended, let ended = broadcast.endedAt {
                     Text("· \(ended.formatted(date: .abbreviated, time: .shortened)) 종료")
                 }

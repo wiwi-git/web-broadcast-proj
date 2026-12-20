@@ -51,6 +51,7 @@ final class FakeBroadcasts: BroadcastRepository, @unchecked Sendable {
         await MainActor.run { journal.lines.append("end \(id)") }
     }
     func delete(id: String) async throws(RepositoryError) {}
+    func sendViewerHeartbeat(id: String, viewerID: String) async throws(RepositoryError) {}
 }
 
 @MainActor
