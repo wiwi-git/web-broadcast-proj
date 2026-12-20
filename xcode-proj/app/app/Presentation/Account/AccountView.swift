@@ -2,7 +2,8 @@ import Controllers
 import Domain
 import SwiftUI
 
-/// 내 계정 화면: 회원 정보, 이메일 인증, 비밀번호 변경, 로그아웃, 회원 탈퇴(App Store 5.1.1(v))
+/// 내 계정 화면: 회원 정보, 이메일 인증, 알림, 로그아웃.
+/// 비밀번호 변경과 회원 탈퇴(App Store 5.1.1(v))는 한 단계 아래 화면에 둔다
 struct AccountView: View {
     let session: SessionController
     let links: WebLinks
@@ -24,6 +25,25 @@ struct AccountView: View {
             }
         }
         .navigationTitle("내 정보")
+        .navigationDestination(for: AccountRoute.self) { route in
+            switch route {
+            case .password:
+                Form { PasswordSection(controller: controller) }
+                    .navigationTitle("비밀번호 변경")
+                    .navigationBarTitleDisplayMode(.inline)
+            case .withdraw:
+                Group {
+                    if controller.hasWithdrawn {
+                        WithdrawnView { controller.finishWithdrawal() }
+                    } else if let member = session.member {
+                        Form { WithdrawSection(controller: controller, isAdmin: member.isAdmin, links: links) }
+                    }
+                }
+                .navigationTitle("회원 탈퇴")
+                .navigationBarTitleDisplayMode(.inline)
+                .navigationBarBackButtonHidden(controller.hasWithdrawn)
+            }
+        }
     }
 
     private func form(_ member: Member) -> some View {
@@ -48,7 +68,10 @@ struct AccountView: View {
 
             PushSection()
 
-            PasswordSection(controller: controller)
+            Section("계정") {
+                NavigationLink("비밀번호 변경", value: AccountRoute.password)
+                NavigationLink("회원 탈퇴", value: AccountRoute.withdraw)
+            }
 
             Section {
                 Button("로그아웃", role: .destructive) { confirmsLogOut = true }
@@ -56,10 +79,13 @@ struct AccountView: View {
                         Button("로그아웃", role: .destructive) { Task { await controller.logOut() } }
                     }
             }
-
-            WithdrawSection(controller: controller, isAdmin: member.isAdmin, links: links)
         }
     }
+}
+
+/// 내 정보 → 비밀번호 변경, 회원 탈퇴
+enum AccountRoute: Hashable {
+    case password, withdraw
 }
 
 private struct VerificationSection: View {
@@ -138,6 +164,7 @@ private struct WithdrawSection: View {
                 SecureField("비밀번호 확인", text: $controller.withdrawPassword)
                     .textContentType(.password)
                 Toggle("위 내용이 모두 지워지고 되돌릴 수 없다는 것을 확인했습니다.", isOn: $controller.confirmsWithdrawal)
+                    .toggleStyle(CheckboxToggleStyle())
                 Button(controller.isWithdrawing ? "탈퇴하는 중…" : "탈퇴하기", role: .destructive) {
                     Task { await controller.withdraw() }
                 }
@@ -194,5 +221,25 @@ private struct PushSection: View {
             Text("팔로우한 채널이 방송을 시작하면 이 기기로 알림을 보냅니다.")
         }
         .task { await push.refreshPermission() }
+    }
+}
+
+/// 체크박스 모양의 Toggle. iOS에는 기본 체크박스 스타일이 없다. 글을 눌러도 바뀐다
+private struct CheckboxToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button {
+            configuration.isOn.toggle()
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Image(systemName: configuration.isOn ? "checkmark.square.fill" : "square")
+                    .font(.title3)
+                    .foregroundStyle(configuration.isOn ? Color.accentColor : Color.secondary)
+                configuration.label
+                    .foregroundStyle(.primary)
+                    .multilineTextAlignment(.leading)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
     }
 }

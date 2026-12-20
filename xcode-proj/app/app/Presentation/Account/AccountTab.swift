@@ -5,9 +5,10 @@ import SwiftUI
 struct AccountTab: View {
     let dependencies: AppDependencies
     let session: SessionController
+    @State private var path = NavigationPath()
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Group {
                 switch session.state {
                 case .checking:
@@ -22,6 +23,10 @@ struct AccountTab: View {
             .navigationDestination(for: BlockedUsersRoute.self) { _ in
                 BlockedUsersView(moderation: dependencies.moderation, session: session)
             }
+        }
+        // 로그아웃·탈퇴로 로그인이 풀리면 열어 둔 하위 화면(회원 탈퇴 등)을 닫고 로그인 화면으로 돌아간다
+        .onChange(of: session.member == nil) { _, signedOut in
+            if signedOut { path = NavigationPath() }
         }
     }
 }
