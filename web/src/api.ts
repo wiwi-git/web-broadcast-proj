@@ -282,6 +282,8 @@ export interface Broadcast {
   webrtcUrl: string | null
   /** Owner에게만, 유튜브 동시 송출을 켠 방송일 때만 존재 (ADR-0007) */
   simulcastStatus?: SimulcastStatus | null
+  /** 방송 중일 때만 존재. 최근 45초 안에 시청 화면을 연 기기 수 */
+  viewerCount?: number | null
 }
 
 /** 유튜브 동시 송출 중계가 마지막으로 알린 상태 */
@@ -314,6 +316,11 @@ export function fetchBroadcasts(): Promise<BroadcastList> {
 
 export function fetchBroadcast(id: string): Promise<Broadcast> {
   return getJson(`/api/broadcasts/${encodeURIComponent(id)}`)
+}
+
+/** 시청 인원 하트비트. viewerId는 이 탭이 만든 임의의 값이다. 로그인하지 않아도 된다 */
+export function sendViewerHeartbeat(id: string, viewerId: string): Promise<void> {
+  return sendJson('POST', `/api/broadcasts/${encodeURIComponent(id)}/viewers`, { viewerId })
 }
 
 /** simulcast면 내 유튜브 채널로도 내보낸다 (ADR-0007) */

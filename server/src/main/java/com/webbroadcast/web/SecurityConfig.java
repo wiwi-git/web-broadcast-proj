@@ -25,6 +25,7 @@ import org.springframework.security.web.context.SecurityContextRepository;
 
 import com.webbroadcast.web.admin.ModerationController;
 import com.webbroadcast.web.auth.AuthController;
+import com.webbroadcast.web.broadcast.BroadcastController;
 import com.webbroadcast.web.broadcast.MediaServerAuthController;
 import com.webbroadcast.web.donation.CheckoutController;
 import com.webbroadcast.web.donation.DonationController;
@@ -68,8 +69,10 @@ class SecurityConfig {
 		http
 			// 웹은 XSRF-TOKEN 쿠키 값을 X-XSRF-TOKEN 헤더로 돌려보낸다. MediaMTX 인증 훅·중계 API와 결제 토큰 결제(ADR-0005)는
 			// 쿠키로 인증하지 않으므로 CSRF 대상이 아니다
+			// 시청 인원 하트비트는 로그인과 상관없이 기기 수만 세므로 CSRF 대상이 아니다
 			.csrf(csrf -> csrf.spa().ignoringRequestMatchers(MediaServerAuthController.PATH,
-					SimulcastRelayController.PATH + "/**", CheckoutController.CHECKOUT_PATH))
+					SimulcastRelayController.PATH + "/**", CheckoutController.CHECKOUT_PATH,
+					BroadcastController.VIEWERS_PATH))
 			.securityContext(context -> context.securityContextRepository(securityContextRepository))
 			.authorizeHttpRequests(requests -> requests
 				// 신고 처리와 회원 정지는 운영자만 한다
@@ -91,6 +94,8 @@ class SecurityConfig {
 						AuthController.PASSWORD_RESET_REQUEST_PATH, AuthController.PASSWORD_RESET_PATH).permitAll()
 				// 결제 토큰이 인증 수단이다. 서비스가 토큰으로 Donation 하나만 찾아 처리한다
 				.requestMatchers(CheckoutController.CHECKOUT_PATH).permitAll()
+				// 시청 인원은 로그인하지 않은 시청자도 센다
+				.requestMatchers(HttpMethod.POST, BroadcastController.VIEWERS_PATH).permitAll()
 				.requestMatchers("/error", "/actuator/health/**").permitAll()
 				// Prometheus는 로그인 없이 지표를 읽는다. 이 경로는 Caddy가 밖으로 넘기지 않는다
 				.requestMatchers("/actuator/prometheus").permitAll()
