@@ -50,18 +50,41 @@ function screenErrorMessage(error: unknown): string {
   return `화면을 공유할 수 없습니다. (${name || (error as Error)?.message || '알 수 없는 오류'})`
 }
 
-/** 화면을 고른다. 소리는 마이크로 보내고, 마이크를 못 열면 화면 소리를 보낸다 */
+/**
+ * 보내는 스트림에 붙은 추가 정리. 섞은 소리 트랙은 멈춰도 원래 트랙과 AudioContext가 남으므로
+ * stopTracks가 이것까지 부른다
+ */
+const extraCleanup = new WeakMap<MediaStream, () => void>()
+
+/**
+ * 화면을 고른다. 화면(시스템·탭) 소리와 마이크가 둘 다 있으면 Web Audio로 섞어 소리 트랙 하나로 보낸다.
+ * 하나만 있으면 그것만 보낸다. 미디어 서버는 소리 트랙 하나만 받는다
+ */
 async function openScreen(): Promise<MediaStream> {
   const screen = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 } }, audio: true })
   const mic = await navigator.mediaDevices
     .getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
     .catch(() => null)
-  if (mic) screen.getAudioTracks().forEach((track) => track.stop())
-  return new MediaStream([...screen.getVideoTracks(), ...(mic ?? screen).getAudioTracks()])
+  const audioTracks = [...screen.getAudioTracks(), ...(mic?.getAudioTracks() ?? [])]
+  if (audioTracks.length < 2) return new MediaStream([...screen.getVideoTracks(), ...audioTracks])
+
+  const context = new AudioContext()
+  const destination = context.createMediaStreamDestination()
+  audioTracks.forEach((track) => context.createMediaStreamSource(new MediaStream([track])).connect(destination))
+  // 사용자 동작 뒤 await를 거치며 멈춘 채 만들어질 수 있다. 멈춰 있으면 무음이 나간다
+  if (context.state === 'suspended') await context.resume().catch(() => {})
+  const mixed = new MediaStream([...screen.getVideoTracks(), ...destination.stream.getAudioTracks()])
+  extraCleanup.set(mixed, () => {
+    audioTracks.forEach((track) => track.stop())
+    void context.close()
+  })
+  return mixed
 }
 
 function stopTracks(stream: MediaStream) {
   stream.getTracks().forEach((track) => track.stop())
+  extraCleanup.get(stream)?.()
+  extraCleanup.delete(stream)
 }
 
 /** 이메일 인증을 마친 회원만 방송한다. 서버도 다시 확인한다. 인증 전에는 카메라를 켜지 않는다 */
