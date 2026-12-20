@@ -60,6 +60,10 @@ public final class SampleBufferVideoView: UIView {
     private var pictureInPicture: AVPictureInPictureController?
     private var possibleObservation: NSKeyValueObservation?
     private let pipButton = UIButton(type: .system)
+    /// 멈춤 안내: 반투명 상자 안의 글자
+    private let stallNotice = UIView()
+    private let stallText = UILabel()
+    private var stallTimer: Timer?
 
     init(allowsPictureInPicture: Bool) {
         frames = SampleBufferFrames()
@@ -67,9 +71,53 @@ public final class SampleBufferVideoView: UIView {
         backgroundColor = .black
         displayLayer.videoGravity = .resizeAspect
         frames.attach(displayLayer.sampleBufferRenderer)
+        setUpStallNotice()
         if allowsPictureInPicture, AVPictureInPictureController.isPictureInPictureSupported() {
             setUpPictureInPicture()
         }
+    }
+
+    private func setUpStallNotice() {
+        stallText.text = "방송 화면이 잠시 멈췄습니다.\n방송자가 돌아오면 이어집니다."
+        stallText.numberOfLines = 0
+        stallText.textAlignment = .center
+        stallText.font = .preferredFont(forTextStyle: .footnote)
+        stallText.adjustsFontForContentSizeCategory = true
+        stallText.textColor = .white
+        stallText.translatesAutoresizingMaskIntoConstraints = false
+        stallNotice.addSubview(stallText)
+        stallNotice.backgroundColor = UIColor.black.withAlphaComponent(0.6)
+        stallNotice.layer.cornerRadius = 10
+        stallNotice.isHidden = true
+        stallNotice.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stallNotice)
+        NSLayoutConstraint.activate([
+            stallText.leadingAnchor.constraint(equalTo: stallNotice.leadingAnchor, constant: 14),
+            stallText.trailingAnchor.constraint(equalTo: stallNotice.trailingAnchor, constant: -14),
+            stallText.topAnchor.constraint(equalTo: stallNotice.topAnchor, constant: 10),
+            stallText.bottomAnchor.constraint(equalTo: stallNotice.bottomAnchor, constant: -10),
+            stallNotice.centerXAnchor.constraint(equalTo: centerXAnchor),
+            stallNotice.centerYAnchor.constraint(equalTo: centerYAnchor),
+            stallNotice.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, constant: -24),
+        ])
+    }
+
+    /// 화면에 붙어 있는 동안만 1초마다 멈춤을 확인한다
+    override public func didMoveToWindow() {
+        super.didMoveToWindow()
+        stallTimer?.invalidate()
+        stallTimer = nil
+        guard window != nil else { return }
+        stallTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.updateStallNotice() }
+        }
+    }
+
+    private func updateStallNotice() {
+        let stalled = FrameStall.isStalled(lastFrameAt: frames.lastFrameAt, now: .now)
+        guard stallNotice.isHidden == stalled else { return }
+        stallNotice.isHidden = !stalled
+        if stalled { UIAccessibility.post(notification: .announcement, argument: stallText.text) }
     }
 
     @available(*, unavailable)
@@ -151,6 +199,10 @@ final class SampleBufferFrames: NSObject, RTCVideoRenderer, @unchecked Sendable 
     private var nv12Pool: (pool: CVPixelBufferPool, width: Int, height: Int)?
     private var rotatedPool: (pool: CVPixelBufferPool, width: Int, height: Int)?
     private lazy var ciContext = CIContext()
+    private var lastFrame: Date?
+
+    /// 마지막으로 화면을 받은 때. 트랙이 없어지면 nil
+    var lastFrameAt: Date? { lock.withLock { lastFrame } }
 
     func attach(_ renderer: AVSampleBufferVideoRenderer) {
         lock.withLock { self.renderer = renderer }
@@ -158,13 +210,20 @@ final class SampleBufferFrames: NSObject, RTCVideoRenderer, @unchecked Sendable 
 
     /// 트랙이 없어지면 마지막 장면을 지운다
     func clear() {
-        lock.withLock { renderer }?.flush(removingDisplayedImage: true, completionHandler: nil)
+        let renderer = lock.withLock {
+            lastFrame = nil
+            return renderer
+        }
+        renderer?.flush(removingDisplayedImage: true, completionHandler: nil)
     }
 
     func setSize(_ size: CGSize) {}
 
     func renderFrame(_ frame: RTCVideoFrame?) {
-        guard let frame, let renderer = lock.withLock({ renderer }) else { return }
+        guard let frame, let renderer = lock.withLock({ () -> AVSampleBufferVideoRenderer? in
+            lastFrame = .now
+            return renderer
+        }) else { return }
         guard let source = pixelBuffer(of: frame.buffer) else { return }
         guard let upright = rotated(source, by: frame.rotation) else { return }
         guard let sample = Self.sampleBuffer(upright) else { return }
