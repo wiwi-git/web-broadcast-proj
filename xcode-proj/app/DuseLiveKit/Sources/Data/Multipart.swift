@@ -6,9 +6,12 @@ struct MultipartBody {
 
     var contentType: String { "multipart/form-data; boundary=\(boundary)" }
 
-    /// fields를 먼저, 파일을 마지막에 쓴다. 다 쓴 임시 파일의 주소를 돌려준다
+    /// fields를 먼저, 파일을 마지막에 쓴다. 다 쓴 파일의 주소를 돌려준다.
+    /// 백그라운드 업로드가 앱이 꺼진 뒤에도 읽으므로 tmp 대신 Caches에 둔다 (다 보내면 BackgroundUploader나 올린 쪽이 지운다)
     func write(fields: [(String, String)], fileField: String, fileName: String, mimeType: String, file: URL) throws -> URL {
-        let output = FileManager.default.temporaryDirectory.appending(path: "upload-\(UUID().uuidString).multipart")
+        let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appending(path: "uploads")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let output = folder.appending(path: "upload-\(UUID().uuidString).multipart")
         FileManager.default.createFile(atPath: output.path, contents: nil)
         let writer = try FileHandle(forWritingTo: output)
         defer { try? writer.close() }

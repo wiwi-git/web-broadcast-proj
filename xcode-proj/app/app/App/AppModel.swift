@@ -88,6 +88,19 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         Task { @MainActor in await AppModel.shared.push.tokenReceived(token) }
     }
 
+    /// 앱이 꺼진 사이 백그라운드 업로드가 끝나면 iOS가 앱을 깨워 이걸 부른다
+    func application(
+        _ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
+        completionHandler: @escaping () -> Void
+    ) {
+        guard identifier == BackgroundUploads.identifier else {
+            completionHandler()
+            return
+        }
+        nonisolated(unsafe) let completion = completionHandler
+        BackgroundUploads.handleEvents { completion() }
+    }
+
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: any Error) {
         // 시뮬레이터나 푸시 권한(aps-environment)이 없는 서명에서는 토큰이 오지 않는다. 알림만 못 받는다
     }

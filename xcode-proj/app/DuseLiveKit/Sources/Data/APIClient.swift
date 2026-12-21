@@ -241,30 +241,12 @@ public struct URLSessionTransport: HTTPTransport {
         return (data, http)
     }
 
-    /// 파일을 조금씩 읽어 보낸다. 500MB 영상을 메모리에 올리지 않는다
+    /// 파일을 조금씩 읽어 보낸다. 500MB 영상을 메모리에 올리지 않는다.
+    /// 업로드 중 앱을 나가도 이어지도록 백그라운드 세션(BackgroundUploader)으로 보낸다
     public func upload(_ request: URLRequest, fromFile file: URL, progress: @escaping @Sendable (Int64, Int64) -> Void)
         async throws -> (Foundation.Data, HTTPURLResponse)
     {
-        let (data, response) = try await session.upload(
-            for: request, fromFile: file, delegate: UploadProgressDelegate(progress: progress))
-        guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
-        return (data, http)
-    }
-}
-
-/// URLSession이 본문을 보낼 때마다 알린다
-private final class UploadProgressDelegate: NSObject, URLSessionTaskDelegate, Sendable {
-    let progress: @Sendable (Int64, Int64) -> Void
-
-    init(progress: @escaping @Sendable (Int64, Int64) -> Void) {
-        self.progress = progress
-    }
-
-    func urlSession(
-        _ session: URLSession, task: URLSessionTask, didSendBodyData bytesSent: Int64, totalBytesSent: Int64,
-        totalBytesExpectedToSend: Int64
-    ) {
-        progress(totalBytesSent, totalBytesExpectedToSend)
+        try await BackgroundUploader.shared.upload(request, fromFile: file, progress: progress)
     }
 }
 

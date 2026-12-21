@@ -73,3 +73,13 @@ final class AppDependencies {
         )
     }()
 }
+
+/// 백그라운드 업로드(BackgroundUploader)의 앱 쪽 입구. Data를 import하는 곳이 여기뿐이라 AppDelegate가 이걸 부른다
+enum BackgroundUploads {
+    static let identifier = BackgroundUploader.identifier
+
+    /// iOS가 "앱이 꺼진 사이 업로드가 끝났다"고 앱을 깨웠을 때. 남은 알림을 다 받으면 completion을 부른다
+    static func handleEvents(completion: @escaping @Sendable () -> Void) {
+        BackgroundUploader.shared.handleEvents(completion: completion)
+    }
+}
