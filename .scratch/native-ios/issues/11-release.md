@@ -30,3 +30,12 @@ Blocked by: 01–10
 - 실제 기기에서 01~10의 확인 목록(각 이슈의 "아직 확인하지 못한 것")을 몰아서 본다.
 - `scripts/release.sh` 첫 실행(자동 서명이 배포 프로필과 Push를 가져오는지), TestFlight, 6.9형 스크린샷 새로 찍기(네이티브 화면이 달라졌다),
   App Store Connect의 새 버전 0.2.0과 심사 메모.
+
+### 2026-12-21 TestFlight 첫 업로드
+
+- **0.2.0 (1)** 을 App Store Connect에 올렸다(`BUILD_NUMBER=1 scripts/release.sh`로 archive·.ipa, 이어서 `destination=upload`로 exportArchive, Xcode 계정).
+  - .ipa 확인: Apple Distribution 서명, `aps-environment = production`, `get-task-allow = false`.
+  - 경고만 있었다: WebRTC.framework의 dSYM이 없어 심볼 업로드 실패(stasel 바이너리에 dSYM이 없다). 크래시 로그에서 WebRTC 안쪽 줄만 기호가 안 보인다.
+  - 회원가입 다음 칸 이동 수정(12-21)까지 들어간 빌드다.
+- 다음에 올릴 때는 같은 0.2.0이면 `BUILD_NUMBER=2`.
+- 남은 것: 처리 끝나면 TestFlight로 설치해 방송 시작 알림 확인, 6.9형 스크린샷, 새 버전 0.2.0과 심사 메모.

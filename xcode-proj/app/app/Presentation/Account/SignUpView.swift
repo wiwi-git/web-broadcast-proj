@@ -5,6 +5,10 @@ import SwiftUI
 struct SignUpView: View {
     let links: WebLinks
     @State private var controller: SignUpController
+    /// Return을 누르면 다음 칸으로 간다 (실기기 확인 12-21: 다음 칸으로 가지 않고 키보드가 닫혔다)
+    @FocusState private var focus: Field?
+
+    private enum Field { case email, password, confirmation, nickname }
 
     init(session: SessionController, links: WebLinks) {
         self.links = links
@@ -19,6 +23,9 @@ struct SignUpView: View {
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
+                    .focused($focus, equals: .email)
+                    .submitLabel(.next)
+                    .onSubmit { focus = .password }
             } footer: {
                 FieldHint(error: controller.emailError,
                           hint: "로그인할 때 씁니다. 가입하면 인증 메일을 보냅니다. 다른 회원에게는 보이지 않습니다.")
@@ -27,8 +34,14 @@ struct SignUpView: View {
             Section {
                 AppSecureField("비밀번호", text: $controller.password)
                     .textContentType(.newPassword)
+                    .focused($focus, equals: .password)
+                    .submitLabel(.next)
+                    .onSubmit { focus = .confirmation }
                 AppSecureField("비밀번호 확인", text: $controller.passwordConfirmation)
                     .textContentType(.newPassword)
+                    .focused($focus, equals: .confirmation)
+                    .submitLabel(.next)
+                    .onSubmit { focus = .nickname }
             } footer: {
                 FieldHint(error: controller.passwordError ?? controller.confirmationError, hint: "8~64자")
             }
@@ -37,6 +50,9 @@ struct SignUpView: View {
                 AppTextField("닉네임", text: $controller.nickname)
                     .textContentType(.nickname)
                     .textInputAutocapitalization(.never)
+                    .focused($focus, equals: .nickname)
+                    .submitLabel(.done)
+                    .onSubmit { focus = nil }
             } footer: {
                 FieldHint(error: controller.nicknameError,
                           hint: "방송과 댓글에 보이는 이름입니다. 다른 회원과 겹칠 수 없습니다. 2~20자")
