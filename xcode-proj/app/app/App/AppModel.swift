@@ -105,18 +105,31 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         // 시뮬레이터나 푸시 권한(aps-environment)이 없는 서명에서는 토큰이 오지 않는다. 알림만 못 받는다
     }
 
+    // 두 메서드는 async 판 대신 completionHandler 판을 쓰고, 메인 스레드에서 completionHandler를 부른다.
+    // async 판은 끝난 뒤 시스템의 completionHandler가 백그라운드 스레드에서 불려 UIKit이 앱을 멈춘다
+    // (TestFlight 0.2.0(1) 12-21: 알림을 누르자 크래시, UIApplication _performBlockAfterCATransactionCommitSynchronizes의 메인 스레드 검사)
+
     /// 앱을 보고 있을 때도 알림을 띄운다
     nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter, willPresent notification: UNNotification
-    ) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+        _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        nonisolated(unsafe) let completion = completionHandler
+        DispatchQueue.main.async { completion([.banner, .list, .sound]) }
     }
 
     /// 알림을 누르면 그 방송을 연다 (서버가 userInfo의 broadcastId로 보낸다)
     nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
-    ) async {
-        guard let id = response.notification.request.content.userInfo["broadcastId"] as? String else { return }
-        await MainActor.run { AppModel.shared.router.openLive(.broadcast(id: id)) }
+        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let id = response.notification.request.content.userInfo["broadcastId"] as? String
+        nonisolated(unsafe) let completion = completionHandler
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                if let id { AppModel.shared.router.openLive(.broadcast(id: id)) }
+            }
+            completion()
+        }
     }
 }

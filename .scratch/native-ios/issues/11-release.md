@@ -39,3 +39,13 @@ Blocked by: 01–10
   - 회원가입 다음 칸 이동 수정(12-21)까지 들어간 빌드다.
 - 다음에 올릴 때는 같은 0.2.0이면 `BUILD_NUMBER=2`.
 - 남은 것: 처리 끝나면 TestFlight로 설치해 방송 시작 알림 확인, 6.9형 스크린샷, 새 버전 0.2.0과 심사 메모.
+
+### 2026-12-21 TestFlight 0.2.0 (2): 알림 누르기 크래시 수정
+
+- 0.2.0 (1)에서 방송 시작 알림은 왔지만(사용자 확인), 알림을 누르자 크래시(폰 로그 app-2026-12-21-111842.ips).
+  - 원인: `userNotificationCenter(_:didReceive:) async`. async 판은 끝난 뒤 시스템 completionHandler가 백그라운드 스레드에서 불려
+    UIKit의 메인 스레드 검사(`_performBlockAfterCATransactionCommitSynchronizes`)에 걸린다.
+  - 고침: willPresent·didReceive 모두 completionHandler 판으로, 메인 스레드에서 방송을 열고 completionHandler를 부른다.
+  - 시뮬레이터 확인(`simctl push`, 같은 payload): 백그라운드에서 누르기, 앱을 끈 뒤 누르기 모두 그 계정의 라이브 화면이 열린다. 앱을 켠 상태에서 배너가 뜬다.
+- **0.2.0 (2)** 업로드(11:28). Distribution 서명, aps-environment production.
+- 헷갈린 것: Xcode 개발판도 0.2.0 (1)이라 TestFlight판과 겉으로 구분이 안 됐다. 개발판 sandbox 토큰은 운영 서버가 BadDeviceToken으로 지운다.
