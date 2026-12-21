@@ -8,11 +8,13 @@ struct ChannelView: View {
     @State private var confirmsBlock = false
     @Environment(PushController.self) private var push
     let links: WebLinks
+    let session: SessionController
 
     init(nickname: String, dependencies: AppDependencies, session: SessionController) {
         _controller = State(initialValue: ChannelController(
             nickname: nickname, channels: dependencies.channels, moderation: dependencies.moderation, session: session))
         links = dependencies.links
+        self.session = session
     }
 
     var body: some View {
@@ -53,6 +55,8 @@ struct ChannelView: View {
         }
         .task { if controller.channel == nil { await controller.load() } }
         .refreshable { await controller.load() }
+        // 이 채널에서 들어간 동영상·방송 화면에서 차단해도 돌아오면 반영된다
+        .onChange(of: session.blocksVersion) { Task { await controller.load() } }
         .confirmationDialog(
             controller.channel.map { BlockController.confirmation(for: $0.owner) } ?? "",
             isPresented: $confirmsBlock, titleVisibility: .visible

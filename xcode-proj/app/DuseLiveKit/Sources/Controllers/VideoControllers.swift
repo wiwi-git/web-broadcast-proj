@@ -291,8 +291,12 @@ public final class VideoCommentsController {
     public var writePermission: WritePermission { session.writePermission }
 
     /// 차단한 회원의 댓글을 바로 뺀다
+    /// 차단한 회원의 댓글을 뺀다. 위의 "댓글 n개"도 뺀 만큼 줄인다 (실기기 확인 12-21: 댓글은 사라졌는데 숫자는 그대로였다)
     public func hideComments(by authorID: String) {
-        comments?.removeAll { $0.author.id == authorID }
+        guard let current = comments else { return }
+        let kept = current.filter { $0.author.id != authorID }
+        totalCount = max(0, totalCount - (current.count - kept.count))
+        comments = kept
     }
 
     public func isMine(_ comment: Comment) -> Bool {

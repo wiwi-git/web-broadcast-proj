@@ -92,6 +92,7 @@ public final class ChannelController {
         guard let channel, isSignedIn, !isOwner else { return }
         await run { () async throws(RepositoryError) in
             try await self.moderation.block(userID: channel.owner.id)
+            self.session.blocksChanged()
             await self.load()
         }
     }
@@ -100,6 +101,7 @@ public final class ChannelController {
         guard let channel else { return }
         await run { () async throws(RepositoryError) in
             try await self.moderation.unblock(userID: channel.owner.id)
+            self.session.blocksChanged()
             await self.load()
         }
     }
@@ -193,6 +195,7 @@ public final class BlockController {
         defer { isBlocking = false }
         do {
             try await moderation.block(userID: user.id)
+            session.blocksChanged()
             return true
         } catch {
             self.error = session.message(for: error)
@@ -238,6 +241,7 @@ public final class BlockedUsersController {
         defer { unblockingID = nil }
         do {
             try await moderation.unblock(userID: user.id)
+            session.blocksChanged()
             phase = .loaded(list.filter { $0.user.id != user.id })
         } catch {
             self.error = session.message(for: error)

@@ -246,6 +246,17 @@ private func comment(_ id: String, by author: UserSummary = viewer) -> Domain.Co
         #expect(controller.totalCount == 2)
     }
 
+    @Test func blockingAnAuthorDropsTheirCommentsAndTheCount() async {
+        let controller = await loaded(FakeComments(), as: viewerMember)
+        await controller.loadMore()
+        #expect(controller.totalCount == 3)
+
+        controller.hideComments(by: viewer.id)
+
+        #expect(controller.comments?.map(\.id) == ["c1"])
+        #expect(controller.totalCount == 1)
+    }
+
     @Test func onlyVerifiedMembersCanWrite() async {
         #expect(await loaded(FakeComments(), as: nil).writePermission == .signedOut)
         let unverified = Member(id: "u3", email: "c@duse.dev", nickname: "새회원", isEmailVerified: false)

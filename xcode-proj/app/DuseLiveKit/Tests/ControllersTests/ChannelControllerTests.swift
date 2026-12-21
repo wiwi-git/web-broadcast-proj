@@ -45,7 +45,11 @@ final class FakeModeration: ModerationRepository, @unchecked Sendable {
         return reportOutcome
     }
     func fetchBlocks() async throws(RepositoryError) -> [BlockedUser] { blocks }
-    func block(userID: String) async throws(RepositoryError) { calls.append("block \(userID)") }
+    var blockError: RepositoryError?
+    func block(userID: String) async throws(RepositoryError) {
+        if let blockError { throw blockError }
+        calls.append("block \(userID)")
+    }
     func unblock(userID: String) async throws(RepositoryError) { calls.append("unblock \(userID)") }
 }
 
@@ -114,6 +118,10 @@ fileprivate final class NoAuth: AuthRepository, @unchecked Sendable {
         await controller.block()
         #expect(moderation.calls == ["block u2"])
         #expect(controller.channel?.blocked == true)
+        #expect(session.blocksVersion == 1)
+
+        await controller.unblock()
+        #expect(session.blocksVersion == 2)
     }
 
     @Test func aMissingChannelSaysSo() async {
@@ -166,6 +174,18 @@ fileprivate final class NoAuth: AuthRepository, @unchecked Sendable {
         await controller.unblock(owner)
         #expect(controller.phase == .loaded([]))
         #expect(moderation.calls == ["unblock u2"])
+        #expect(session.blocksVersion == 1)
+    }
+
+    @Test func blockingTellsOtherScreensOnlyWhenItSucceeds() async {
+        let blocker = BlockController(moderation: moderation, session: session)
+        moderation.blockError = .unreachable
+        #expect(await blocker.block(owner) == false)
+        #expect(session.blocksVersion == 0)
+
+        moderation.blockError = nil
+        #expect(await blocker.block(owner))
+        #expect(session.blocksVersion == 1)
     }
 
     @Test func listsFollowedChannelsAndUnfollows() async {

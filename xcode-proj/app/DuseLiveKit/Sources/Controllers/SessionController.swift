@@ -15,6 +15,13 @@ public final class SessionController {
     }
 
     public private(set) var state: State = .checking
+    /// 차단하거나 풀 때마다 1씩 오른다. 동영상 목록·채널처럼 한 번 읽어 두는 화면이 보고 다시 읽는다
+    /// (실기기 확인 12-21: 차단해도, 풀어도 동영상 목록이 당겨서 새로고침하기 전까지 그대로였다)
+    public private(set) var blocksVersion = 0
+
+    public func blocksChanged() {
+        blocksVersion += 1
+    }
 
     @ObservationIgnored let repository: any AuthRepository
     /// 로그아웃하기 전에 할 일 (알림 등록 지우기, PushController가 정한다)

@@ -13,7 +13,7 @@ struct VideosTab: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            VideoListView(repository: dependencies.videos)
+            VideoListView(repository: dependencies.videos, session: session)
                 .id(listVersion)
                 .toolbar {
                     if session.member != nil {
@@ -44,9 +44,11 @@ struct VideoRoute: Hashable {
 
 struct VideoListView: View {
     @State private var controller: VideoListController
+    let session: SessionController
 
-    init(repository: any VideoRepository) {
+    init(repository: any VideoRepository, session: SessionController) {
         _controller = State(initialValue: VideoListController(repository: repository))
+        self.session = session
     }
 
     var body: some View {
@@ -54,6 +56,8 @@ struct VideoListView: View {
             .navigationTitle("동영상")
             .task { if case .loading = controller.phase { await controller.load() } }
             .refreshable { await controller.load() }
+            // 차단·해제하면 그 회원의 동영상을 빼거나 되돌린다
+            .onChange(of: session.blocksVersion) { Task { await controller.load() } }
     }
 
     @ViewBuilder
