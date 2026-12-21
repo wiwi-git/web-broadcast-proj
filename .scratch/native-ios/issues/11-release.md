@@ -48,4 +48,5 @@ Blocked by: 01–10
   - 고침: willPresent·didReceive 모두 completionHandler 판으로, 메인 스레드에서 방송을 열고 completionHandler를 부른다.
   - 시뮬레이터 확인(`simctl push`, 같은 payload): 백그라운드에서 누르기, 앱을 끈 뒤 누르기 모두 그 계정의 라이브 화면이 열린다. 앱을 켠 상태에서 배너가 뜬다.
 - **0.2.0 (2)** 업로드(11:28). Distribution 서명, aps-environment production.
+- 사용자 확인(0.2.0(2), 폰): 알림 배너가 뜨고, 누르면 방송 화면으로 바로 간다.
 - 헷갈린 것: Xcode 개발판도 0.2.0 (1)이라 TestFlight판과 겉으로 구분이 안 됐다. 개발판 sandbox 토큰은 운영 서버가 BadDeviceToken으로 지운다.
