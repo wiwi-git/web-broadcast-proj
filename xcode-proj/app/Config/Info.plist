@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>dev.duse.live.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>webbroadcast</string>
+			</array>
+		</dict>
+	</array>
+	<key>DuseAPIOrigin</key>
+	<string>$(DUSE_API_ORIGIN)</string>
+	<key>DuseHLSOrigin</key>
+	<string>$(DUSE_HLS_ORIGIN)</string>
+	<key>DuseWHIPOrigin</key>
+	<string>$(DUSE_WHIP_ORIGIN)</string>
+	<key>DuseWebOrigin</key>
+	<string>$(DUSE_WEB_ORIGIN)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>방송 화면을 송출하려면 카메라가 필요합니다.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>방송 소리를 송출하려면 마이크가 필요합니다.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
+</dict>
+</plist>

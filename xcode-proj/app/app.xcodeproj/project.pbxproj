@@ -6,6 +6,13 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		17CBE2E430AD2867007A1E9D /* Domain in Frameworks */ = {isa = PBXBuildFile; productRef = 17CBE2E130AD2867007A1E9D /* Domain */; };
+		17CBE2E530AD2867007A1E9D /* Data in Frameworks */ = {isa = PBXBuildFile; productRef = 17CBE2E230AD2867007A1E9D /* Data */; };
+		17CBE2E630AD2867007A1E9D /* Controllers in Frameworks */ = {isa = PBXBuildFile; productRef = 17CBE2E330AD2867007A1E9D /* Controllers */; };
+		17CBE2E730AD2867007A1E9D /* LiveMedia in Frameworks */ = {isa = PBXBuildFile; productRef = 17CBE2E830AD2867007A1E9D /* LiveMedia */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		17CBE2D030AD2865007A1E9D /* app.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = app.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -23,6 +30,10 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				17CBE2E430AD2867007A1E9D /* Domain in Frameworks */,
+				17CBE2E530AD2867007A1E9D /* Data in Frameworks */,
+				17CBE2E630AD2867007A1E9D /* Controllers in Frameworks */,
+				17CBE2E730AD2867007A1E9D /* LiveMedia in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -65,6 +76,10 @@
 			);
 			name = app;
 			packageProductDependencies = (
+				17CBE2E130AD2867007A1E9D /* Domain */,
+				17CBE2E230AD2867007A1E9D /* Data */,
+				17CBE2E330AD2867007A1E9D /* Controllers */,
+				17CBE2E830AD2867007A1E9D /* LiveMedia */,
 			);
 			productName = app;
 			productReference = 17CBE2D030AD2865007A1E9D /* app.app */;
@@ -86,14 +101,17 @@
 				};
 			};
 			buildConfigurationList = 17CBE2CB30AD2864007A1E9D /* Build configuration list for PBXProject "app" */;
-			developmentRegion = en;
+			developmentRegion = ko;
 			hasScannedForEncodings = 0;
 			knownRegions = (
-				en,
+				ko,
 				Base,
 			);
 			mainGroup = 17CBE2C730AD2864007A1E9D;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				17CBE2E030AD2867007A1E9D /* XCLocalSwiftPackageReference "DuseLiveKit" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 17CBE2D130AD2865007A1E9D /* Products */;
 			projectDirPath = "";
@@ -178,7 +196,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -236,7 +254,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -254,17 +272,24 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = Q77G9L4656;
+				DUSE_API_ORIGIN = "http://localhost:8180";
+				DUSE_HLS_ORIGIN = "http://localhost:8888";
+				DUSE_WEB_ORIGIN = "http://localhost:5173";
+				DUSE_WHIP_ORIGIN = "http://localhost:8889";
 				ENABLE_PREVIEWS = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/app.entitlements;
+				INFOPLIST_FILE = Config/Info.plist;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Duse Live";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 0.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.duse.live.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -277,7 +302,7 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -289,17 +314,24 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = Q77G9L4656;
+				DUSE_API_ORIGIN = "https://live.duse.dev";
+				DUSE_HLS_ORIGIN = "https://live.duse.dev/hls";
+				DUSE_WEB_ORIGIN = "https://live.duse.dev";
+				DUSE_WHIP_ORIGIN = "https://live.duse.dev/whip";
 				ENABLE_PREVIEWS = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/app.entitlements;
+				INFOPLIST_FILE = Config/Info.plist;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Duse Live";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 0.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.duse.live.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -312,7 +344,7 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
@@ -338,6 +370,31 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+/* Begin XCLocalSwiftPackageReference section */
+		17CBE2E030AD2867007A1E9D /* XCLocalSwiftPackageReference "DuseLiveKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = DuseLiveKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		17CBE2E130AD2867007A1E9D /* Domain */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Domain;
+		};
+		17CBE2E230AD2867007A1E9D /* Data */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Data;
+		};
+		17CBE2E330AD2867007A1E9D /* Controllers */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Controllers;
+		};
+		17CBE2E830AD2867007A1E9D /* LiveMedia */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LiveMedia;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 17CBE2C830AD2864007A1E9D /* Project object */;
 }

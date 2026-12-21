@@ -47,3 +47,13 @@ Store 심사자가 언제 앱을 열지 모른다. 그런데 Mac에서 가짜 �
 - 끄는 방법은 위와 같다(`pkill -f demo-live-loop`). 심사가 끝나면 끈다.
 - 참고: ffmpeg 진행 로그가 `/tmp/demo-loop.log`에 하루 십수 MB씩 쌓인다(파드 안 임시 공간). 며칠은 문제없지만 다음에 켤 때는 `-nostats -loglevel warning`을 붙인다.
 - 2026-12-06: 0.1.6 업데이트 심사가 끝나 사용자가 `pkill -f demo-live-loop`로 껐다. "Demo Live - 7"은 07:32 UTC에 ENDED가 됐다.
+
+## 다시 켬: 0.2.0 네이티브 iOS 심사 (2026-12-21)
+
+- 자세한 기록은 `.scratch/native-ios/issues/12-app-store-0.2.0.md`의 "2026-12-21 한 일".
+- 방송 주인을 admin이 아니라 **공식 채널(duselive)** 로, 제목은 "Duse Live 24시간 소개 방송"으로 했다(35번과 같은 제목).
+- MediaMTX 파드가 재시작돼 `/tmp` 영상이 없었다. 업로드된 동영상의 HLS를 파드 안 ffmpeg로 받아 바로 다시 인코딩했다. 위 "맥 앱에서 안 보임"과 같은 원칙(Constrained Baseline, B프레임 없음, 짧은 키프레임, Opus)이다.
+  - 처음에는 쇼츠 "cs: cookie 란?"으로 켰다가, 사용자 요청으로 **"웹 브로드케스트 서비스 영상"(1920×1080, 6분 36초)** 으로 바꿨다. 파일은 `/tmp/service-live-loop.mp4`.
+- 지금 방송: `6ae519e6-55ac-430f-b655-823cacc3f4b7`, 11:53 KST LIVE. ffmpeg에 `-nostats -loglevel warning`을 붙여 로그가 쌓이지 않게 했다.
+- 끄기: `kubectl -n webbroadcast exec deploy/mediamtx -- pkill -f service-live-loop`.
+- 실수: 처음 바꿀 때 zsh가 `$SSH` 같은 변수를 단어로 나누지 않아 명령이 하나도 실행되지 않았다(방송은 그대로였다). bash 스크립트로 다시 했다.
