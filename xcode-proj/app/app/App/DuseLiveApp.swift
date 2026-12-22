@@ -31,12 +31,13 @@ struct DuseLiveApp: App {
                 // 웹에서 webbroadcast://live/{id}로 앱을 열면 그 방송을 연다
                 .onOpenURL { url in model.router.open(url) }
         }
-        // 브라우저에서 이메일을 인증하고 돌아오는 등 앱 밖에 다녀오면 다시 묻는다
+        // 브라우저에서 이메일을 인증하고 돌아오는 등 앱 밖에 다녀오면 다시 묻는다.
+        // 오프라인에서 알림을 꺼 서버에 남은 등록도 이때 다시 지운다
         .onChange(of: scenePhase) { _, phase in
             if phase == .active, model.session.state != .checking {
                 Task {
                     await model.session.refresh()
-                    await model.push.refreshPermission()
+                    await model.push.start()
                 }
             }
         }
