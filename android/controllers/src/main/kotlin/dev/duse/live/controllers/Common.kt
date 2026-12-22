@@ -32,6 +32,7 @@ object ErrorMessage {
         is RepositoryError.Unreachable -> "서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요."
         is RepositoryError.Unauthorized -> "로그인이 필요합니다."
         is RepositoryError.InvalidResponse -> "서버 응답을 읽지 못했습니다. 앱을 업데이트해 주세요."
+        is RepositoryError.UnreadableFile -> "영상을 불러오지 못했습니다. 다시 골라 주세요."
         is RepositoryError.Server -> error.detail ?: when (error.status) {
             429 -> "요청이 너무 많습니다. 잠시 뒤 다시 시도해 주세요."
             in 502..504 -> "지금 서버에 사람이 많거나 점검 중입니다. 잠시 뒤 다시 시도해 주세요."

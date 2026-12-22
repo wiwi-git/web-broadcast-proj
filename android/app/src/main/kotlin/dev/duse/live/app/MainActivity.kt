@@ -24,12 +24,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         volumeControlStream = AudioManager.STREAM_MUSIC
         windowController = WindowController(this)
+        container.notifications.attach(this)
         windowController.applyOrientation()
         addOnPictureInPictureModeChangedListener { windowController.pipChanged(it.isInPictureInPictureMode) }
 
         // 프로세스가 죽었다 살아난 경우에만 되살린다. 앱이 살아 있었으면 router가 더 새것이다
         if (savedInstanceState == null) {
-            open(intent)
+            // 최근 앱 목록에서 다시 열면 처음에 받은 intent가 또 온다. 지난 알림의 방송을 다시 열지 않는다
+            if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) open(intent)
         } else if (container.session.state == SessionController.State.Checking) {
             savedInstanceState.getString(ROUTES)?.let(container.router::restore)
         }
@@ -41,16 +43,20 @@ class MainActivity : ComponentActivity() {
         open(intent)
     }
 
-    /** 웹의 "앱에서 보기"(webbroadcast://live/…) */
-    private fun open(intent: Intent?) {
-        intent?.dataString?.let(AppLink::liveTarget)?.let(container.router::openLive)
+    /** 웹의 "앱에서 보기"(webbroadcast://live/…)와 방송 시작 알림 */
+    private fun open(intent: Intent) {
+        val link = intent.dataString ?: intent.getStringExtra(LiveNotifications.BROADCAST_ID)?.let { "webbroadcast://live/$it" }
+        link?.let(AppLink::liveTarget)?.let(container.router::openLive)
     }
 
     override fun onStart() {
         super.onStart()
         container.publisher.appShown()
         // 앱을 켤 때와, 브라우저에서 이메일을 인증하고 돌아왔을 때 로그인 상태를 묻는다. CSRF 토큰도 받는다
-        container.scope.launch { container.session.refresh() }
+        container.scope.launch {
+            container.session.refresh()
+            container.push.sync()
+        }
     }
 
     override fun onStop() {

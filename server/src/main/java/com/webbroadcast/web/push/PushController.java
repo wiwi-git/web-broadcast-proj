@@ -39,6 +39,6 @@ class PushController {
 	@DeleteMapping
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void unregister(@AuthenticationPrincipal CurrentUser user, @RequestBody DeviceRequest request) {
-		pushService.unregister(user.id(), request.token());
+		pushService.unregister(user.id(), request.token(), request.platform());
 	}
 }

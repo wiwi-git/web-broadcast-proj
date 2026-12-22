@@ -1,6 +1,5 @@
 package dev.duse.live.app
 
-import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -49,9 +48,7 @@ abstract class LongWorkService(private val notificationId: Int, private val type
         return START_NOT_STICKY
     }
 
-    // 알림 권한(POST_NOTIFICATIONS)은 청하지 않는다. 없어도 서비스는 돌고 알림만 안 보인다.
-    // 권한을 늘리면 접근권한 안내와 스토어 고지도 바뀐다
-    @SuppressLint("NotificationPermission")
+    // 알림 권한은 방송 시작 알림을 켤 때만 묻는다(PushController). 없어도 서비스는 돌고 진행 알림만 안 보인다
     protected fun refresh() {
         (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).notify(notificationId, build())
     }

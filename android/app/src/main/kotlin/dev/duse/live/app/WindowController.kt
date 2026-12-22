@@ -84,6 +84,13 @@ class WindowController(private val activity: ComponentActivity) {
         }
     }
 
+    /** 버튼으로 PiP에 들어갈 수 있는가 */
+    val canEnterPip: Boolean get() = supportsPip
+
+    fun enterPip() {
+        if (Build.VERSION.SDK_INT >= 26 && supportsPip) runCatching { activity.enterPictureInPictureMode(pipParams(pipAspect)) }
+    }
+
     fun pipChanged(inPip: Boolean) {
         isInPip = inPip
     }

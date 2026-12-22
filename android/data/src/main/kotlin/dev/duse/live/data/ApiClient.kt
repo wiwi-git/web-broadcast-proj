@@ -101,6 +101,8 @@ class ApiClient(val config: ServerConfig, val cookies: PersistentCookieJar, base
         if (method != "GET") xsrfToken(url)?.let { request.header("X-XSRF-TOKEN", it) }
         return try {
             client.newCall(request.build()).await()
+        } catch (e: UnreadableFileException) {
+            throw RepositoryError.UnreadableFile()
         } catch (e: IOException) {
             throw RepositoryError.Unreachable()
         }

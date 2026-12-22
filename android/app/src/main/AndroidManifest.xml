@@ -13,6 +13,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
+    <!-- 방송 시작 알림. 처음 팔로우할 때나 내 정보에서 켤 때 알리고 묻는다 (Android 13부터) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- 카메라가 없는 기기에서도 볼 수 있다 -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
@@ -60,5 +63,18 @@
             android:name="dev.duse.live.app.UploadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- 방송 시작 알림(FCM). 로그인하고 알림을 허용했을 때만 앱이 직접 등록한다. 저절로 등록하지 않는다 -->
+        <service
+            android:name="dev.duse.live.app.LivePushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="firebase_messaging_installation_id_enabled" android:value="true" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_live" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="live_start" />
     </application>
 </manifest>

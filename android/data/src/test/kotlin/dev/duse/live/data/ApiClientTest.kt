@@ -56,6 +56,22 @@ class ApiClientTest {
     private fun me(token: String) = reply(200, """{"user":null}""", "XSRF-TOKEN=$token; Path=/")
 
     @Test
+    fun 알림_받을_기기를_Android로_등록하고_지운다() = runBlocking {
+        me("t1")
+        reply(204)
+        reply(204)
+        val push = RemotePushRepository(api)
+        push.register("fid-1")
+        push.unregister("fid-1")
+        server.takeRequest()
+        for (method in listOf("PUT", "DELETE")) {
+            val request = server.takeRequest()
+            assertEquals("$method /api/push/devices", "${request.method} ${request.target}")
+            assertEquals("""{"token":"fid-1","platform":"ANDROID"}""", request.body!!.utf8())
+        }
+    }
+
+    @Test
     fun 토큰이_없으면_먼저_받아서_보낸다() = runBlocking {
         me("t1")
         reply(200, COMMENT)
@@ -181,6 +197,28 @@ class ApiClientTest {
         server.takeRequest()
         val body = server.takeRequest().body!!.utf8()
         assertTrue(body.contains("name=\"title\"") && body.contains("filename=\"영상.mp4\""))
+    }
+
+    @Test
+    fun 보내는_중에_파일을_읽지_못해도_앱이_죽지_않는다() = runBlocking {
+        me("t")
+        val source = object : VideoSource {
+            override val name = "영상.mp4"
+            override val byteCount = 10L
+            override val mimeType = "video/mp4"
+            override fun open() = throw SecurityException("권한 없음")
+        }
+        val died = mutableListOf<Throwable>()
+        val before = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { _, e -> synchronized(died) { died += e } }
+        try {
+            val result = runCatching { RemoteVideoUploadRepository(api).upload(VideoUpload(source, "영상", "")) {} }
+            assertTrue(result.exceptionOrNull() is RepositoryError.UnreadableFile)
+            Thread.sleep(200)
+            synchronized(died) { assertEquals(emptyList<Throwable>(), died) }
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(before)
+        }
     }
 
     @Test

@@ -38,6 +38,9 @@ spec:
             # 방송 시작 알림 APNs 키 (선택). APNS_TEAM_ID, APNS_KEY_ID, APNS_PRIVATE_KEY(.p8 내용).
             # 없으면 iOS 앱에 알림을 보내지 않는다
             - secretRef: { name: apns, optional: true }
+            # 방송 시작 알림 Firebase 키 (선택). FCM_SERVICE_ACCOUNT(서비스 계정 키 JSON 내용).
+            # 없으면 Android 앱에 알림을 보내지 않는다
+            - secretRef: { name: fcm, optional: true }
           env:
             # 변환은 워커 Pod가 맡는다 (ADR-0004)
             - name: VIDEO_WORKER_ENABLED

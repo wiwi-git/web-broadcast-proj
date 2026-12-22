@@ -84,6 +84,7 @@ fun ChannelScreen(nickname: String, close: () -> Unit) {
 
 @Composable
 private fun ChannelHeader(controller: ChannelController, channel: Channel) {
+    val push = LocalContainer.current.push
     val act = rememberAct()
     val enabled = !controller.isBusy
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -93,9 +94,17 @@ private fun ChannelHeader(controller: ChannelController, channel: Channel) {
             when {
                 controller.isOwner -> SmallButton("이름 바꾸기", enabled) { controller.startRenaming() }
                 channel.blocked -> SmallButton("차단 해제", enabled) { act { controller.unblock() } }
-                !controller.isSignedIn -> MutedText("로그인하면 이 채널을 팔로우할 수 있어요.")
+                !controller.isSignedIn -> MutedText(
+                    if (push.isAvailable) "로그인하면 팔로우하고 방송 시작 알림을 받을 수 있어요." else "로그인하면 이 채널을 팔로우할 수 있어요.",
+                )
                 channel.following -> SmallButton("팔로잉", enabled) { act { controller.toggleFollow() } }
-                else -> Button({ act { controller.toggleFollow() } }, enabled = enabled) { Text("팔로우") }
+                else -> Button({
+                    act {
+                        controller.toggleFollow()
+                        // 처음 팔로우하면 방송 시작 알림을 받을지 묻는다
+                        if (controller.channel?.following == true) push.followed()
+                    }
+                }, enabled = enabled) { Text("팔로우") }
             }
         }
         if (!controller.isRenaming) ErrorText(controller.actionError)

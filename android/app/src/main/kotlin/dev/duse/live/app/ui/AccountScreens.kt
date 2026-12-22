@@ -1,5 +1,6 @@
 package dev.duse.live.app.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,9 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,12 +31,12 @@ import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.activity.compose.BackHandler
 import coil3.compose.AsyncImage
 import dev.duse.live.app.Route
 import dev.duse.live.app.Tab
@@ -43,6 +46,7 @@ import dev.duse.live.controllers.BlockedUsersController
 import dev.duse.live.controllers.FollowedChannelsController
 import dev.duse.live.controllers.LoginController
 import dev.duse.live.controllers.MyVideosController
+import dev.duse.live.controllers.PushPermission
 import dev.duse.live.controllers.SessionController
 import dev.duse.live.controllers.SignUpController
 import dev.duse.live.controllers.TimeText
@@ -174,6 +178,7 @@ private fun AccountScreen(member: Member) {
                 }
                 NoticeText(controller.verificationNotice)
             }
+            PushSection()
             SectionTitle("계정")
             Column {
                 NavigationRow("비밀번호 변경") { router.push(Route.ChangePassword) }
@@ -185,6 +190,28 @@ private fun AccountScreen(member: Member) {
     if (confirmsLogOut) {
         ConfirmDialog("로그아웃할까요?", "로그아웃", onDismiss = { confirmsLogOut = false }) { act { controller.logOut() } }
     }
+}
+
+/** 이 기기의 방송 시작 알림 켜고 끄기. 기기 설정에서 꺼 두었으면 그 설정을 연다 */
+@Composable
+private fun PushSection() {
+    val push = LocalContainer.current.push
+    val act = rememberAct()
+    if (!push.isAvailable) return
+    SectionTitle("알림")
+    if (push.permission == PushPermission.DENIED) {
+        Text("기기 설정에서 Duse Live 알림이 꺼져 있습니다. 설정에서 알림을 허용하면 받을 수 있습니다.")
+        SmallButton("알림 설정 열기") { push.openSettings() }
+    } else {
+        Row(
+            Modifier.fillMaxWidth().toggleable(push.isOn, enabled = !push.isBusy, role = Role.Switch) { on -> act { push.turn(on) } },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("방송 시작 알림 받기", Modifier.weight(1f))
+            Switch(push.isOn, onCheckedChange = null, enabled = !push.isBusy)
+        }
+    }
+    MutedText("팔로우한 채널이 방송을 시작하면 이 기기로 알림을 보냅니다.")
 }
 
 @Composable

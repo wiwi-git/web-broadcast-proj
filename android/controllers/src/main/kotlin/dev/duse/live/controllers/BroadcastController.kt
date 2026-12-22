@@ -70,6 +70,8 @@ class BroadcastController(
     var keyError by mutableStateOf<String?>(null)
         private set
 
+    /** 연결하는 동안 종료를 눌렀거나 앱을 밀어 껐다 */
+    private var cancelsStart = false
     private val goLive = GoLive(broadcasting, broadcasts, publisher)
 
     init {
@@ -123,9 +125,10 @@ class BroadcastController(
         if (!canStart) return
         error = null
         blockingBroadcastId = null
+        cancelsStart = false
         phase = Phase.Starting
         val wantsSimulcast = simulcast && simulcastSetting?.youtubeKeyLast4 != null
-        when (val result = goLive.start(title.trim(), wantsSimulcast)) {
+        when (val result = goLive.start(title.trim(), wantsSimulcast) { cancelsStart }) {
             is GoLive.Result.OnAir -> {
                 broadcast = result.broadcast
                 phase = Phase.OnAir(result.broadcast.id)
@@ -136,6 +139,7 @@ class BroadcastController(
             }
             is GoLive.Result.ServerFailed -> fail(session.message(result.error))
             is GoLive.Result.PublishFailed -> fail(text(result.error))
+            GoLive.Result.Cancelled -> phase = Phase.Ended(dropped = false)
         }
     }
 
@@ -155,7 +159,9 @@ class BroadcastController(
         }
     }
 
+    /** 연결하는 중이면 연결이 끝나는 대로 그만둔다 ([start]) */
     suspend fun end() {
+        if (phase == Phase.Starting) cancelsStart = true
         val id = (phase as? Phase.OnAir)?.id ?: return
         if (isEnding) return
         isEnding = true

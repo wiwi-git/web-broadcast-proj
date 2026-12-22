@@ -56,4 +56,9 @@ if [[ -n "${APNS_TEAM_ID:-}" && -n "${APNS_KEY_ID:-}" && -n "${APNS_P8_FILE:-}" 
     --from-file=APNS_PRIVATE_KEY="$APNS_P8_FILE"
 fi
 
+# FCM_SERVICE_ACCOUNT_FILE: Firebase 콘솔의 서비스 계정에서 받은 비공개 키 JSON 파일 경로
+if [[ -n "${FCM_SERVICE_ACCOUNT_FILE:-}" ]]; then
+  apply_secret fcm --from-file=FCM_SERVICE_ACCOUNT="$FCM_SERVICE_ACCOUNT_FILE"
+fi
+
 kubectl -n "$NAMESPACE" get secrets

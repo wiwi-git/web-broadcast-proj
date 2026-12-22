@@ -71,4 +71,21 @@ class AppTest {
         assertFalse(VideoRelay.isStalled(8_000, 10_000))
         assertTrue(VideoRelay.isStalled(7_000, 10_000))
     }
+
+    @Test
+    fun 로그인_상태가_바뀌면_가입_화면과_내_정보의_하위_화면을_닫는다() {
+        val router = AppRouter()
+        router.push(Route.Live("a"))
+        router.select(Tab.BROADCAST)
+        router.push(Route.SignUp)
+        router.select(Tab.ACCOUNT)
+        val account = router.current
+        router.push(Route.Withdraw)
+        router.signInChanged()
+        assertEquals(listOf(Route.Root(Tab.BROADCAST)), router.stack(Tab.BROADCAST).map { it.route })
+        assertEquals(listOf(Route.Root(Tab.ACCOUNT)), router.stack(Tab.ACCOUNT).map { it.route })
+        // 앞 회원의 Controller가 남지 않게 첫 화면도 새것이다
+        assertNotSame(account, router.stack(Tab.ACCOUNT).first())
+        assertEquals(2, router.stack(Tab.LIVE).size)
+    }
 }

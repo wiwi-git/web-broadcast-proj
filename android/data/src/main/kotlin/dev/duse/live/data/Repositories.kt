@@ -20,6 +20,7 @@ import dev.duse.live.domain.FollowedChannel
 import dev.duse.live.domain.LiveBoard
 import dev.duse.live.domain.Member
 import dev.duse.live.domain.ModerationRepository
+import dev.duse.live.domain.PushRepository
 import dev.duse.live.domain.ReportOutcome
 import dev.duse.live.domain.ReportReason
 import dev.duse.live.domain.ReportTarget
@@ -185,4 +186,13 @@ class RemoteModerationRepository(private val api: ApiClient) : ModerationReposit
     override suspend fun block(userId: String) = api.run("PUT", "/api/blocks/${userId.urlEncoded}")
 
     override suspend fun unblock(userId: String) = api.run("DELETE", "/api/blocks/${userId.urlEncoded}")
+}
+
+class RemotePushRepository(private val api: ApiClient) : PushRepository {
+    override suspend fun register(deviceToken: String) = api.run("PUT", PATH, api.encode(DeviceBody(deviceToken, "ANDROID")))
+    override suspend fun unregister(deviceToken: String) = api.run("DELETE", PATH, api.encode(DeviceBody(deviceToken, "ANDROID")))
+
+    private companion object {
+        const val PATH = "/api/push/devices"
+    }
 }

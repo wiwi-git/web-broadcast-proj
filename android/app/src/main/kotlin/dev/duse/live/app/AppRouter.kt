@@ -105,6 +105,15 @@ class AppRouter {
         stacks[tab] = stack(tab).take(1)
     }
 
+    /**
+     * 로그인하거나 로그아웃했을 때. 내 정보 탭은 처음부터 새로 연다. 첫 화면까지 바꿔야 앞 회원이 쓰던 Controller
+     * (탈퇴 완료, 입력하던 비밀번호)가 남지 않는다. 가입 화면은 방송하기 탭에서도 열리므로 어느 탭에 있든 닫는다
+     */
+    fun signInChanged() {
+        for (tab in Tab.entries) stacks[tab] = stack(tab).takeWhile { it.route != Route.SignUp }
+        stacks[Tab.ACCOUNT] = listOf(Entry(Route.Root(Tab.ACCOUNT)))
+    }
+
     /** 앱이 처리할 뒤로 가기가 있는가. 없으면 시스템이 앱을 닫거나 뒤로 보낸다 */
     val canGoBack: Boolean get() = stack(tab).size > 1 || tab != Tab.LIVE
 

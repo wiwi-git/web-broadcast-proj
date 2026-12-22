@@ -13,4 +13,7 @@ sealed class RepositoryError(message: String) : Exception(message) {
 
     /** 응답을 읽지 못했다 */
     class InvalidResponse : RepositoryError("invalid response")
+
+    /** 올릴 파일을 읽지 못했다 (지워졌거나 읽기 권한이 없어졌다) */
+    class UnreadableFile : RepositoryError("unreadable file")
 }

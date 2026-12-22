@@ -65,8 +65,12 @@ class SessionController(internal val repository: AuthRepository) {
         return ErrorMessage.of(error)
     }
 
+    /** 로그아웃 요청을 보내기 전에 할 일. 로그인이 끝나면 못 하는 것(알림 등록 지우기)이다 */
+    internal var beforeLogOut: (suspend () -> Unit)? = null
+
     /** 서버가 실패해도 이 기기에서는 로그아웃한다 */
     suspend fun logOut() {
+        beforeLogOut?.invoke()
         attempt { repository.logOut() }
         state = State.SignedOut
     }

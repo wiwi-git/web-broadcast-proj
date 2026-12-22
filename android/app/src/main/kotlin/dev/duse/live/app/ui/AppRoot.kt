@@ -75,6 +75,7 @@ fun AppRoot(container: AppContainer, window: WindowController) {
                     Box(Modifier.weight(1f).fillMaxWidth()) { CurrentScreen() }
                     if (!videoOnly && !broadcastsSideways && !WindowInsets.isImeVisible) TabBar()
                 }
+                if (container.push.isExplaining) PushNotice()
                 if (!videoOnly) ContentNotice()
             }
         }
@@ -126,7 +127,7 @@ private fun RouteScreen(route: Route, close: () -> Unit) {
     }
 }
 
-/** 로그인 상태가 바뀌면 내 정보 탭에 열어 둔 하위 화면을 닫는다. 가입하면 내 정보가, 로그아웃·탈퇴하면 로그인 화면이 보인다 */
+/** 로그인 상태가 바뀌면 가입 화면과 내 정보 탭에 열어 둔 하위 화면을 닫는다. 가입하면 내 정보가, 로그아웃·탈퇴하면 로그인 화면이 보인다 */
 @Composable
 private fun CloseAccountScreensOnSignInChange() {
     val container = LocalContainer.current
@@ -135,7 +136,7 @@ private fun CloseAccountScreensOnSignInChange() {
         snapshotFlow { container.session.state }.collect { state ->
             if (state == SessionController.State.Checking) return@collect
             val signedIn = state is SessionController.State.SignedIn
-            if (before != null && before != signedIn) container.router.popToRoot(Tab.ACCOUNT)
+            if (before != null && before != signedIn) container.router.signInChanged()
             before = signedIn
         }
     }
@@ -159,6 +160,19 @@ private fun TabBar() {
             )
         }
     }
+}
+
+/** 알림 권한을 묻기 전에 왜 쓰는지 알린다. 방송하기의 접근권한 안내(PermissionNotice)와 같은 까닭이다 */
+@Composable
+private fun PushNotice() {
+    val push = LocalContainer.current.push
+    val act = rememberAct()
+    ConfirmDialog(
+        title = "방송 시작 알림을 받을까요?",
+        text = "팔로우한 채널이 방송을 시작하면 이 기기로 알려 드립니다. 다음을 누르면 기기에서 알림 권한(선택)을 허용할지 묻습니다. " +
+            "허용하지 않아도 다른 기능은 그대로 쓸 수 있고, 내 정보에서 언제든 바꿀 수 있습니다.",
+        confirm = "다음", dismiss = "나중에", danger = false, onDismiss = push::decline,
+    ) { act { push.agree() } }
 }
 
 /**

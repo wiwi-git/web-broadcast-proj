@@ -7,6 +7,7 @@ import dev.duse.live.domain.VideoRepository
 import dev.duse.live.domain.VideoSource
 import dev.duse.live.domain.VideoUpload
 import dev.duse.live.domain.VideoUploadRepository
+import java.io.IOException
 import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -66,6 +67,20 @@ class RemoteVideoUploadRepository(private val api: ApiClient) : VideoUploadRepos
     }
 }
 
+/**
+ * 보내는 중에 파일을 읽지 못했다. OkHttp는 요청 본문에서 IOException이 아닌 오류(권한이 없어진 SecurityException 등)가 나면
+ * 앱을 죽이므로 이것으로 바꿔 던진다
+ */
+internal class UnreadableFileException(cause: Exception) : IOException(cause)
+
+private inline fun <T> readingFile(work: () -> T): T = try {
+    work()
+} catch (e: IOException) {
+    throw UnreadableFileException(e)
+} catch (e: RuntimeException) {
+    throw UnreadableFileException(e)
+}
+
 /** 파일을 조금씩 읽어 보낸다. 500MB 영상을 메모리에 올리지 않는다 */
 private class SourceBody(private val source: VideoSource, private val progress: (Double) -> Unit) : RequestBody() {
     override fun contentType(): MediaType = source.mimeType?.toMediaTypeOrNull() ?: "application/octet-stream".toMediaType()
@@ -73,10 +88,10 @@ private class SourceBody(private val source: VideoSource, private val progress: 
     override fun contentLength(): Long = source.byteCount
 
     override fun writeTo(sink: BufferedSink) {
-        source.open().source().use { input ->
+        readingFile { source.open() }.source().use { input ->
             var sent = 0L
             while (true) {
-                val read = input.read(sink.buffer, CHUNK)
+                val read = readingFile { input.read(sink.buffer, CHUNK) }
                 if (read == -1L) break
                 sink.emitCompleteSegments()
                 sent += read

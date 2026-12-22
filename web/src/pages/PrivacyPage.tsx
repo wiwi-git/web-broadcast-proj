@@ -75,7 +75,7 @@ export default function PrivacyPage() {
               </tr>
               <tr>
                 <td>팔로우·방송 시작 알림</td>
-                <td>팔로우한 채널과 팔로우한 시각, iOS 앱의 알림용 기기 토큰(알림을 허용한 경우만)과 등록 시각</td>
+                <td>팔로우한 채널과 팔로우한 시각, iOS·Android 앱의 알림용 기기 토큰(알림을 허용한 경우만)과 등록 시각</td>
                 <td>채널의 팔로워 수 표시, 팔로우한 채널이 방송을 시작하면 휴대폰으로 알림</td>
               </tr>
               <tr>
@@ -200,6 +200,12 @@ export default function PrivacyPage() {
                 <td>알림용 기기 토큰, 알림 내용(채널 이름, 방송 제목, 방송 번호)</td>
                 <td>미국</td>
               </tr>
+              <tr>
+                <td>Google LLC (Firebase 클라우드 메시징)</td>
+                <td>Android 앱에 방송 시작 알림 전달</td>
+                <td>앱 설치 번호(알림용 기기 토큰), 알림 내용(채널 이름, 방송 제목, 방송 번호)</td>
+                <td>미국</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -221,6 +227,10 @@ export default function PrivacyPage() {
           iOS 앱에서 알림을 허용하면, 팔로우한 채널이 방송을 시작할 때 알림용 기기 토큰과 알림 내용이 미국 회사인 Apple
           Inc.의 푸시 알림 서비스로 전달됩니다. 알림을 원하지 않으면 iPhone 설정에서 Duse Live의 알림을 끄거나 팔로우를
           취소하면 됩니다. 로그아웃하거나 탈퇴하면 그 기기의 토큰을 지웁니다.
+        </p>
+        <p>
+          Android 앱에서 알림을 허용하면, 같은 때에 알림용 기기 토큰(앱을 설치할 때마다 무작위로 정하는 번호)과 알림
+          내용이 미국 회사인 Google LLC의 Firebase 클라우드 메시징으로 전달됩니다. 알림을 원하지 않으면 앱의 내 정보에서 방송 시작 알림을 끄거나 기기 설정에서 Duse Live의 알림을 끄면 됩니다.
         </p>
         <p>
           데스크톱 앱 설치 파일은 GitHub(GitHub, Inc.)에서 내려받습니다. 내려받을 때 GitHub가 접속 정보를 받을 수 있으며,

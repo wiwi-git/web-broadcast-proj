@@ -42,7 +42,7 @@ import jakarta.servlet.http.Cookie;
 
 /**
  * 방송 시작 알림. 앱이 기기 토큰을 등록하고, 팔로우한 Channel이 방송을 시작하면 그 기기로 보낸다.
- * APNs는 가짜(PushSender)로 바꿔 보낸 내용만 확인한다.
+ * APNs와 FCM은 가짜로 바꿔 보낸 내용만 확인한다.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -76,7 +76,10 @@ class PushTest {
 	PushService pushService;
 
 	@MockitoBean
-	PushSender sender;
+	ApnsSender sender;
+
+	@MockitoBean
+	FcmSender fcm;
 
 	@Test
 	void registeringNeedsLoginAndAValidToken() throws Exception {
@@ -150,6 +153,28 @@ class PushTest {
 	}
 
 	@Test
+	void androidDevicesGoThroughFcmAndKeepTheTokenAsIs() throws Exception {
+		signUp("pushstreamer3");
+		Cookie fan = signUp("pushfan3");
+		// Firebase 설치 번호는 대소문자를 가린다
+		String token = "fKx_9-ZqAbCdEfGhIjKl42";
+		mvc.perform(json(put("/api/push/devices"), device(token, "IOS")).cookie(fan)).andExpect(status().isBadRequest());
+		mvc.perform(json(put("/api/push/devices"), device(token, "ANDROID")).cookie(fan))
+			.andExpect(status().isNoContent());
+		mvc.perform(put("/api/channels/pushstreamer3/follow").with(csrf()).cookie(fan)).andExpect(status().isOk());
+		when(fcm.send(any(), any())).thenReturn(PushSender.Result.SENT);
+
+		assertThat(pushService
+			.notifyFollowers(new BroadcastWentLive(UUID.randomUUID(), userId("pushstreamer3"), "채널", "제목"))).isOne();
+
+		verify(fcm).send(eq(token), any());
+		verify(sender, never()).send(eq(token), any());
+		mvc.perform(json(delete("/api/push/devices"), device(token, "ANDROID")).cookie(fan))
+			.andExpect(status().isNoContent());
+		assertThat(tokens(token)).isZero();
+	}
+
+	@Test
 	void apnsPayloadOpensTheBroadcast() {
 		UUID id = UUID.fromString("00000000-0000-0000-0000-000000000001");
 		assertThat(ApnsSender.payload(new PushMessage("채널 \"A\" 방송 시작", "줄\n바꿈", id))).isEqualTo(
@@ -162,7 +187,11 @@ class PushTest {
 	}
 
 	private static String device(String token) {
-		return "{\"token\":\"%s\",\"platform\":\"IOS\"}".formatted(token);
+		return device(token, "IOS");
+	}
+
+	private static String device(String token, String platform) {
+		return "{\"token\":\"%s\",\"platform\":\"%s\"}".formatted(token, platform);
 	}
 
 	private int tokens(String token) {

@@ -4,4 +4,6 @@
 build/
 dist/
 local.properties
+# Firebase 콘솔에서 받는다 (.scratch/native-android/issues/03)
+google-services.json
 *.iml

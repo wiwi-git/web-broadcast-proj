@@ -20,6 +20,12 @@ alias="${ANDROID_KEY_ALIAS:-upload}"
 version="$(sed -n 's/^val appVersion = "\(.*\)"/\1/p' app/build.gradle.kts)"
 [ -n "$version" ] || { echo "app/build.gradle.kts에서 appVersion을 읽지 못했습니다" >&2; exit 1; }
 
+# 이 파일이 없으면 방송 시작 알림이 숨은 앱이 된다. 모르고 스토어에 올리지 않게 멈춘다
+if [ ! -f app/google-services.json ] && [ "${WITHOUT_PUSH:-}" != 1 ]; then
+  echo "app/google-services.json이 없습니다. Firebase 콘솔에서 받아 넣거나, 알림 없이 만들려면 WITHOUT_PUSH=1을 붙이세요" >&2
+  exit 1
+fi
+
 echo "버전 $version · 서버 ${SERVER:-https://live.duse.dev}"
 ./gradlew --quiet :domain:test :data:test :controllers:testDebugUnitTest :app:testDebugUnitTest \
   :app:bundleRelease :app:assembleRelease ${SERVER:+-Pduse.server="$SERVER"}

@@ -228,6 +228,37 @@ class ControllersTest {
     }
 
     @Test
+    fun 연결하는_동안_끝내면_방송이_시작되지_않는다() = runTest {
+        // 서버가 방송을 만드는 동안 그만두면 송출하지 않는다
+        val broadcasting = FakeBroadcasting()
+        val broadcasts = FakeBroadcasts()
+        val publisher = FakePublisher()
+        val live = ready(broadcasting, broadcasts, publisher)
+        broadcasting.whileStarting = { live.end() }
+        live.start()
+        assertEquals(Phase.Ended(dropped = false), live.phase)
+        assertFalse(publisher.calls.any { it.startsWith("publish") })
+        assertEquals(listOf("end b1"), broadcasts.calls)
+
+        // 미디어 서버에 붙는 동안 그만두면 붙자마자 끊는다
+        broadcasting.whileStarting = {}
+        publisher.whilePublishing = { live.end() }
+        live.reset()
+        live.title = "제목"
+        live.start()
+        assertEquals(Phase.Ended(dropped = false), live.phase)
+        assertEquals("stop", publisher.calls.last())
+        assertEquals(listOf("end b1", "end b1"), broadcasts.calls)
+
+        // 앞에서 그만둔 것이 다음 방송에 남지 않는다
+        publisher.whilePublishing = {}
+        live.reset()
+        live.title = "제목"
+        live.start()
+        assertEquals(Phase.OnAir("b1"), live.phase)
+    }
+
+    @Test
     fun 진행_중인_방송을_끝내고_다시_시작할_수_있다() = runTest {
         val live = ready(FakeBroadcasting(BroadcastStartResult.Blocked("b0", "이미 방송 중입니다.")))
         live.start()

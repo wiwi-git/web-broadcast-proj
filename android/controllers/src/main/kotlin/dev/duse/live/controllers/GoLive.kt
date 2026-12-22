@@ -27,9 +27,13 @@ class GoLive(
         data class Blocked(val activeBroadcastId: String, val message: String) : Result
         data class ServerFailed(val error: RepositoryError) : Result
         data class PublishFailed(val error: PublisherError) : Result
+
+        /** 연결하는 동안 사용자가 그만두었다. 만든 방송은 끝냈다 */
+        data object Cancelled : Result
     }
 
-    suspend fun start(title: String, simulcast: Boolean): Result {
+    /** isCancelled는 연결하는 동안 사용자가 그만두었는지 묻는다. 그만두었으면 송출하지 않는다 */
+    suspend fun start(title: String, simulcast: Boolean, isCancelled: () -> Boolean = { false }): Result {
         val started = try {
             when (val result = broadcasting.start(title, simulcast)) {
                 is BroadcastStartResult.Started -> result
@@ -39,8 +43,13 @@ class GoLive(
             return Result.ServerFailed(e)
         }
         return try {
-            publisher.publish(started.publishUrl)
-            Result.OnAir(started.broadcast)
+            if (!isCancelled()) publisher.publish(started.publishUrl)
+            if (isCancelled()) {
+                end(started.broadcast.id)
+                Result.Cancelled
+            } else {
+                Result.OnAir(started.broadcast)
+            }
         } catch (e: PublisherError) {
             attempt { broadcasts.end(started.broadcast.id) }
             Result.PublishFailed(e)

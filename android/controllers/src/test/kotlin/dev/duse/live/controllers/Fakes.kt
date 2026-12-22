@@ -20,6 +20,7 @@ import dev.duse.live.domain.LivePlayer
 import dev.duse.live.domain.LivePublisher
 import dev.duse.live.domain.Member
 import dev.duse.live.domain.PublisherError
+import dev.duse.live.domain.PushRepository
 import dev.duse.live.domain.RepositoryError
 import dev.duse.live.domain.SignUpForm
 import dev.duse.live.domain.SimulcastSetting
@@ -81,15 +82,17 @@ class FakePlayer : LivePlayer {
 class FakePublisher(var error: PublisherError? = null) : LivePublisher {
     override var onConnectionChange: ((Boolean) -> Unit)? = null
     val calls = mutableListOf<String>()
+    var whilePublishing: suspend () -> Unit = {}
     override suspend fun openCamera(position: CameraPosition) { calls += "open $position" }
     override fun closeCamera() { calls += "close" }
-    override suspend fun publish(url: String) { calls += "publish $url"; error?.let { throw it } }
+    override suspend fun publish(url: String) { calls += "publish $url"; whilePublishing(); error?.let { throw it } }
     override fun stopPublishing() { calls += "stop" }
 }
 
 class FakeBroadcasting(var result: BroadcastStartResult = BroadcastStartResult.Started(broadcast(owner = duse), "whip")) :
     BroadcastingRepository {
-    override suspend fun start(title: String, simulcast: Boolean) = result
+    var whileStarting: suspend () -> Unit = {}
+    override suspend fun start(title: String, simulcast: Boolean): BroadcastStartResult { whileStarting(); return result }
     override suspend fun fetchSimulcast() = SimulcastSetting(true, "1234", true)
     override suspend fun saveYouTubeKey(key: String) = SimulcastSetting(true, key.takeLast(4), true)
     override suspend fun deleteYouTubeKey() = Unit
@@ -123,3 +126,26 @@ class FakeComments : CommentRepository {
 class FakeDonations(var list: List<Donation> = emptyList()) : DonationRepository {
     override suspend fun fetchBroadcastDonations(broadcastId: String) = list
 }
+
+class FakePush(var error: RepositoryError? = null) : PushRepository {
+    val calls = mutableListOf<String>()
+    override suspend fun register(deviceToken: String) { calls += "register $deviceToken"; error?.let { throw it } }
+    override suspend fun unregister(deviceToken: String) { calls += "unregister $deviceToken"; error?.let { throw it } }
+}
+
+class FakePushSystem(var state: PushPermission = PushPermission.ALLOWED, override var isAvailable: Boolean = true) : PushSystem {
+    val calls = mutableListOf<String>()
+    var answer = true
+    override fun permission() = state
+    override suspend fun requestPermission(): Boolean {
+        calls += "ask"
+        state = if (answer) PushPermission.ALLOWED else PushPermission.DENIED
+        return answer
+    }
+    override fun registerForPush() { calls += "register" }
+    override fun openSettings() { calls += "settings" }
+}
+
+class FakePushSettings(
+    override var isDisabled: Boolean = false, override var hasOffered: Boolean = false, override var registeredToken: String? = null,
+) : PushSettings

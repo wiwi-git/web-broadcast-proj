@@ -6,6 +6,7 @@ import dev.duse.live.app.media.Rtc
 import dev.duse.live.app.media.WhepPlayer
 import dev.duse.live.app.media.WhipPublisher
 import dev.duse.live.controllers.BroadcastController
+import dev.duse.live.controllers.PushController
 import dev.duse.live.controllers.SessionController
 import dev.duse.live.controllers.UploadController
 import dev.duse.live.data.ApiClient
@@ -18,6 +19,7 @@ import dev.duse.live.data.RemoteChannelRepository
 import dev.duse.live.data.RemoteCommentRepository
 import dev.duse.live.data.RemoteDonationRepository
 import dev.duse.live.data.RemoteModerationRepository
+import dev.duse.live.data.RemotePushRepository
 import dev.duse.live.data.RemoteVideoRepository
 import dev.duse.live.data.RemoteVideoUploadRepository
 import dev.duse.live.data.SdpClient
@@ -64,6 +66,8 @@ class AppContainer(context: Context) {
     val session = SessionController(auth)
     val broadcast = BroadcastController(RemoteBroadcastingRepository(api), broadcasts, publisher, session)
     val upload = UploadController(RemoteVideoUploadRepository(api), session)
+    val notifications = NotificationSystem(context)
+    val push = PushController(RemotePushRepository(api), notifications, PreferencesPushSettings(context), session)
     val router = AppRouter()
     val notices = Notices(context)
     val links = WebLinks(BuildConfig.WEB_ORIGIN)

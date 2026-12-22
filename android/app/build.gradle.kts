@@ -1,3 +1,5 @@
+import groovy.json.JsonSlurper
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -20,6 +22,23 @@ fun com.android.build.api.dsl.VariantDimension.origins(api: String, hls: String,
     buildConfigField("String", "WEB_ORIGIN", "\"$web\"")
 }
 
+// 방송 시작 알림(FCM). Firebase 콘솔에서 받은 app/google-services.json을 읽는다. 파일이 없으면 알림 기능이 숨은 앱이 된다.
+// 구글 플러그인은 파일이 없거나 .debug 앱이 등록돼 있지 않으면 빌드를 멈춰서 쓰지 않는다
+fun com.android.build.api.dsl.VariantDimension.firebase(packageName: String) {
+    val json = file("google-services.json").takeIf { it.exists() }?.let { JsonSlurper().parse(it) as Map<*, *> }
+    val project = json?.get("project_info") as Map<*, *>?
+    val client = (json?.get("client") as List<*>?)?.map { it as Map<*, *> }?.firstOrNull {
+        ((it["client_info"] as Map<*, *>)["android_client_info"] as Map<*, *>)["package_name"] == packageName
+    }
+    val values = mapOf(
+        "FIREBASE_APP_ID" to (client?.get("client_info") as Map<*, *>?)?.get("mobilesdk_app_id"),
+        "FIREBASE_API_KEY" to ((client?.get("api_key") as List<*>?)?.firstOrNull() as Map<*, *>?)?.get("current_key"),
+        "FIREBASE_PROJECT_ID" to project?.get("project_id"),
+        "FIREBASE_SENDER_ID" to project?.get("project_number"),
+    )
+    values.forEach { (name, value) -> buildConfigField("String", name, "\"${if (client == null) "" else value}\"") }
+}
+
 android {
     namespace = "dev.duse.live.app"
     compileSdk = 36
@@ -39,6 +58,7 @@ android {
         debug {
             // 스토어판을 지우지 않고 나란히 설치한다
             applicationIdSuffix = ".debug"
+            firebase("dev.duse.live.app.debug")
             if (server != null) {
                 origins(server, "$server/hls", "$server/whip", server)
             } else {
@@ -46,6 +66,7 @@ android {
             }
         }
         release {
+            firebase("dev.duse.live.app")
             val target = server ?: productionServer
             origins(target, "$target/hls", "$target/whip", target)
             isMinifyEnabled = true
@@ -85,6 +106,10 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.okhttp)
     implementation(libs.webrtc)
+    implementation(libs.firebase.messaging)
+    constraints {
+        implementation(libs.fragment) { because("play-services-base가 1.0을 끌어온다. 권한 창(ActivityResult)은 1.3부터 맞게 돈다") }
+    }
     coreLibraryDesugaring(libs.desugar)
     testImplementation(libs.junit)
 }

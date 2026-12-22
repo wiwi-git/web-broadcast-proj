@@ -19,6 +19,10 @@ class DuseLiveApplication : Application(), SingletonImageLoader.Factory {
         super.onCreate()
         container = AppContainer(this)
         followLongWork()
+        container.scope.launch {
+            // 로그인한 회원이 바뀌면 이 기기의 알림 등록을 그 회원으로 옮긴다
+            snapshotFlow { container.session.member?.id }.distinctUntilChanged().collect { container.push.sync() }
+        }
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader = ImageLoader.Builder(context).crossfade(true).build()

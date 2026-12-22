@@ -187,3 +187,6 @@ internal data class ReportBody(val targetType: String, val targetId: String, val
 
 @Serializable
 internal data class VideoEditBody(val title: String, val description: String)
+
+@Serializable
+internal data class DeviceBody(val token: String, val platform: String)

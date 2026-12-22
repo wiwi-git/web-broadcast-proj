@@ -232,6 +232,12 @@ private fun LiveStage(player: WhepPlayer, controller: LiveWatchController, modif
                 StallNotice(player)
                 if (!window.isInPip) {
                     val full = window.fullscreen != null
+                    if (!full && window.canEnterPip) {
+                        AppIconButton(
+                            R.drawable.ic_pip, "화면 속 화면으로 보기",
+                            Modifier.align(Alignment.BottomStart).padding(8.dp).background(Color(0x80000000), RoundedCornerShape(50)),
+                        ) { window.enterPip() }
+                    }
                     AppIconButton(
                         if (full) R.drawable.ic_fullscreen_exit else R.drawable.ic_fullscreen,
                         if (full) "전체화면 닫기" else "전체화면",
@@ -332,6 +338,7 @@ private fun RenameDialog(controller: LiveWatchController) {
 /** 방송하지 않을 때. 몇 초마다 다시 읽다가 방송을 켜면 같은 화면에서 재생한다 */
 @Composable
 private fun OfflineView(live: ChannelLive, refreshError: String?) {
+    val push = LocalContainer.current.push
     val router = LocalContainer.current.router
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Column(
@@ -345,7 +352,11 @@ private fun OfflineView(live: ChannelLive, refreshError: String?) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(live.owner.channelName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             ChannelLink("@${live.owner.nickname} 채널 보기") { router.push(Route.ChannelHome(live.owner.nickname)) }
-            MutedText("방송을 시작하면 이 화면에서 바로 재생됩니다. 채널을 팔로우하면 내 정보에서 방송 중인지 볼 수 있습니다.")
+            MutedText(
+                "방송을 시작하면 이 화면에서 바로 재생됩니다. " +
+                    if (push.isAvailable) "채널을 팔로우하면 방송 시작 알림을 받습니다."
+                    else "채널을 팔로우하면 내 정보에서 방송 중인지 볼 수 있습니다.",
+            )
             refreshError?.let { Text(it, color = DuseColors.warning, style = MaterialTheme.typography.bodySmall) }
         }
     }
