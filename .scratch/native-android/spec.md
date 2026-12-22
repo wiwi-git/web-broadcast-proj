@@ -1,0 +1,43 @@
+# Android 앱을 Kotlin 네이티브로 다시 만든다
+
+Status: ready-for-human
+
+## 왜
+
+- 지금 Android 앱(`app/`, 원스토어 0.1.9)은 Dioxus(Rust)가 웹뷰를 띄운 앱이다. 액티비티를 다시 만들면 죽는 문제, 권한이 하나라도 빠지면 카메라가 안 열리는 문제처럼 웹뷰와 Rust 사이에서 생긴 일을 매니페스트와 빌드 스크립트로 막아 왔다.
+- iOS는 이미 SwiftUI로 다시 만들었다(`.scratch/native-ios/spec.md`). 같은 동작 기준(`.scratch/native-ios/app-behavior.md`)으로 Android도 맞춘다.
+
+## 무엇
+
+- 위치: `android/` (Gradle 루트). 기존 `app/`은 지우지 않았다.
+- Kotlin, Jetpack Compose, WebRTC(`io.github.webrtc-sdk:android`), Media3(HLS), OkHttp, Coil.
+- 패키지 이름은 원스토어와 같은 `dev.duse.live.app`, 버전 0.2.0(versionCode 200). minSdk 24, targetSdk 36, arm64-v8a.
+
+| 모듈 | 하는 일 |
+|---|---|
+| `domain` | 모델, 규칙, Repository·플레이어·송출기 인터페이스. Android를 모른다 |
+| `data` | 서버 API, 쿠키 보관, WHIP/WHEP의 SDP 주고받기. Android를 모른다 |
+| `controllers` | 화면 상태와 동작 (iOS의 Controller와 짝) |
+| `app` | Compose 화면, WebRTC·ExoPlayer, 포그라운드 서비스, 조립 |
+
+## 정한 것
+
+- 방송 삭제는 넣지 않는다(12-20 사용자 결정, app-behavior.md). 후원 결제·내역은 숨기고, 라이브의 후원 알림만 보인다.
+- 푸시(FCM)는 이번 범위가 아니다. 그래서 알림 권한도 청하지 않는다. 포그라운드 서비스는 권한 없이도 돈다(알림만 안 보인다).
+- 방송 중 다른 탭이나 앱으로 가도 송출이 이어진다. 업로드도 이어진다. 둘 다 포그라운드 서비스가 붙든다.
+- 기존 앱에서 업데이트하면 웹뷰에 있던 로그인은 옮겨지지 않는다. 한 번 다시 로그인해야 한다.
+
+## 실행
+
+```bash
+cd android && ./gradlew :app:installDebug                                    # 개발 PC의 로컬 서버를 본다
+cd android && ./gradlew :app:installDebug -Pduse.server=https://live.duse.dev # 운영 서버를 본다
+ANDROID_KEYSTORE=~/.android-keys/duse-live-upload.jks android/scripts/release.sh # 서명한 AAB·APK → android/dist/
+```
+
+디버그 앱은 ID가 `dev.duse.live.app.debug`라 스토어판과 나란히 설치된다. 에뮬레이터에서 로컬 라이브를 보려면 MediaMTX를 `LAN_IP=10.0.2.2`로 띄운다.
+
+## 이슈
+
+- `issues/01-build-and-verify.md` 만들면서 겪은 것과 확인 결과
+- `issues/02-device-test-and-release.md` 실기기 확인과 원스토어 0.2.0
