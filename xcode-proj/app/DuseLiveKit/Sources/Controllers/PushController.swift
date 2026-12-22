@@ -26,11 +26,16 @@ public protocol PushSystem: AnyObject {
 /// 1. 처음 팔로우할 때 권한을 묻는다. 이미 허용했으면 앱을 켤 때마다 기기 토큰을 다시 받는다.
 /// 2. 로그인한 회원으로 토큰을 서버에 등록한다. 회원이나 토큰이 바뀌면 다시 등록한다.
 /// 3. 로그아웃하기 전에 등록을 지운다. 이 기기로 앞 회원의 알림이 오지 않게 한다.
-/// 내 정보의 "알림"에서 끄면 등록을 지우고, 다시 켤 때까지 등록하지 않는다(UserDefaults, 지금 앱과 같은 키라 업데이트해도 이어진다)
+/// 내 정보의 "알림"에서 끄면 등록을 지우고, 다시 켤 때까지 등록하지 않는다(UserDefaults, 지금 앱과 같은 키라 업데이트해도 이어진다).
+/// 서버에 닿지 못해 못 지운 등록은 다음에 앱이 보일 때 다시 지운다
 @MainActor
 @Observable
 public final class PushController {
     public static let disabledKey = "pushNotificationsDisabled"
+    /// 서버에 등록돼 있을 수 있는 토큰. 앱을 새로 켜도 지울 수 있게 남기고, 해제에 성공하면 지운다
+    static let registeredTokenKey = "pushRegisteredToken"
+    /// 0.2.0까지는 토큰을 남기지 않아, 꺼 두었어도 서버에 등록이 남았을 수 있다. 해제에 한 번 성공하면 true
+    static let staleRegistrationClearedKey = "pushStaleRegistrationCleared"
 
     public private(set) var permission: PushPermission?
     public private(set) var isEnabled: Bool
@@ -43,6 +48,8 @@ public final class PushController {
     @ObservationIgnored private var token: String?
     /// 서버에 등록한 (회원 ID, 토큰)
     @ObservationIgnored private var registered: (member: String, token: String)?
+    /// 마지막으로 줄 세운 등록·해제 요청
+    @ObservationIgnored private var lastRequest: Task<Void, Never>?
 
     public init(repository: any PushRepository, system: any PushSystem, session: SessionController, defaults: UserDefaults = .standard) {
         self.repository = repository
@@ -53,10 +60,11 @@ public final class PushController {
         session.beforeLogOut = { [weak self] in await self?.unregister() }
     }
 
-    /// 앱을 켤 때. 이미 허용했으면 토큰을 다시 받는다
+    /// 앱을 켤 때와 앱이 다시 보일 때. 이미 허용했으면 토큰을 받고, 서버에 못 보낸 등록·해제를 다시 보낸다
     public func start() async {
         await refreshPermission()
-        if isEnabled, permission == .allowed { system.registerForRemoteNotifications() }
+        if isEnabled, permission == .allowed, token == nil { system.registerForRemoteNotifications() }
+        await sync()
     }
 
     /// iOS 설정에서 바꾸고 돌아올 수 있으므로 화면이 보일 때마다 다시 읽는다
@@ -71,13 +79,21 @@ public final class PushController {
 
     /// 로그인한 회원이 바뀌면 부른다
     public func sync() async {
-        guard isEnabled, let token, let member = session.member?.id else {
+        guard let member = session.member?.id else {
             registered = nil
             return
         }
-        guard registered?.member != member || registered?.token != token else { return }
-        if (try? await repository.register(deviceToken: token)) != nil {
-            registered = (member, token)
+        guard isEnabled else { return await clearLeftoverRegistration() }
+        guard let token else { return }
+        await enqueue { [self] in
+            // 차례를 기다리는 사이 끄거나 로그아웃했거나, 이미 등록했을 수 있다
+            guard isEnabled, session.member?.id == member, registered?.member != member || registered?.token != token
+            else { return }
+            // 응답만 잃고 서버에는 등록될 수 있으므로 보내기 전에 남긴다
+            defaults.set(token, forKey: Self.registeredTokenKey)
+            if (try? await repository.register(deviceToken: token)) != nil {
+                registered = (member, token)
+            }
         }
     }
 
@@ -116,10 +132,41 @@ public final class PushController {
         system.openSettings()
     }
 
+    private var storedToken: String? { defaults.string(forKey: Self.registeredTokenKey) }
+
+    /// 꺼 두었는데 서버에 남은 등록을 지운다
+    private func clearLeftoverRegistration() async {
+        if storedToken == nil {
+            guard !defaults.bool(forKey: Self.staleRegistrationClearedKey) else { return }
+            // 0.2.0에서 꺼 둔 채 업데이트했다. 지울 토큰을 받으면 tokenReceived에서 다시 온다
+            guard token != nil else {
+                if permission == .allowed { system.registerForRemoteNotifications() }
+                return
+            }
+        }
+        await unregister()
+    }
+
     private func unregister() async {
-        guard let token else { return }
-        try? await repository.unregister(deviceToken: token)
-        registered = nil
+        await enqueue { [self] in
+            guard let token = storedToken ?? token else { return }
+            registered = nil
+            // 실패하면 토큰을 남겨 둔다. 로그아웃은 그대로 진행한다
+            guard (try? await repository.unregister(deviceToken: token)) != nil else { return }
+            defaults.removeObject(forKey: Self.registeredTokenKey)
+            defaults.set(true, forKey: Self.staleRegistrationClearedKey)
+        }
+    }
+
+    /// 등록·해제를 부른 차례대로 하나씩 보낸다. 빠르게 껐다 켜도 마지막 선택이 서버에 남는다
+    private func enqueue(_ request: @escaping @MainActor () async -> Void) async {
+        let previous = lastRequest
+        let task = Task {
+            await previous?.value
+            await request()
+        }
+        lastRequest = task
+        await task.value
     }
 }
 

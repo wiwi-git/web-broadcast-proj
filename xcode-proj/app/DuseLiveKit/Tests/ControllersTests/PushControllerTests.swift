@@ -3,10 +3,39 @@ import Domain
 import Foundation
 import Testing
 
-final class FakePushServer: PushRepository, @unchecked Sendable {
+/// 등록된 토큰(`device`)은 요청이 끝날 때 바뀐다. `hold()`로 요청 하나를 붙잡아 늦게 끝나는 경우를 만든다
+@MainActor
+final class FakePushServer: PushRepository {
     private(set) var calls: [String] = []
-    func register(deviceToken: String) async throws(RepositoryError) { calls.append("register \(deviceToken)") }
-    func unregister(deviceToken: String) async throws(RepositoryError) { calls.append("unregister \(deviceToken)") }
+    private(set) var device: String?
+    var isOffline = false
+    private var holdsNext = false
+    private var held: CheckedContinuation<Void, Never>?
+
+    func hold() { holdsNext = true }
+    func release() {
+        held?.resume()
+        held = nil
+    }
+
+    func register(deviceToken: String) async throws(RepositoryError) {
+        try await request("register \(deviceToken)")
+        device = deviceToken
+    }
+
+    func unregister(deviceToken: String) async throws(RepositoryError) {
+        try await request("unregister \(deviceToken)")
+        if device == deviceToken { device = nil }
+    }
+
+    private func request(_ call: String) async throws(RepositoryError) {
+        calls.append(call)
+        if holdsNext {
+            holdsNext = false
+            await withCheckedContinuation { held = $0 }
+        }
+        if isOffline { throw .unreachable }
+    }
 }
 
 @MainActor
@@ -108,6 +137,130 @@ fileprivate final class LogOutAuth: AuthRepository, @unchecked Sendable {
         system.current = .allowed
         await push.start()
         #expect(system.calls == ["apns"])
+    }
+
+    @Test func turningOffOfflineUnregistersOnTheNextSyncOnce() async {
+        system.current = .allowed
+        let push = controller()
+        signIn("u1")
+        await push.tokenReceived("abc")
+        server.isOffline = true
+        await push.setEnabled(false)
+        await push.sync()
+        #expect(server.device == "abc")
+        server.isOffline = false
+        await push.sync()
+        #expect(server.device == nil)
+        let count = server.calls.count
+        await push.sync()
+        #expect(server.calls.count == count)
+    }
+
+    @Test func turningOffOfflineUnregistersAfterRelaunch() async {
+        system.current = .allowed
+        let push = controller()
+        signIn("u1")
+        await push.tokenReceived("abc")
+        server.isOffline = true
+        await push.setEnabled(false)
+        server.isOffline = false
+
+        let relaunched = controller()
+        await relaunched.start()
+        #expect(server.device == nil)
+        #expect(system.calls.isEmpty)
+    }
+
+    /// 등록 요청이 서버에는 닿고 응답만 잃었을 수 있다. 실패한 등록도 끄면 지운다
+    @Test func unregistersAfterRelaunchEvenIfRegisteringSeemedToFail() async {
+        system.current = .allowed
+        let push = controller()
+        signIn("u1")
+        server.isOffline = true
+        await push.tokenReceived("abc")
+        await push.setEnabled(false)
+        server.isOffline = false
+        await controller().start()
+        #expect(server.calls == ["register abc", "unregister abc", "unregister abc"])
+    }
+
+    @Test func loggingOutAfterRelaunchUnregistersWithoutANewToken() async {
+        let push = controller()
+        signIn("u1")
+        await push.tokenReceived("abc")
+
+        let relaunched = controller()
+        await session.logOut()
+        #expect(server.device == nil)
+        withExtendedLifetime(relaunched) {}
+    }
+
+    @Test func loggingOutOfflineStillSignsOut() async {
+        let push = controller()
+        signIn("u1")
+        await push.tokenReceived("abc")
+        server.isOffline = true
+        await session.logOut()
+        #expect(session.state == .signedOut)
+        withExtendedLifetime(push) {}
+    }
+
+    @Test func turningOffThenOnQuicklyEndsRegistered() async {
+        system.current = .allowed
+        let push = controller()
+        signIn("u1")
+        await push.tokenReceived("abc")
+        server.hold()
+        let off = Task { await push.setEnabled(false) }
+        await wait { server.calls.last == "unregister abc" }
+        let on = Task { await push.setEnabled(true) }
+        await wait { system.calls == ["apns"] }
+        server.release()
+        await off.value
+        await on.value
+        #expect(server.device == "abc")
+        #expect(server.calls == ["register abc", "unregister abc", "register abc"])
+    }
+
+    @Test func turningOffWhileRegisteringEndsUnregistered() async {
+        system.current = .allowed
+        let push = controller()
+        signIn("u1")
+        server.hold()
+        let registering = Task { await push.tokenReceived("abc") }
+        await wait { server.calls == ["register abc"] }
+        let off = Task { await push.setEnabled(false) }
+        await wait { !push.isEnabled }
+        server.release()
+        await registering.value
+        await off.value
+        #expect(server.device == nil)
+    }
+
+    /// 0.2.0까지는 토큰을 남기지 않았다. 꺼 둔 채 업데이트했으면 토큰을 한 번 받아 지운다
+    @Test func cleansUpOnceWhenTurnedOffBeforeTheTokenWasStored() async {
+        defaults.set(true, forKey: PushController.disabledKey)
+        system.current = .allowed
+        signIn("u1")
+        let push = controller()
+        await push.start()
+        #expect(system.calls == ["apns"])
+        server.isOffline = true
+        await push.tokenReceived("abc")
+        server.isOffline = false
+        await push.sync()
+        #expect(server.calls == ["unregister abc", "unregister abc"])
+
+        await controller().start()
+        #expect(system.calls == ["apns"])
+        #expect(server.calls.count == 2)
+    }
+
+    private func wait(until condition: () -> Bool) async {
+        for _ in 0..<1000 where !condition() { await Task.yield() }
+        #expect(condition())
+        // 조건이 맞은 뒤 이어지는 일도 다음 기다림까지 가게 한다
+        for _ in 0..<20 { await Task.yield() }
     }
 }
 
