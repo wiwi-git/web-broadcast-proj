@@ -12,6 +12,11 @@ interface Props {
   active: boolean
   /** 완료된 후원. 댓글 사이에 시간순으로 끼워 강조해 보여 준다 */
   donations: PublicDonation[]
+  /**
+   * 시청자가 많을 때 보조 서버에서 받아도 되는지(edge.ts). 보조 서버의 응답은 로그인하지 않은 시청자 기준이라
+   * 차단 목록이 빠지므로 비로그인 시청자에게만 켠다
+   */
+  viaEdge?: boolean
 }
 
 type Entry = { kind: 'comment'; at: string; comment: Comment } | { kind: 'donation'; at: string; donation: PublicDonation }
@@ -29,7 +34,7 @@ function merge(comments: Comment[], donations: PublicDonation[]): Entry[] {
  * 채팅처럼 최근 100개를 오래된 순으로 보여 주고 새 댓글을 아래에 쌓는다.
  * 실시간 채팅이 아니라 3초마다 다시 불러오는 Comment다.
  */
-export default function LiveComments({ broadcastId, active, donations }: Props) {
+export default function LiveComments({ broadcastId, active, donations, viaEdge = false }: Props) {
   const [items, setItems] = useState<Comment[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const listRef = useRef<HTMLUListElement>(null)
@@ -38,13 +43,13 @@ export default function LiveComments({ broadcastId, active, donations }: Props) 
 
   const load = useCallback(
     () =>
-      fetchBroadcastComments(broadcastId)
+      fetchBroadcastComments(broadcastId, viaEdge)
         .then((data) => {
           setItems(data)
           setError(null)
         })
         .catch((e: Error) => setError(e.message)),
-    [broadcastId],
+    [broadcastId, viaEdge],
   )
 
   useEffect(() => {

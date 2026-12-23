@@ -1,0 +1,20 @@
+# Render Blueprint: 보조 서버(edge/) 하나. Render 대시보드 → New → Blueprint → 이 저장소를 고르면 만들어진다.
+# 무료 웹 서비스는 15분 동안 요청이 없으면 잠들고, VM의 edge-wake가 시청자가 많을 때 /healthz 핑으로 깨운다.
+# 안내: edge/README.md
+services:
+  - type: web
+    name: duse-edge
+    runtime: docker
+    plan: free
+    # 한국에서 가장 가까운 Render 리전
+    region: singapore
+    dockerfilePath: ./edge/Dockerfile
+    dockerContext: ./edge
+    healthCheckPath: /healthz
+    # edge/가 바뀐 커밋만 다시 빌드한다
+    buildFilter:
+      paths:
+        - edge/**
+    envVars:
+      - key: EDGE_NAME
+        value: render

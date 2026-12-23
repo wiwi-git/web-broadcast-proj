@@ -528,6 +528,7 @@ OCI 오버레이가 base와 다른 점:
 | `deploy/duse-dev/` | `/var/www/duse.dev/`, `/etc/duse/services.json`, `/usr/local/bin/duse-status-json`, systemd | `duse.dev` 첫 화면. 타이머가 1분마다 서비스 상태와 헬스 체크를 `status.json`에 쓴다. 서비스마다 K3s 네임스페이스의 Deployment가 원하는 수만큼 준비됐는지 본다(방송 서비스 `webbroadcast`, short-url `short-url`) |
 | `deploy/egress-cap.sh`, `.service` | `/usr/local/sbin/`, `/etc/systemd/system/` | 부팅 때 나가는 트래픽을 tc 클래스 하나(처음 29 Mbit/s)로 묶는다 |
 | `deploy/egress-tier.sh`, `.service`, `.timer` | `/usr/local/sbin/`, `/etc/systemd/system/` | 1분마다 이번 달 송출량을 기록하고 남은 예산에 맞춰 제한을 단계별로 바꾼다. 설치·갱신은 `deploy/egress-cap-install.sh` |
+| `deploy/edge-wake.sh`, `.service`, `.timer`, `edge-wake.env.example` | `/usr/local/sbin/`, `/etc/systemd/system/`, `/etc/default/edge-wake` | 1분마다 송출이 기준을 넘으면 보조 서버(Render·Koyeb)를 깨우고 `/var/lib/edge-wake/edge-config.json`을 쓴다(Caddy `/api/edge-config`). 설치·갱신은 `deploy/edge-wake-install.sh` |
 
 방화벽은 두 겹이다. OCI 보안 목록(`Default Security List for duse-vcn`)과 서버 iptables(`/etc/iptables/rules.v4`) 모두에서 22, 80, 443/TCP와 8189/TCP·UDP만 연다. iptables에는 K3s Pod 대역 허용 규칙이 더해져 있다. 비용은 OCI 할당량 정책 `free-tier-only`(A1 2 OCPU·12GB, E2 Micro, 디스크 200GB만 허용)와 $1 예산의 1%·99% 지출 알림으로 막는다. K3s의 `LoadBalancer`는 VM 안의 ServiceLB가 처리하므로 OCI 유료 Load Balancer는 생기지 않는다.
 
@@ -730,6 +731,16 @@ k6 전체: API 실패 0 / 11,306, 확인 100%(3,915), API p95 29ms(Prometheus, �
 - `segment_late` 5.5%는 서버 CPU가 50% 밑이던 60명 단계에서도 송출이 기대(약 156 Mbit/s)보다 낮게 나와서, 집 회선이나 k6를 돌린 Mac 쪽 한계가 섞였을 가능성이 크다(위 "측정 환경": 이 Mac에서 서버로부터 직접 받을 때 16개 동시 165Mbps). 단계별로 나눠 보지 못해 확정하지 않는다.
 - 이 이상(100명+)은 집 회선 한 곳에서 재기 어렵다. 실제로 그 규모가 필요해지면 CPU를 줄이는 쪽(Caddy 대신 MediaMTX가 TLS로 HLS를 바로 내보내기, 조각 캐시)을 본다.
 
+### 보조 서버 (Render · Koyeb, 2026-12-18 준비)
+
+VM이 한 대뿐이라(두 번째는 구할 수 없다) 시청자가 많을 때 무료 Render·Koyeb에 공개 조회를 나눠 맡긴다. 처음 아이디어는 "사람이 많아지면 Render에 핑을 보내 깨워 같이 쓴다"였다. 자세한 구조·운영 순서·되돌리기는 [edge/README.md](edge/README.md), 설계 이유는 [.scratch/scaling/render-koyeb.md](.scratch/scaling/render-koyeb.md).
+
+- **맡기는 것:** 시청 화면이 3초마다 부르는 `GET /api/channels/{닉네임}/live`(방송 상태), `/api/broadcasts/{id}/comments`, `/donations`. 보조 서버는 같은 주소를 원본에 2초에 한 번만 묻고, 쿠키를 지워 늘 비로그인 응답을 준다. 로그인 시청자의 방송 상태(방송자의 스트림 키, 차단 여부)와 댓글(차단 목록)은 시청 화면이 OCI로 직접 부른다.
+- **맡기지 않는 것:** 영상(무료 송출이 수 GB라 몇 분이면 끝난다), 쓰기, 로그인.
+- **깨우기:** VM의 `edge-wake.timer`가 1분마다 송출 속도를 보고 기준(100 Mbit/s ≈ 38명)을 넘으면 `/healthz`로 핑한다. 200으로 답한 서버만 `/api/edge-config`(Caddy가 파일을 그대로 준다)에 넣고, 켠 뒤 20분 유지한다. Spring Pod는 Prometheus(127.0.0.1)에 닿지 않고 Pod마다 상태가 갈려서 VM에서 정한다(단계별 송출 제한과 같은 방식).
+- **돌아가기:** 시청 화면은 보조 서버가 실패하거나 1.5초를 넘기면 바로 OCI로 다시 받고 그 서버를 1분 뺀다. edge-config가 5분 넘게 묵으면 믿지 않는다.
+- **기대 효과는 작다:** 75명 측정에서 CPU의 큰 몫은 영상 전송(Caddy 27%, MediaMTX 14%)이고 Spring은 9%였다. 줄어드는 것은 Spring과 Caddy의 API 몫이라 시청자 한계는 10~20% 정도 늘 것으로 본다. 숫자보다 "잠드는 무료 서버를 수요에 맞춰 깨우고, 실패하면 원본으로" 구조를 지표로 보이는 것이 목적이다. 측정은 `EDGE=1 load-test/oci-viewers.sh`, Grafana "보조 서버" 줄.
+
 ### 모니터링 (Prometheus · Grafana)
 
 서버 자원과 방송 API의 처리량을 숫자로 보려고 붙였다. 매니페스트는 [k8s/monitoring](k8s/monitoring), 배포는 맥에서 `deploy/k3s/monitoring.sh`로 한다.
@@ -741,7 +752,7 @@ k6 전체: API 실패 0 / 11,306, 확인 100%(3,915), API p95 29ms(Prometheus, �
 | node_exporter | VM의 CPU, 메모리, 디스크, 네트워크(enp0s6 송출 포함) | `127.0.0.1:9100` (hostNetwork) |
 | Grafana | 대시보드. 관리자 계정 `admin`, 가입과 익명 보기는 막았다 | https://grafana.duse.dev (Caddy → `127.0.0.1:3000`) |
 
-- 대시보드 "Duse 서버 한눈에"([duse-overview.json](k8s/monitoring/grafana/duse-overview.json))가 배포 때 함께 올라간다. TPS, 응답 시간 p50·p95·p99, 5xx 오류율, 느린 API, JVM 힙, VM 자원, 송출 속도와 지금 송출 제한, 이번 달 송출량을 한 화면에 보여 준다. 화면에서 고친 내용은 다시 배포하면 덮어써지므로, 남기려면 JSON으로 내보내 저장소에 넣는다.
+- 대시보드 "Duse 서버 한눈에"([duse-overview.json](k8s/monitoring/grafana/duse-overview.json))가 배포 때 함께 올라간다. TPS, 응답 시간 p50·p95·p99, 5xx 오류율, 느린 API, JVM 힙, VM 자원, 송출 속도와 지금 송출 제한, 이번 달 송출량, 보조 서버 깨우기와 핑 시간을 한 화면에 보여 준다. 화면에서 고친 내용은 다시 배포하면 덮어써지므로, 남기려면 JSON으로 내보내 저장소에 넣는다.
 - Grafana 관리자 비밀번호는 VM에서 무작위로 만든 Secret `monitoring/grafana-admin`에 있다: `ssh duse 'kubectl -n monitoring get secret grafana-admin -o jsonpath={.data.password} | base64 -d; echo'`
 - Prometheus 화면은 ssh 터널로 본다: `ssh -i ~/.ssh/oci_duse -L 9090:127.0.0.1:9090 ubuntu@161.33.218.209` → http://localhost:9090
 - 변환 워커는 웹 서버 없이 떠서 지표를 읽지 않는다. Pod별 CPU·메모리(cAdvisor)와 로그(Loki)도 아직 모으지 않는다.

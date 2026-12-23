@@ -59,7 +59,9 @@ function BroadcastIdRedirect({ id }: { id: string }) {
 }
 
 function ChannelLiveView({ nickname }: { nickname: string }) {
-  const { live, error } = useChannelLive(nickname)
+  const { me, ready } = useAuth()
+  // 로그인 확인 전에는 OCI에서 받는다
+  const { live, error } = useChannelLive(nickname, ready && !me)
 
   if (!live) return <p className={error ? 'notice error' : 'notice'}>{error ?? '불러오는 중…'}</p>
   if (live.blocked) {
@@ -97,7 +99,7 @@ function OfflineView({ owner, lastEndedAt }: { owner: UserSummary; lastEndedAt: 
 }
 
 function BroadcastView({ polled }: { polled: Broadcast }) {
-  const { me } = useAuth()
+  const { me, ready } = useAuth()
   const navigate = useNavigate()
   // Owner가 방금 바꾼 제목을 다음 조회 전까지 보여 준다
   const [renamed, setRenamed] = useState<Broadcast | null>(null)
@@ -105,7 +107,8 @@ function BroadcastView({ polled }: { polled: Broadcast }) {
   const elapsed = useElapsed(broadcast.status === 'LIVE' ? broadcast.startedAt : null)
   // 방송자 본인이 자기 방송을 열어 봐도 시청자로 세지 않는다
   useViewerHeartbeat(broadcast.id, broadcast.status === 'LIVE' && me?.id !== broadcast.owner.id)
-  const { donations, alert, dismissAlert } = useBroadcastDonations(broadcast.id, broadcast.status !== 'ENDED')
+  // 시청자가 많을 때 후원과 비로그인 시청자의 댓글은 보조 서버에서 받는다(edge.ts)
+  const { donations, alert, dismissAlert } = useBroadcastDonations(broadcast.id, broadcast.status !== 'ENDED', true)
 
   return (
     <div className="live-layout">
@@ -155,7 +158,7 @@ function BroadcastView({ polled }: { polled: Broadcast }) {
         {me?.id === broadcast.owner.id && <OwnerControls broadcast={broadcast} onRenamed={setRenamed} />}
       </article>
 
-      <LiveComments key={broadcast.id} broadcastId={broadcast.id} active donations={donations} />
+      <LiveComments key={broadcast.id} broadcastId={broadcast.id} active donations={donations} viaEdge={ready && !me} />
     </div>
   )
 }

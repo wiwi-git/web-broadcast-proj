@@ -1,0 +1,85 @@
+# 시청자가 많을 때 OCI(원본) 대신 공개 GET을 받는 캐시.
+# - 받는 경로: GET /api/channels/{닉네임}/live, /api/broadcasts/{id}/comments, /donations 세 개뿐. 나머지는 404
+# - 원본에는 같은 주소를 2초에 한 번만 묻는다(proxy_cache_lock으로 동시 요청도 한 번)
+# - 쿠키·Authorization·Origin을 지워 원본은 늘 "로그인하지 않은 시청자"로 답한다.
+#   로그인 시청자의 방송 상태(방송자 본인·차단 여부)와 댓글(차단 목록)은 시청 화면이 OCI로 직접 부른다
+# - 원본의 Set-Cookie는 버린다. 보조 서버를 거쳐 쿠키가 생기는 일이 없다
+
+proxy_cache_path /tmp/edge-cache levels=1:2 keys_zone=edge:2m max_size=64m inactive=1m use_temp_path=off;
+
+server {
+    listen ${PORT};
+
+    # 깨우기 핑과 플랫폼 상태 확인용. 원본에 묻지 않는다
+    location = /healthz {
+        add_header Cache-Control "no-store" always;
+        return 200 '{"status":"ok","edge":"${EDGE_NAME}"}';
+    }
+
+    # nginx는 %XX를 푼 주소로 비교하므로 한글 닉네임도 [^/]+에 맞는다
+    location ~ "^/api/(channels/[^/]+/live|broadcasts/[0-9a-fA-F-]{36}/(comments|donations))$" {
+        # 미리 요청(preflight)은 오지 않지만(헤더 없는 GET), 와도 막지 않는다
+        if ($request_method = OPTIONS) {
+            add_header Access-Control-Allow-Origin "${ALLOWED_ORIGIN}" always;
+            add_header Access-Control-Allow-Methods "GET" always;
+            add_header Access-Control-Max-Age 600 always;
+            return 204;
+        }
+        limit_except GET {
+            deny all;
+        }
+
+        # 쿼리 문자열로 캐시를 우회하지 못하게 경로만 키로 쓴다
+        proxy_cache edge;
+        proxy_cache_key $uri;
+        proxy_cache_valid 200 404 2s;
+        proxy_cache_lock on;
+        proxy_cache_lock_timeout 3s;
+        # 원본이 잠깐 느리거나 멈추면 지난 응답을 계속 준다(댓글이 몇 초 늦는 편이 오류보다 낫다)
+        proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
+        proxy_cache_background_update on;
+
+        # Spring Security의 Cache-Control: no-store, Vary, Set-Cookie를 따르지 않고 위 2초 규칙으로 캐시한다
+        proxy_ignore_headers Cache-Control Expires Set-Cookie Vary;
+        proxy_hide_header Set-Cookie;
+        proxy_hide_header Cache-Control;
+        proxy_hide_header Expires;
+        proxy_hide_header Pragma;
+        proxy_hide_header Vary;
+        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Access-Control-Allow-Credentials;
+
+        proxy_set_header Host ${ORIGIN_HOST};
+        proxy_set_header Cookie "";
+        proxy_set_header Authorization "";
+        proxy_set_header Origin "";
+        proxy_set_header Referer "";
+        proxy_set_header User-Agent "duse-edge/${EDGE_NAME}";
+        # 원본에서 gzip으로 받아 그대로 저장한다. 무료 송출 한도를 아끼려고 시청자에게도 gzip으로 준다
+        proxy_set_header Accept-Encoding "gzip";
+        gunzip on;
+
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_ssl_server_name on;
+        proxy_ssl_name ${ORIGIN_HOST};
+        proxy_ssl_verify on;
+        # 기본 깊이 1로는 Let's Encrypt 중간 인증서를 거친 체인을 확인하지 못한다
+        proxy_ssl_verify_depth 3;
+        proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+        proxy_connect_timeout 3s;
+        proxy_read_timeout 5s;
+
+        add_header Access-Control-Allow-Origin "${ALLOWED_ORIGIN}" always;
+        add_header Access-Control-Expose-Headers "X-Cache-Status, X-Edge" always;
+        add_header Cache-Control "no-store" always;
+        add_header X-Cache-Status $upstream_cache_status always;
+        add_header X-Edge "${EDGE_NAME}" always;
+
+        proxy_pass ${ORIGIN_URL};
+    }
+
+    location / {
+        return 404 '{"status":404}';
+    }
+}

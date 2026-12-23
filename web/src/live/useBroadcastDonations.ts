@@ -7,7 +7,8 @@ const POLL_INTERVAL_MS = 3000
  * Broadcast의 완료된 후원을 댓글과 같은 주기로 다시 불러온다.
  * 화면을 연 뒤에 새로 들어온 후원만 alert로 하나씩 내보낸다. 그 전의 후원은 목록에만 있다.
  */
-export function useBroadcastDonations(broadcastId: string | null, active: boolean) {
+/** viaEdge: 누구에게나 같은 응답이라 시청 화면은 시청자가 많을 때 보조 서버에서 받는다(edge.ts) */
+export function useBroadcastDonations(broadcastId: string | null, active: boolean, viaEdge = false) {
   const [donations, setDonations] = useState<PublicDonation[]>([])
   const [arrived, setArrived] = useState<PublicDonation[]>([])
   // 처음 불러오기 전에는 null. 처음 받은 후원은 알림 없이 본 것으로 둔다
@@ -17,7 +18,7 @@ export function useBroadcastDonations(broadcastId: string | null, active: boolea
     if (!broadcastId) return
     let cancelled = false
     const load = () =>
-      fetchBroadcastDonations(broadcastId)
+      fetchBroadcastDonations(broadcastId, viaEdge)
         .then((list) => {
           if (cancelled) return
           const known = seen.current
@@ -42,7 +43,7 @@ export function useBroadcastDonations(broadcastId: string | null, active: boolea
       cancelled = true
       clearInterval(timer)
     }
-  }, [broadcastId, active])
+  }, [broadcastId, active, viaEdge])
 
   const dismissAlert = useCallback(() => setArrived((queue) => queue.slice(1)), [])
 

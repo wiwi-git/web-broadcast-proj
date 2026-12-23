@@ -4,8 +4,11 @@
 // 가상 사용자 한 명 = 시청 화면(LiveWatchPage)을 열어 둔 사람 한 명.
 // - HLS: 약 1초마다 플레이리스트를 다시 받고, 새로 생긴 조각(segment)을 받는다.
 //   hls.js는 저지연 조각(part)을 받지만 바이트 수는 같으므로 전체 조각으로 받는다.
-// - 3초마다 방송 상태, 댓글, 후원 목록을 조회한다 (useBroadcast, LiveComments, useBroadcastDonations).
+// - 3초마다 방송 상태, 댓글, 후원 목록을 조회한다 (useChannelLive, LiveComments, useBroadcastDonations).
 // - 일부 시청자는 30초쯤마다 댓글을 쓴다 (테스트 회원 세션 하나를 같이 쓴다).
+// - EDGE=1이면 시청 화면(web/src/edge.ts)처럼 1분마다 /api/edge-config를 읽고, 켜져 있으면 share 비율의 시청자가
+//   방송·댓글·후원을 보조 서버(Render·Koyeb)에서 받는다. 실패하면 OCI로 다시 받고 그 서버를 1분 뺀다.
+//   조회는 원래 쿠키 없이(비로그인) 보내므로 보조 서버 응답과 같다. 요청마다 server 태그(edge/origin)가 붙는다.
 //
 // 시청자가 감당되는지는 segment_late로 본다. 조각 하나를 받는 데 그 조각 길이보다 오래 걸리면
 // 재생이 받는 속도를 따라잡아 결국 멈춘다(버퍼링).
@@ -15,6 +18,7 @@ import { Counter, Rate, Trend } from 'k6/metrics';
 
 const BASE = __ENV.BASE_URL || 'https://live.duse.dev';
 const BROADCAST_ID = __ENV.BROADCAST_ID;
+const NICKNAME = __ENV.NICKNAME; // 방송자. 시청 화면은 /api/channels/{닉네임}/live로 방송 상태를 읽는다
 const PLAYBACK_URL = __ENV.PLAYBACK_URL; // .../hls/live/<id>/index.m3u8
 const SESSION = __ENV.SESSION || '';
 const XSRF = __ENV.XSRF || '';
@@ -24,6 +28,8 @@ const STEP_HOLD = __ENV.STEP_HOLD || '90s';
 const POLL_SECONDS = 3;
 const COMMENT_EVERY_SECONDS = 30;
 const COMMENTERS = 0.2; // 시청자 중 댓글을 쓰는 비율
+const EDGE = __ENV.EDGE === '1';
+const EDGE_TIMEOUT = '1.5s';
 
 const stages = [];
 for (const target of STEPS) {
@@ -48,6 +54,8 @@ const segmentMs = new Trend('segment_ms', true);
 const segmentLate = new Rate('segment_late');
 const hlsBytes = new Counter('hls_bytes');
 const playlistMs = new Trend('playlist_ms', true);
+const edgeShare = new Rate('api_via_edge'); // 조회 중 보조 서버가 답한 비율
+const edgeFallback = new Counter('edge_fallback'); // 보조 서버 실패로 OCI에서 다시 받은 횟수
 
 // 가상 사용자마다 따로 갖는 상태 (k6는 VU마다 이 모듈을 따로 실행한다)
 // 미디어 플레이리스트: 영상 하나와 소리 하나. last는 마지막으로 받은 조각 번호
@@ -56,6 +64,10 @@ let nextPoll = 0;
 let nextComment = 0;
 let warned = false;
 const commenter = Math.random() < COMMENTERS;
+const roll = Math.random();
+let edgeConfig = null;
+let edgeConfigAt = 0;
+const benchedUntil = {};
 
 function resolve(base, ref) {
   if (/^https?:\/\//.test(ref)) return ref;
@@ -139,14 +151,45 @@ function fetchBytes(url, name) {
   return response;
 }
 
+/** web/src/edge.ts의 pickEdge와 같은 규칙 */
+function pickEdge(now) {
+  if (!EDGE) return null;
+  if (now - edgeConfigAt > 60000) {
+    edgeConfigAt = now;
+    const r = http.get(`${BASE}/api/edge-config`, { tags: { kind: 'edge_config', name: 'edge_config' } });
+    edgeConfig = r.status === 200 ? r.json() : null;
+  }
+  const c = edgeConfig;
+  if (!c || !c.active || !c.edges || c.edges.length === 0) return null;
+  if (now - c.updatedAt * 1000 > 5 * 60000) return null;
+  if (!(roll < c.share)) return null;
+  const healthy = c.edges.filter((edge) => (benchedUntil[edge] || 0) < now);
+  if (healthy.length === 0) return null;
+  return healthy[Math.floor((roll / c.share) * healthy.length)] || healthy[0];
+}
+
+function getApi(now, path, name) {
+  const edge = pickEdge(now);
+  if (edge) {
+    const r = http.get(edge + path, { timeout: EDGE_TIMEOUT, tags: { kind: 'api', name, server: 'edge' } });
+    if (r.status === 200) {
+      edgeShare.add(true);
+      return r;
+    }
+    if (r.status !== 404) benchedUntil[edge] = now + 60000;
+    edgeFallback.add(1);
+  }
+  edgeShare.add(false);
+  return http.get(BASE + path, { tags: { kind: 'api', name, server: 'origin' } });
+}
+
 function pollApis(now) {
   if (now < nextPoll) return;
   nextPoll = now + POLL_SECONDS * 1000;
-  const api = { tags: { kind: 'api' } };
-  const broadcast = http.get(`${BASE}/api/broadcasts/${BROADCAST_ID}`, { tags: { ...api.tags, name: 'broadcast' } });
-  check(broadcast, { '방송 중': (r) => r.status === 200 && r.json('status') === 'LIVE' });
-  http.get(`${BASE}/api/broadcasts/${BROADCAST_ID}/comments`, { tags: { ...api.tags, name: 'comments' } });
-  http.get(`${BASE}/api/broadcasts/${BROADCAST_ID}/donations`, { tags: { ...api.tags, name: 'donations' } });
+  const broadcast = getApi(now, `/api/channels/${encodeURIComponent(NICKNAME)}/live`, 'broadcast');
+  check(broadcast, { '방송 중': (r) => r.status === 200 && r.json('broadcast.status') === 'LIVE' });
+  getApi(now, `/api/broadcasts/${BROADCAST_ID}/comments`, 'comments');
+  getApi(now, `/api/broadcasts/${BROADCAST_ID}/donations`, 'donations');
 }
 
 function maybeComment(now) {
