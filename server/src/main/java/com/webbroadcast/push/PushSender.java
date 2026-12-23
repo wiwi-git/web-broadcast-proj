@@ -1,7 +1,7 @@
 package com.webbroadcast.push;
 
 /**
- * 기기 하나에 알림을 보낸다. 운영은 ApnsSender, 테스트는 가짜를 쓴다.
+ * 기기 하나에 알림을 보낸다. iOS는 ApnsSender, Android는 FcmSender가 맡는다.
  */
 interface PushSender {
 

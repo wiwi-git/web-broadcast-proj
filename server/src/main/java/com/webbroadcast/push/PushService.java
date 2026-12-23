@@ -9,7 +9,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,34 +29,35 @@ import com.webbroadcast.follow.FollowService;
 public class PushService {
 
 	private static final Logger log = LoggerFactory.getLogger(PushService.class);
-	/** APNs 기기 토큰은 16진수다 (지금은 64자, Apple은 길이가 바뀔 수 있다고 한다) */
-	private static final Pattern TOKEN = Pattern.compile("[0-9a-fA-F]{32,200}");
 	static final Duration COOLDOWN = Duration.ofMinutes(5);
 
 	private final DeviceTokenRepository repository;
 	private final FollowService followService;
-	private final PushSender sender;
+	private final ApnsSender apns;
+	private final FcmSender fcm;
 	private final Clock clock;
 	private final Map<UUID, Instant> lastNotified = new ConcurrentHashMap<>();
 	private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
 
-	PushService(DeviceTokenRepository repository, FollowService followService, PushSender sender, Clock clock) {
+	PushService(DeviceTokenRepository repository, FollowService followService, ApnsSender apns, FcmSender fcm,
+			Clock clock) {
 		this.repository = repository;
 		this.followService = followService;
-		this.sender = sender;
+		this.apns = apns;
+		this.fcm = fcm;
 		this.clock = clock;
 	}
 
 	/** 로그인한 User의 기기를 등록한다. 같은 기기가 다른 User로 등록돼 있었으면 이 User에게 옮긴다 */
 	@Transactional
 	public void register(UUID userId, String token, PushPlatform platform) {
-		if (token == null || !TOKEN.matcher(token).matches()) {
-			throw new InvalidDeviceTokenException("기기 토큰 형식이 올바르지 않습니다.");
-		}
 		if (platform == null) {
 			throw new InvalidDeviceTokenException("기기 종류를 알 수 없습니다.");
 		}
-		String normalized = token.toLowerCase();
+		if (token == null || !platform.accepts(token)) {
+			throw new InvalidDeviceTokenException("기기 토큰 형식이 올바르지 않습니다.");
+		}
+		String normalized = platform.normalize(token);
 		var existing = repository.findByToken(normalized);
 		if (existing.isPresent()) {
 			existing.get().assignTo(userId, clock.instant());
@@ -73,9 +73,10 @@ public class PushService {
 
 	/** 로그아웃. 내 기기로 등록된 토큰만 지운다 */
 	@Transactional
-	public void unregister(UUID userId, String token) {
+	public void unregister(UUID userId, String token, PushPlatform platform) {
 		if (token != null) {
-			repository.deleteOwned(token.toLowerCase(), userId);
+			// 종류를 보내지 않으면 iOS로 본다
+			repository.deleteOwned((platform == null ? PushPlatform.IOS : platform).normalize(token), userId);
 		}
 	}
 
@@ -110,7 +111,7 @@ public class PushService {
 		PushMessage message = new PushMessage(event.channelName() + " 방송 시작", event.title(), event.broadcastId());
 		int sent = 0;
 		for (DeviceToken device : repository.findByUserIdIn(followers)) {
-			switch (sender.send(device.getToken(), message)) {
+			switch (sender(device.getPlatform()).send(device.getToken(), message)) {
 				case SENT -> sent++;
 				case INVALID_TOKEN -> repository.deleteByTokenValue(device.getToken());
 				case FAILED -> {
@@ -119,5 +120,12 @@ public class PushService {
 		}
 		log.info("Broadcast {} 방송 시작 알림: 팔로워 {}명, 기기 {}대", event.broadcastId(), followers.size(), sent);
 		return sent;
+	}
+
+	private PushSender sender(PushPlatform platform) {
+		return switch (platform) {
+			case IOS -> apns;
+			case ANDROID -> fcm;
+		};
 	}
 }

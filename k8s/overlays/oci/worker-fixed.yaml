@@ -7,4 +7,8 @@ kind: Deployment
 metadata:
   name: worker
 spec:
+  # VM의 CPU 여유가 worker 하나(500m)보다 적어서, 새 Pod를 먼저 띄우는 RollingUpdate는 배포 때마다 멈춘다
+  # (2026-12-20, 12-22). 옛 Pod를 먼저 끄고 새 Pod를 켠다. 그 사이 올라온 영상은 대기열에서 기다린다
+  strategy:
+    type: Recreate
   replicas: 1

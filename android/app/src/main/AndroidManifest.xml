@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- 방송하기에만 쓴다. 화면이 먼저 알리고(PermissionNotice) 묻는다 -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- 화면을 떠나도 방송과 업로드를 이어 간다 -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
+    <!-- 방송 시작 알림. 처음 팔로우할 때나 내 정보에서 켤 때 알리고 묻는다 (Android 13부터) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- 카메라가 없는 기기에서도 볼 수 있다 -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
+    <application
+        android:name="dev.duse.live.app.DuseLiveApplication"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.DuseLive">
+
+        <activity
+            android:name="dev.duse.live.app.MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|uiMode|fontScale|layoutDirection|locale"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:supportsPictureInPicture="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="webbroadcast" android:host="live" />
+            </intent-filter>
+        </activity>
+
+        <!-- Dioxus판의 액티비티 이름. 업데이트해도 홈 화면에 둔 아이콘이 사라지지 않게 이 이름으로 연다 -->
+        <activity-alias
+            android:name="dev.dioxus.main.MainActivity"
+            android:exported="true"
+            android:targetActivity="dev.duse.live.app.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <service
+            android:name="dev.duse.live.app.BroadcastService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+        <service
+            android:name="dev.duse.live.app.UploadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!-- 방송 시작 알림(FCM). 로그인하고 알림을 허용했을 때만 앱이 직접 등록한다. 저절로 등록하지 않는다 -->
+        <service
+            android:name="dev.duse.live.app.LivePushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="firebase_messaging_installation_id_enabled" android:value="true" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_live" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="live_start" />
+    </application>
+</manifest>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 앱이 그려지기 전의 창 배경. 화면은 Compose가 그린다 -->
+    <style name="Theme.DuseLive" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#141517</item>
+        <item name="android:colorBackground">#141517</item>
+        <item name="android:colorAccent">#00D68F</item>
+    </style>
+</resources>
