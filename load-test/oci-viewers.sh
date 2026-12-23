@@ -2,6 +2,7 @@
 # OCI 운영(live.duse.dev)에 시청자 부하 테스트를 돌린다.
 #   load-test/oci-viewers.sh
 #   STEPS=5,10,20 STEP_HOLD=60s load-test/oci-viewers.sh   (단계별 시청자 수와 유지 시간)
+#   EDGE=1 STEPS=30,45,60,75 load-test/oci-viewers.sh   (보조 서버를 따라 조회. VM에서 FORCE=1로 켜 두고 돌린다, edge/README.md)
 #
 # 1. 테스트 회원을 DB에 만들고(oci-lib.sh) 그 회원으로 방송을 만든다.
 # 2. 웹 송출 상한(whip.ts MAX_VIDEO_BITRATE)과 같은 720p30 2.5Mbps 영상을 로컬에서 만들어
@@ -60,6 +61,7 @@ curl -sf -c "$jar" -o /dev/null "$BASE_URL/api/auth/me"
 api POST /api/auth/login "{\"email\":\"$email\",\"password\":\"$PASSWORD\"}" > /dev/null
 started=$(api POST /api/broadcasts '{"title":"부하 테스트 (곧 끝나요)"}')
 broadcast_id=$(jq -r '.broadcast.id' <<<"$started")
+nickname=$(jq -r '.broadcast.owner.nickname' <<<"$started")
 stream_key=$(jq -r '.streamKey' <<<"$started")
 
 echo "▶ MediaMTX Pod 안에서 송출 시작: live/$broadcast_id"
@@ -94,9 +96,9 @@ sleep 5
 session=$(awk '$6 == "SESSION" { print $7 }' "$jar")
 echo "▶ k6 시작 $(date '+%H:%M:%S')  재생 주소: $playback"
 docker run --rm -i \
-  -e BASE_URL="$BASE_URL" -e BROADCAST_ID="$broadcast_id" -e PLAYBACK_URL="$playback" \
+  -e BASE_URL="$BASE_URL" -e BROADCAST_ID="$broadcast_id" -e NICKNAME="$nickname" -e PLAYBACK_URL="$playback" \
   -e SESSION="$session" -e XSRF="$(xsrf)" \
-  -e DEBUG="${DEBUG:-}" -e STEPS="${STEPS:-5,10,15,20,30}" -e STEP_HOLD="${STEP_HOLD:-90s}" \
+  -e DEBUG="${DEBUG:-}" -e EDGE="${EDGE:-}" -e STEPS="${STEPS:-5,10,15,20,30}" -e STEP_HOLD="${STEP_HOLD:-90s}" \
   -v "$PWD":/scripts:ro \
   grafana/k6:0.54.0 run /scripts/viewers.js || true
 echo "▶ k6 끝 $(date '+%H:%M:%S')"

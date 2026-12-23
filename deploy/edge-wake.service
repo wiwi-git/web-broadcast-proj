@@ -1,0 +1,8 @@
+[Unit]
+Description=Wake the edge caches (Render, Koyeb) when egress is high and write edge-config
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/edge-wake.sh

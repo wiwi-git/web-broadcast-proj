@@ -1196,6 +1196,190 @@
           "legendFormat": "송출"
         }
       ]
+    },
+    {
+      "id": 24,
+      "type": "row",
+      "title": "보조 서버 (Render·Koyeb)",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 55
+      },
+      "panels": []
+    },
+    {
+      "id": 25,
+      "type": "timeseries",
+      "title": "깨우기 판단",
+      "description": "VM 송출이 기준 이상이면 edge-wake가 보조 서버를 깨우고 edge-config에 넣는다(켠 뒤 20분 유지). 응답한 서버 수는 오른쪽 축",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 56
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "min": 0,
+          "custom": {
+            "lineInterpolation": "stepAfter"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "응답한 보조 서버"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "edge_wake_tx_bits",
+          "legendFormat": "VM 송출"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "edge_wake_threshold_bits",
+          "legendFormat": "깨우는 기준"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "edge_wake_healthy",
+          "legendFormat": "응답한 보조 서버"
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "type": "timeseries",
+      "title": "보조 서버 핑 응답 시간",
+      "description": "켰을 때만 1분마다 /healthz를 부른다. 잠에서 깨는 중이면 길고(Render 최대 1분), 실패하면 제한 시간(20초)이 찍힌다",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 56
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "edge_wake_ping_seconds",
+          "legendFormat": "{{edge}}"
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "type": "timeseries",
+      "title": "시청 화면 공개 조회를 OCI가 받은 양",
+      "description": "방송·댓글·후원 GET. 보조 서버가 받아 가면 줄어든다(보조 서버는 같은 주소를 2초에 한 번만 원본에 묻는다)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 64
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (uri) (rate(http_server_requests_seconds_count{application=\"webbroadcast-server\", method=\"GET\", uri=~\"/api/channels/\\\\{nickname\\\\}/live|/api/broadcasts/\\\\{broadcastId\\\\}/(comments|donations)\"}[1m]))",
+          "legendFormat": "{{uri}}"
+        }
+      ]
     }
   ],
   "templating": {

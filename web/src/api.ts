@@ -1,3 +1,5 @@
+import { getViaEdge } from './edge.ts'
+
 /**
  * 다른 사람에게 보이는 회원 정보.
  * Content의 주인을 보일 때는 channelName을, 사람(댓글 작성자, 후원자)을 보일 때는 nickname을 쓴다.
@@ -266,8 +268,10 @@ export interface ChannelLive {
   blocked: boolean
 }
 
-export function fetchChannelLive(nickname: string): Promise<ChannelLive> {
-  return getJson(`/api/channels/${encodeURIComponent(nickname)}/live`)
+/** viaEdge: 보조 서버의 응답은 로그인하지 않은 시청자 기준이라(스트림 키 없음, 차단 미반영) 비로그인일 때만 쓴다 */
+export function fetchChannelLive(nickname: string, viaEdge = false): Promise<ChannelLive> {
+  const path = `/api/channels/${encodeURIComponent(nickname)}/live`
+  return viaEdge ? getViaEdge(path, () => getJson(path)) : getJson(path)
 }
 
 export function fetchChannel(nickname: string, page = 0): Promise<Channel> {
@@ -415,8 +419,10 @@ export function fetchVideoComments(videoId: string, before?: string): Promise<Vi
 }
 
 /** 최근 100개, 오래된 순 */
-export function fetchBroadcastComments(broadcastId: string): Promise<Comment[]> {
-  return getJson(commentsUrl({ kind: 'broadcast', id: broadcastId }))
+/** viaEdge: 보조 서버의 응답은 로그인하지 않은 시청자 기준이라(차단 목록 미반영) 비로그인일 때만 쓴다 */
+export function fetchBroadcastComments(broadcastId: string, viaEdge = false): Promise<Comment[]> {
+  const path = commentsUrl({ kind: 'broadcast', id: broadcastId })
+  return viaEdge ? getViaEdge(path, () => getJson(path)) : getJson(path)
 }
 
 /** 운영자가 숨긴 동영상 댓글의 ID들. 열어 둔 화면이 주기적으로 받아 화면에서 뺀다 */
@@ -559,8 +565,10 @@ export async function fetchPaymentClientKey(): Promise<string | null> {
 }
 
 /** 최근 완료된 후원 100개, 오래된 순 */
-export function fetchBroadcastDonations(broadcastId: string): Promise<PublicDonation[]> {
-  return getJson(`/api/broadcasts/${encodeURIComponent(broadcastId)}/donations`)
+/** 누구에게나 같은 응답이라 시청 화면은 늘 viaEdge로 부른다 */
+export function fetchBroadcastDonations(broadcastId: string, viaEdge = false): Promise<PublicDonation[]> {
+  const path = `/api/broadcasts/${encodeURIComponent(broadcastId)}/donations`
+  return viaEdge ? getViaEdge(path, () => getJson(path)) : getJson(path)
 }
 
 export function startDonation(broadcastId: string, amount: number, message: string): Promise<DonationCheckout> {

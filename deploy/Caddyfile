@@ -19,6 +19,14 @@ live.duse.dev {
 		respond 404
 	}
 
+	# 보조 서버(Render·Koyeb) 목록. VM의 edge-wake.sh가 1분마다 쓰는 파일을 그대로 준다 (deploy/edge-wake.sh)
+	handle /api/edge-config {
+		header Cache-Control no-store
+		root * /var/lib/edge-wake
+		rewrite * /edge-config.json
+		file_server
+	}
+
 	handle /api/* {
 		# 동영상 업로드 상한(500MB, multipart 510MB)보다 큰 요청은 Spring까지 보내지 않는다
 		request_body {
