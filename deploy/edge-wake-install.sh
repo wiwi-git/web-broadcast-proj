@@ -12,7 +12,8 @@ OCI_KEY=${OCI_KEY:-$HOME/.ssh/oci_duse}
 
 files=(edge-wake.sh edge-wake.service edge-wake.timer edge-wake.env.example Caddyfile)
 scp -q -i "$OCI_KEY" "${files[@]}" "$OCI_HOST:/tmp/"
-ssh -i "$OCI_KEY" "$OCI_HOST" EDGE_URLS="${EDGE_URLS:-}" 'bash -s' <<'REMOTE'
+# ssh는 인자를 공백으로 이어 원격 셸에 넘긴다. 주소가 여러 개여도 한 값으로 가게 %q로 감싼다
+ssh -i "$OCI_KEY" "$OCI_HOST" "EDGE_URLS=$(printf %q "${EDGE_URLS:-}")" 'bash -s' <<'REMOTE'
 set -euo pipefail
 cd /tmp
 sudo install -m 0755 edge-wake.sh /usr/local/sbin/
